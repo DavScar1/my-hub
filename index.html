@@ -1007,6 +1007,19 @@ a:hover{text-decoration:underline;}
   .ew.has-sel .ew-main{display:block;padding:14px;}
   .ew-back{display:inline-flex;}
 }
+/* Google Calendar link */
+.gg-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:14px;}
+.gg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.gg-dot{width:9px;height:9px;border-radius:50%;background:#16a34a;display:inline-block;}
+.gg-steps{font-size:12.5px;color:var(--text-secondary);line-height:1.6;margin:10px 0 0 18px;padding:0;}
+.gg-steps li{margin-bottom:5px;}
+.gg-steps code,.gg-card code{background:var(--bg);border-radius:5px;padding:1px 6px;font-size:11.5px;user-select:all;}
+.gg-cals{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+.gg-cals label{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;text-transform:none;}
+.gg-cals input{width:auto;margin:0;}
+.gg-cals i{width:11px;height:11px;border-radius:3px;display:inline-block;}
+.gcal-chip[draggable=true]{cursor:grab;}
+.gcal-cell.drop,.gcal-wcol.drop{background:var(--c-accent-light);outline:2px dashed var(--c-accent);outline-offset:-3px;}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1526,6 +1539,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
         <button id="gcal-btn-week" onclick="gcalSetView('week')">Week</button>
       </div>
     </div>
+    <div id="gg-bar"></div>
     <div class="gcal-toolbar">
       <div style="display:flex;align-items:center;gap:6px;">
         <button class="btn btn-secondary btn-sm" onclick="gcalNav(-1)">‹</button>
@@ -3631,6 +3645,37 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
       <button class="btn btn-secondary" onclick="closeModal('cap-type-modal')">Cancel</button>
       <button class="btn btn-danger" id="cap-type-delete" onclick="capDeleteType()">Delete</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="gg-event-modal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <div class="modal-title" id="gg-modal-title">Google Calendar event</div>
+      <button class="modal-close" onclick="closeModal('gg-event-modal')">×</button>
+    </div>
+    <input type="hidden" id="gg-key">
+    <div class="form-group"><label>Title</label><input type="text" id="gg-title" placeholder="Event title"></div>
+    <div class="form-group"><label>Calendar</label><select id="gg-cal"></select></div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;text-transform:none;margin-bottom:12px;"><input type="checkbox" id="gg-allday" style="width:auto;margin:0;" onchange="ggAllDayToggle()"> All day</label>
+    <div class="form-row">
+      <div class="form-group"><label>Starts</label><input type="date" id="gg-sdate"></div>
+      <div class="form-group" id="gg-stime-wrap"><label>At</label><input type="time" id="gg-stime"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Ends</label><input type="date" id="gg-edate"></div>
+      <div class="form-group" id="gg-etime-wrap"><label>At</label><input type="time" id="gg-etime"></div>
+    </div>
+    <div class="form-group"><label>Location</label><input type="text" id="gg-loc" placeholder="Optional"></div>
+    <div class="form-group"><label>Description</label><textarea id="gg-desc" rows="3" placeholder="Optional"></textarea></div>
+    <div id="gg-note" class="ins-empty" style="display:none;margin-bottom:8px;"></div>
+    <div id="gg-err" class="lk-warning" style="display:none;"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="gg-save" style="flex:1;" onclick="ggSaveEvent()">Save to Google</button>
+      <button class="btn btn-secondary" onclick="closeModal('gg-event-modal')">Cancel</button>
+      <button class="btn btn-danger" id="gg-delete" onclick="ggDeleteEvent()">Delete</button>
+    </div>
+    <div style="margin-top:10px;"><a id="gg-open" href="#" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:var(--c-accent);display:none;">Open in Google Calendar ↗</a></div>
   </div>
 </div>
 
@@ -12695,6 +12740,239 @@ function deleteCaEssay() {
 }
 
 // ============================================================
+// GOOGLE CALENDAR LINK — view, add, edit, move (drag) and delete events
+// Uses Google's own sign-in (no password ever touches this site). The access token lives only
+// in this browser tab's session storage; only your public OAuth client ID is saved to My Hub.
+// ============================================================
+const GG_SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly';
+let _gg = { token: '', exp: 0, cals: [], events: [], range: '', loading: false, error: '' };
+try { const t = JSON.parse(sessionStorage.getItem('myHubGgTok') || 'null'); if (t && t.exp > Date.now() + 60000) { _gg.token = t.t; _gg.exp = t.exp; } } catch (e) {}
+
+function ggCfg() { if (!DB.gcalCfg) DB.gcalCfg = { clientId: '', connected: false, hidden: [] }; if (!DB.gcalCfg.hidden) DB.gcalCfg.hidden = []; return DB.gcalCfg; }
+function ggHasToken() { return !!_gg.token && _gg.exp > Date.now() + 30000; }
+function ggReady() { return ggCfg().connected && !!ggCfg().clientId; }
+function ggTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return 'UTC'; } }
+function ggLoadGIS() {
+  return new Promise((resolve, reject) => {
+    if (window.google && google.accounts && google.accounts.oauth2) return resolve();
+    let el = document.getElementById('gis-script');
+    if (!el) { el = document.createElement('script'); el.id = 'gis-script'; el.src = 'https://accounts.google.com/gsi/client'; el.async = true; document.head.appendChild(el); }
+    el.addEventListener('load', () => resolve());
+    el.addEventListener('error', () => reject(new Error('Could not load Google sign-in. Check your connection or ad blocker.')));
+  });
+}
+function ggAuth(interactive) {
+  const cfg = ggCfg();
+  return ggLoadGIS().then(() => new Promise((resolve, reject) => {
+    const tc = google.accounts.oauth2.initTokenClient({
+      client_id: cfg.clientId, scope: GG_SCOPE,
+      callback: r => {
+        if (r.error) return reject(new Error(r.error_description || r.error));
+        _gg.token = r.access_token; _gg.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000;
+        try { sessionStorage.setItem('myHubGgTok', JSON.stringify({ t: _gg.token, exp: _gg.exp })); } catch (e) {}
+        resolve();
+      },
+      error_callback: e => reject(new Error(e && e.type === 'popup_closed' ? 'The Google sign-in window was closed.' : e && e.type === 'popup_failed_to_open' ? 'Your browser blocked the Google pop-up. Allow pop-ups for this site and try again.' : 'Google sign-in did not complete.')),
+    });
+    tc.requestAccessToken({ prompt: interactive ? (cfg.connected ? '' : 'consent') : 'none' });
+  }));
+}
+async function ggApi(path, opts) {
+  opts = opts || {};
+  if (!ggHasToken()) { try { await ggAuth(false); } catch (e) { throw new Error('Google session expired. Press Reconnect.'); } }
+  const r = await fetch('https://www.googleapis.com/calendar/v3' + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + _gg.token, 'Content-Type': 'application/json' }, opts.headers || {}) }));
+  if (r.status === 401) { _gg.token = ''; throw new Error('Google session expired. Press Reconnect.'); }
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'Google Calendar error ' + r.status);
+  return j;
+}
+
+// ---- setup / connection bar ----
+function ggSaveClientId() {
+  const v = document.getElementById('gg-client').value.trim();
+  if (!/\.apps\.googleusercontent\.com$/.test(v)) { alert('That does not look like a Google client ID. It ends with .apps.googleusercontent.com'); return; }
+  ggCfg().clientId = v; save(); ggConnect();
+}
+function ggConnect() {
+  _gg.error = ''; renderGgBar();
+  ggAuth(true).then(() => { ggCfg().connected = true; save(); _gg.range = ''; return ggLoadCalendars(); })
+    .then(() => { renderGCal(); })
+    .catch(e => { _gg.error = e.message; renderGgBar(); });
+}
+function ggDisconnect() {
+  if (!confirm('Disconnect Google Calendar from My Hub? Your Google events stay in Google.')) return;
+  try { if (_gg.token && window.google) google.accounts.oauth2.revoke(_gg.token, () => {}); } catch (e) {}
+  _gg = { token: '', exp: 0, cals: [], events: [], range: '', loading: false, error: '' };
+  try { sessionStorage.removeItem('myHubGgTok'); } catch (e) {}
+  ggCfg().connected = false; save(); renderGCal();
+}
+function ggChangeClientId() { const c = ggCfg(); c.clientId = ''; c.connected = false; save(); renderGCal(); }
+function ggRefresh() { _gg.range = ''; _gg.error = ''; renderGCal(); }
+function ggToggleCal(id) {
+  const h = ggCfg().hidden, i = h.indexOf(id);
+  if (i >= 0) h.splice(i, 1); else h.push(id);
+  save(); _gg.range = ''; renderGCal();
+}
+function renderGgBar() {
+  const el = document.getElementById('gg-bar'); if (!el) return;
+  const c = ggCfg(), err = _gg.error ? `<div class="lk-warning" style="margin:10px 0 0;">⚠️ ${escapeHtml(_gg.error)}</div>` : '';
+  if (!c.clientId) {
+    el.innerHTML = `<div class="gg-card"><div class="gg-row"><strong>📆 Connect your Google Calendar</strong><span style="flex:1;"></span><span style="font-size:12px;color:var(--text-muted);">One-time setup, about 5 minutes, free</span></div>
+      <ol class="gg-steps">
+        <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud, new project</a> and create a project called <code>My Hub</code>.</li>
+        <li>Turn on the API: <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a>, then press <b>Enable</b>.</li>
+        <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a>. Choose <b>External</b>, give it any name, and add your own email. Under <b>Audience</b> add your Google account as a <b>test user</b>.</li>
+        <li>Under <b>Clients</b> choose <b>Create client</b>, type <b>Web application</b>. Add this under <b>Authorised JavaScript origins</b>: <code>${escapeHtml(location.origin)}</code></li>
+        <li>Copy the <b>Client ID</b> it shows you and paste it here:</li>
+      </ol>
+      <div class="gg-row" style="margin-top:8px;"><input type="text" id="gg-client" placeholder="1234567890-abc….apps.googleusercontent.com" style="flex:1;min-width:240px;"><button class="btn btn-primary" onclick="ggSaveClientId()">Save and connect</button></div>
+      <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">Google will say the app isn't verified. That's expected for your own private app: press <b>Advanced</b>, then <b>Continue</b>. The Client ID is not a secret and no password is ever stored.</div>${err}</div>`;
+    return;
+  }
+  if (!c.connected) {
+    el.innerHTML = `<div class="gg-card"><div class="gg-row"><strong>📆 Google Calendar</strong><span style="flex:1;"></span><button class="btn btn-primary btn-sm" onclick="ggConnect()">Connect Google Calendar</button><button class="btn-ghost" style="font-size:12px;" onclick="ggChangeClientId()">Change client ID</button></div>${err}</div>`;
+    return;
+  }
+  const ok = ggHasToken();
+  el.innerHTML = `<div class="gg-card"><div class="gg-row"><span class="gg-dot" style="${ok ? '' : 'background:#d97706;'}"></span><strong>Google Calendar ${ok ? 'connected' : 'needs reconnecting'}</strong>${_gg.loading ? '<span style="font-size:12px;color:var(--text-muted);">Loading…</span>' : ''}<span style="flex:1;"></span>
+      ${ok ? '' : '<button class="btn btn-primary btn-sm" onclick="ggConnect()">Reconnect</button>'}
+      <button class="btn btn-secondary btn-sm" onclick="ggOpenEvent('', '${_gcal ? _gcal.sel : today()}')" ${ok ? '' : 'disabled'}>+ Add event</button>
+      <button class="btn btn-secondary btn-sm" onclick="ggRefresh()">↻ Refresh</button>
+      <button class="btn-ghost" style="font-size:12px;" onclick="ggDisconnect()">Disconnect</button></div>
+      ${_gg.cals.length ? `<details style="margin-top:8px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;">Calendars shown (${_gg.cals.filter(k => !c.hidden.includes(k.id)).length} of ${_gg.cals.length})</summary><div class="gg-cals">${_gg.cals.map(k => `<label><input type="checkbox" ${c.hidden.includes(k.id) ? '' : 'checked'} onchange="ggToggleCal('${escapeHtml(k.id).replace(/'/g, '&#39;')}')"><i style="background:${escapeHtml(k.color)};"></i>${escapeHtml(k.name)}${k.role === 'reader' || k.role === 'freeBusyReader' ? ' <span style="color:var(--text-muted);font-size:11px;">(view only)</span>' : ''}</label>`).join('')}</div></details>` : ''}${err}</div>`;
+}
+
+// ---- reading events ----
+async function ggLoadCalendars() {
+  const j = await ggApi('/users/me/calendarList?minAccessRole=reader');
+  _gg.cals = (j.items || []).map(k => ({ id: k.id, name: k.summaryOverride || k.summary || k.id, color: k.backgroundColor || '#4285f4', role: k.accessRole, primary: !!k.primary }));
+}
+function _ggLocal(dt) { const d = new Date(dt); return { date: dateStr(d), time: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }; }
+function ggMap(ev, cal) {
+  const allDay = !!(ev.start && ev.start.date);
+  let date, endDate = '', time = '', endTime = '';
+  if (allDay) { date = ev.start.date; const last = _gcAddDays(ev.end.date, -1); if (last > date) endDate = last; }
+  else { const a = _ggLocal(ev.start.dateTime), b = _ggLocal(ev.end.dateTime); date = a.date; time = a.time; endTime = b.time; if (b.date > a.date) endDate = b.date; }
+  return { group: 'google', date, endDate, title: ev.summary || '(no title)', icon: allDay ? '🗓️' : '🕒', time, color: cal.color, pri: 1, page: 'calendar', done: false,
+    sub: [time ? time + (endTime ? '–' + endTime : '') : 'All day', ev.location || '', cal.name].filter(Boolean).join(' · '),
+    g: { key: cal.id + '::' + ev.id, id: ev.id, calId: cal.id, calName: cal.name, allDay, endTime, loc: ev.location || '', desc: ev.description || '', link: ev.htmlLink || '', recurring: !!ev.recurringEventId, raw: { start: ev.start, end: ev.end }, role: cal.role } };
+}
+function ggItems() {
+  if (!ggReady()) return [];
+  const hidden = ggCfg().hidden;
+  return _gg.events.filter(i => !hidden.includes(i.g.calId));
+}
+function _ggFind(key) { return _gg.events.find(i => i.g.key === key) || null; }
+function _ggVisibleRange() {
+  if (_gcal.view === 'week') return [_gcal.week, _gcAddDays(_gcal.week, 6)];
+  const [y, m] = _gcal.month.split('-').map(Number), last = dateStr(new Date(y, m, 0));
+  let end = last; while (new Date(end + 'T12:00:00').getDay() !== 0) end = _gcAddDays(end, 1);
+  return [_gcMonday(`${y}-${String(m).padStart(2, '0')}-01`), end];
+}
+async function ggEnsureRange() {
+  if (!ggReady() || _gg.loading) return;
+  const [from, to] = _ggVisibleRange(), key = from + '|' + to + '|' + ggCfg().hidden.join(',');
+  if (_gg.range === key) return;
+  _gg.loading = true; _gg.error = ''; renderGgBar();
+  try {
+    if (!_gg.cals.length) await ggLoadCalendars();
+    const min = new Date(from + 'T00:00:00').toISOString(), max = new Date(_gcAddDays(to, 1) + 'T00:00:00').toISOString();
+    const lists = await Promise.all(_gg.cals.filter(k => !ggCfg().hidden.includes(k.id)).map(k =>
+      ggApi(`/calendars/${encodeURIComponent(k.id)}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(min)}&timeMax=${encodeURIComponent(max)}`)
+        .then(j => (j.items || []).filter(e => e.status !== 'cancelled' && e.start && e.end).map(e => ggMap(e, k)))));
+    _gg.events = lists.flat();
+  } catch (e) { _gg.error = e.message; _gg.events = []; }
+  _gg.range = key; _gg.loading = false;
+  if (currentPageId === 'calendar') renderGCal();
+}
+
+// ---- add / edit / delete ----
+function ggAllDayToggle() {
+  const on = document.getElementById('gg-allday').checked;
+  document.getElementById('gg-stime-wrap').style.display = document.getElementById('gg-etime-wrap').style.display = on ? 'none' : '';
+}
+function ggOpenEvent(key, date) {
+  const it = key ? _ggFind(key) : null;
+  if (key && !it) return;
+  const set = (k, v) => { document.getElementById(k).value = v; };
+  const writable = _gg.cals.filter(k => k.role === 'owner' || k.role === 'writer');
+  set('gg-key', key || '');
+  document.getElementById('gg-modal-title').textContent = it ? 'Edit event' : 'New Google Calendar event';
+  document.getElementById('gg-cal').innerHTML = writable.map(k => `<option value="${escapeHtml(k.id)}">${escapeHtml(k.name)}${k.primary ? ' (main)' : ''}</option>`).join('');
+  if (it) { set('gg-cal', it.g.calId); if (!writable.some(k => k.id === it.g.calId)) document.getElementById('gg-cal').innerHTML = `<option value="${escapeHtml(it.g.calId)}">${escapeHtml(it.g.calName)}</option>`; }
+  else { const p = writable.find(k => k.primary) || writable[0]; if (p) set('gg-cal', p.id); }
+  document.getElementById('gg-cal').disabled = !!it;
+  set('gg-title', it ? (it.title === '(no title)' ? '' : it.title) : '');
+  document.getElementById('gg-allday').checked = it ? it.g.allDay : false;
+  const d = it ? it.date : date || today();
+  set('gg-sdate', d); set('gg-edate', it ? (it.endDate || it.date) : d);
+  set('gg-stime', it ? it.time || '' : '09:00'); set('gg-etime', it ? it.g.endTime || '' : '10:00');
+  set('gg-loc', it ? it.g.loc : ''); set('gg-desc', it ? it.g.desc : '');
+  const ro = it && it.g.role !== 'owner' && it.g.role !== 'writer';
+  document.getElementById('gg-save').style.display = ro ? 'none' : '';
+  document.getElementById('gg-delete').style.display = it && !ro ? '' : 'none';
+  const note = document.getElementById('gg-note');
+  note.style.display = it && (it.g.recurring || ro) ? '' : 'none';
+  note.textContent = ro ? 'This calendar is view-only for your account.' : 'This repeats. Changes here apply to this one occurrence only.';
+  const link = document.getElementById('gg-open'); link.style.display = it && /^https:\/\//.test(it.g.link) ? '' : 'none'; link.href = it ? it.g.link : '#';
+  document.getElementById('gg-err').style.display = 'none';
+  ggAllDayToggle();
+  document.getElementById('gg-event-modal').classList.add('open');
+}
+function _ggShowErr(m) { const e = document.getElementById('gg-err'); e.textContent = '⚠️ ' + m; e.style.display = ''; }
+function _ggBody() {
+  const v = k => document.getElementById(k).value.trim(), all = document.getElementById('gg-allday').checked, tz = ggTz();
+  const sd = v('gg-sdate'); let ed = v('gg-edate') || sd;
+  if (!sd) throw new Error('Pick a start date.');
+  if (ed < sd) ed = sd;
+  const body = { summary: v('gg-title') || '(no title)', location: v('gg-loc'), description: document.getElementById('gg-desc').value };
+  if (all) { body.start = { date: sd, dateTime: null }; body.end = { date: _gcAddDays(ed, 1), dateTime: null }; }
+  else {
+    const st = v('gg-stime') || '09:00'; let et = v('gg-etime') || '10:00';
+    if (ed === sd && et <= st) { const h = Math.min(23, Number(st.slice(0, 2)) + 1); et = String(h).padStart(2, '0') + st.slice(2); }
+    body.start = { dateTime: `${sd}T${st}:00`, timeZone: tz, date: null }; body.end = { dateTime: `${ed}T${et}:00`, timeZone: tz, date: null };
+  }
+  return body;
+}
+async function ggSaveEvent() {
+  const key = document.getElementById('gg-key').value, btn = document.getElementById('gg-save');
+  let body; try { body = _ggBody(); } catch (e) { return _ggShowErr(e.message); }
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    if (key) { const it = _ggFind(key); await ggApi(`/calendars/${encodeURIComponent(it.g.calId)}/events/${encodeURIComponent(it.g.id)}`, { method: 'PATCH', body: JSON.stringify(body) }); }
+    else { const cal = document.getElementById('gg-cal').value; if (!cal) throw new Error('No writable calendar found.'); await ggApi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(body) }); }
+    closeModal('gg-event-modal'); _gg.range = ''; renderGCal(); _ewToast('Saved to Google Calendar');
+  } catch (e) { _ggShowErr(e.message); }
+  btn.disabled = false; btn.textContent = 'Save to Google';
+}
+async function ggDeleteEvent() {
+  const it = _ggFind(document.getElementById('gg-key').value); if (!it) return;
+  if (!confirm(`Delete “${it.title}” from Google Calendar?${it.g.recurring ? ' Only this occurrence is removed.' : ''}`)) return;
+  try { await ggApi(`/calendars/${encodeURIComponent(it.g.calId)}/events/${encodeURIComponent(it.g.id)}`, { method: 'DELETE' }); closeModal('gg-event-modal'); _gg.range = ''; renderGCal(); _ewToast('Deleted from Google Calendar'); }
+  catch (e) { _ggShowErr(e.message); }
+}
+
+// ---- drag an event to another day ----
+function ggDragStart(e, key) { e.dataTransfer.setData('text/plain', key); e.dataTransfer.effectAllowed = 'move'; }
+function ggDragOver(e) { if (e.dataTransfer && [...e.dataTransfer.types].includes('text/plain')) { e.preventDefault(); e.currentTarget.classList.add('drop'); } }
+function ggDragLeave(e) { e.currentTarget.classList.remove('drop'); }
+async function ggDrop(e, date) {
+  e.preventDefault(); e.currentTarget.classList.remove('drop');
+  const it = _ggFind(e.dataTransfer.getData('text/plain')); if (!it || it.date === date) return;
+  if (it.g.role !== 'owner' && it.g.role !== 'writer') { _ewToast('That calendar is view-only'); return; }
+  const shift = Math.round((new Date(date + 'T12:00:00') - new Date(it.date + 'T12:00:00')) / 86400000), tz = ggTz();
+  const mv = x => { if (x.date) return { date: _gcAddDays(x.date, shift), dateTime: null }; const d = new Date(x.dateTime); d.setDate(d.getDate() + shift);
+    return { dateTime: `${dateStr(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`, timeZone: tz, date: null }; };
+  const old = { date: it.date, endDate: it.endDate };
+  it.date = date; if (it.endDate) it.endDate = _gcAddDays(it.endDate, shift); renderGCal();   // show the move straight away
+  try {
+    await ggApi(`/calendars/${encodeURIComponent(it.g.calId)}/events/${encodeURIComponent(it.g.id)}`, { method: 'PATCH', body: JSON.stringify({ start: mv(it.g.raw.start), end: mv(it.g.raw.end) }) });
+    _gg.range = ''; renderGCal(); _ewToast('Moved to ' + _gcPretty(date));
+  } catch (err) { it.date = old.date; it.endDate = old.endDate; renderGCal(); _ewToast('Could not move it: ' + err.message); }
+}
+
+// ============================================================
 // INSIGHTS (cross-mode dashboard)
 // ============================================================
 function _insColorPair(key) {
@@ -12749,6 +13027,7 @@ const GCAL_GROUPS = {
   school:   { label: 'School',   color: '#2563eb', mode: 'college' },
   business: { label: 'Business', color: '#16a34a', mode: 'business' },
   life:     { label: 'Life',     color: '#d97706', mode: 'life' },
+  google:   { label: 'Google',   color: '#4285f4', mode: 'life' },
 };
 function gcalItems() {
   const items = [];
@@ -12782,6 +13061,7 @@ function gcalItems() {
   (DB.timelineEvents || []).forEach(e => add('life', e.date, e.title, { icon: '🗓️', sub: (TIMELINE_CATEGORIES[e.category] || {}).label || '', page: 'l-timeline', endDate: e.endDate }));
 
   // Business
+  ggItems().forEach(g => items.push(g));
   (window.bzCalendarItems ? window.bzCalendarItems() : []).forEach(b => add('business', b.date, b.title, { icon: b.icon, sub: b.sub, page: b.page, done: b.done, time: b.time, pri: /^(Deliver|Collection)/.test(b.title) ? 1 : 2 }));
 
   return items;
@@ -12935,7 +13215,8 @@ function _gcByDate() {
 function _gcDaysSpan(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000); }
 function _gcChip(i) {
   const g = GCAL_GROUPS[i.group];
-  return `<div class="gcal-chip${i.done ? ' done' : ''}" style="--gc:${g.color};" title="${escapeHtml(i.title)}"><span>${i.icon}</span><span class="t">${i.time ? i.time + ' ' : ''}${escapeHtml(i.title)}</span></div>`;
+  const gg = i.g ? ` draggable="true" ondragstart="ggDragStart(event,'${i.g.key}')" onclick="event.stopPropagation();ggOpenEvent('${i.g.key}')"` : '';
+  return `<div class="gcal-chip${i.done ? ' done' : ''}" style="--gc:${i.color || g.color};"${gg} title="${escapeHtml(i.title)}"><span>${i.icon}</span><span class="t">${i.time ? i.time + ' ' : ''}${escapeHtml(i.title)}</span></div>`;
 }
 function renderGCal() {
   _gcInit();
@@ -12943,7 +13224,7 @@ function renderGCal() {
   const mn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   document.getElementById('gcal-btn-month').classList.toggle('active', _gcal.view === 'month');
   document.getElementById('gcal-btn-week').classList.toggle('active', _gcal.view === 'week');
-  document.getElementById('gcal-filters').innerHTML = Object.entries(GCAL_GROUPS).map(([k, g]) =>
+  document.getElementById('gcal-filters').innerHTML = Object.entries(GCAL_GROUPS).filter(([k]) => k !== 'google' || ggCfg().clientId).map(([k, g]) =>
     `<button class="gcal-filter${_gcal.off[k] ? '' : ' on'}" style="--gc:${g.color};" onclick="gcalToggleGroup('${k}')">${g.label}</button>`).join('');
   const dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   let html = '';
@@ -12956,7 +13237,7 @@ function renderGCal() {
     html = '<div class="gcal-grid">' + dows.map(x => `<div class="gcal-dow">${x}</div>`).join('');
     while (d <= lastDay || (new Date(d + 'T12:00:00').getDay() !== 1)) {
       const list = by[d] || [];
-      html += `<div class="gcal-cell${d.slice(0, 7) !== _gcal.month ? ' other' : ''}${d === t ? ' today' : ''}${d === _gcal.sel ? ' sel' : ''}" onclick="gcalSelect('${d}')"><div class="gcal-num">${Number(d.slice(8))}</div><div class="chips">${list.slice(0, 3).map(_gcChip).join('')}${list.length > 3 ? `<div class="gcal-more">+${list.length - 3} more</div>` : ''}</div></div>`;
+      html += `<div class="gcal-cell${d.slice(0, 7) !== _gcal.month ? ' other' : ''}${d === t ? ' today' : ''}${d === _gcal.sel ? ' sel' : ''}" onclick="gcalSelect('${d}')" ondragover="ggDragOver(event)" ondragleave="ggDragLeave(event)" ondrop="ggDrop(event,'${d}')"><div class="gcal-num">${Number(d.slice(8))}</div><div class="chips">${list.slice(0, 3).map(_gcChip).join('')}${list.length > 3 ? `<div class="gcal-more">+${list.length - 3} more</div>` : ''}</div></div>`;
       d = _gcAddDays(d, 1);
     }
     html += '</div>';
@@ -12966,7 +13247,7 @@ function renderGCal() {
     html = '<div class="gcal-week">';
     for (let i = 0; i < 7; i++) {
       const d = _gcAddDays(a, i), list = by[d] || [];
-      html += `<div class="gcal-wcol${d === t ? ' today' : ''}${d === _gcal.sel ? ' sel' : ''}" onclick="gcalSelect('${d}')"><div class="gcal-whead">${dows[i]} ${Number(d.slice(8))}</div>${list.map(_gcChip).join('') || '<div style="font-size:11px;color:var(--text-muted);">—</div>'}</div>`;
+      html += `<div class="gcal-wcol${d === t ? ' today' : ''}${d === _gcal.sel ? ' sel' : ''}" onclick="gcalSelect('${d}')" ondragover="ggDragOver(event)" ondragleave="ggDragLeave(event)" ondrop="ggDrop(event,'${d}')"><div class="gcal-whead">${dows[i]} ${Number(d.slice(8))}</div>${list.map(_gcChip).join('') || '<div style="font-size:11px;color:var(--text-muted);">—</div>'}</div>`;
     }
     html += '</div>';
   }
@@ -12975,8 +13256,11 @@ function renderGCal() {
   const day = by[_gcal.sel] || [];
   document.getElementById('gcal-detail').innerHTML =
     `<div class="card-title" style="margin-bottom:2px;">${_gcPretty(_gcal.sel, true)}</div><div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">${_gcal.sel === t ? 'Today' : _gcWhen(_gcal.sel)} · ${day.length} item${day.length === 1 ? '' : 's'}</div>`
-    + (day.length ? day.map(i => `<div class="gcal-item${i.done ? ' done' : ''}" style="--gc:${GCAL_GROUPS[i.group].color};"><div class="gcal-item-bar"></div><div style="min-width:0;flex:1;"><div class="gcal-item-title">${i.icon} ${i.time ? i.time + ' · ' : ''}${escapeHtml(i.title)}${i.done ? ' ✓' : ''}</div>${i.sub ? `<div class="gcal-item-sub">${escapeHtml(i.sub)}</div>` : ''}<div class="gcal-item-sub">${GCAL_GROUPS[i.group].label}</div><button class="gcal-open" onclick="gcalOpen('${i.group}','${i.page}')">Open →</button></div></div>`).join('')
-      : '<div class="ins-empty" style="padding:18px 0;">Nothing on this day.</div>');
+    + (day.length ? day.map(i => `<div class="gcal-item${i.done ? ' done' : ''}" style="--gc:${GCAL_GROUPS[i.group].color};"><div class="gcal-item-bar"></div><div style="min-width:0;flex:1;"><div class="gcal-item-title">${i.icon} ${i.time ? i.time + ' · ' : ''}${escapeHtml(i.title)}${i.done ? ' ✓' : ''}</div>${i.sub ? `<div class="gcal-item-sub">${escapeHtml(i.sub)}</div>` : ''}<div class="gcal-item-sub">${GCAL_GROUPS[i.group].label}</div>${i.g ? `<button class="gcal-open" onclick="ggOpenEvent('${i.g.key}')">Edit ↗</button>` : `<button class="gcal-open" onclick="gcalOpen('${i.group}','${i.page}')">Open →</button>`}</div></div>`).join('')
+      : '<div class="ins-empty" style="padding:18px 0;">Nothing on this day.</div>')
+    + (ggReady() ? `<button class="btn btn-secondary btn-sm" style="margin-top:12px;width:100%;" onclick="ggOpenEvent('', '${_gcal.sel}')">+ Add Google Calendar event</button>` : '');
+  renderGgBar();
+  ggEnsureRange();
 }
 
 // ============================================================
