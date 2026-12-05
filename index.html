@@ -6,6 +6,7 @@
 <title>My Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
@@ -1007,19 +1008,218 @@ a:hover{text-decoration:underline;}
   .ew.has-sel .ew-main{display:block;padding:14px;}
   .ew-back{display:inline-flex;}
 }
-/* Google Calendar link */
-.gg-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:14px;}
+/* Google Calendar page */
+#page-gc{--gc-blue:#0b57d0;--gc-blue-l:#d3e3fd;--gc-line:var(--border-light);--gc-hover:rgba(68,71,70,.08);--gc-h:48px;padding:0;max-width:none;height:100vh;font-family:'Google Sans','Google Sans Text',Roboto,Arial,sans-serif;color:var(--text);background:var(--surface);position:relative;}
+#page-gc.active{display:flex;flex-direction:column;}
+.gc-top{display:flex;align-items:center;gap:6px;padding:8px 16px 8px 10px;min-height:64px;border-bottom:1px solid var(--gc-line);flex-shrink:0;}
+.gc-icon{width:40px;height:40px;border-radius:50%;border:none;background:none;color:var(--text-secondary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.gc-icon:hover{background:var(--gc-hover);}
+.gc-logo{display:flex;align-items:center;gap:10px;margin:0 22px 0 4px;}
+.gc-logo-ic{width:36px;height:36px;border-radius:7px;background:#fff;border:2px solid #4285f4;box-shadow:inset 0 7px 0 #4285f4;display:flex;align-items:flex-end;justify-content:center;font-size:13px;font-weight:700;color:#4285f4;padding-bottom:3px;}
+.gc-logo-tx{font-size:22px;color:var(--text-secondary);}
+.gc-pill{height:36px;padding:0 16px;border-radius:18px;border:1px solid var(--border);background:var(--surface);font-size:14px;font-weight:500;color:var(--text);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.gc-pill:hover{background:var(--gc-hover);}
+.gc-title{font-size:22px;font-weight:400;margin:0 0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;width:0;flex:1;letter-spacing:0;}
+.gc-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--gc-blue-l);border-top-color:var(--gc-blue);animation:gcspin .8s linear infinite;display:none;flex-shrink:0;}
+.gc-spin.on{display:inline-block;}
+@keyframes gcspin{to{transform:rotate(360deg);}}
+.gc-search{display:flex;align-items:center;border-radius:24px;}
+.gc-search input{width:0;padding:0;border:none;background:transparent;transition:width .2s;height:40px;font-size:15px;}
+.gc-search.open{background:var(--bg);padding-right:12px;}
+.gc-search.open input{width:240px;padding:0 4px;}
+.gc-search input:focus{outline:none;}
+.gc-body{flex:1;display:flex;min-height:0;position:relative;}
+.gc-side{width:256px;flex-shrink:0;overflow-y:auto;padding:8px 12px 16px 8px;transition:margin .2s;}
+#page-gc.noside .gc-side{margin-left:-256px;}
+.gc-scrim{display:none;}
+.gc-create{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 24px 0 16px;border-radius:16px;border:none;background:var(--surface);box-shadow:0 1px 3px rgba(60,64,67,.3),0 4px 8px 3px rgba(60,64,67,.15);font-size:14px;font-weight:500;cursor:pointer;color:var(--text);font-family:inherit;margin:8px 0 16px 4px;transition:box-shadow .15s;}
+.gc-create:hover{box-shadow:0 2px 4px rgba(60,64,67,.3),0 6px 12px 4px rgba(60,64,67,.15);background:#f6f9fe;}
+.gc-mini{padding:0 4px 0 12px;}
+.gc-mini-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;padding-left:8px;}
+.gc-mini-head .gc-icon{width:28px;height:28px;}
+.gc-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-top:4px;}
+.gc-mini-grid span{font-size:10px;font-weight:500;color:var(--text-muted);height:24px;line-height:24px;}
+.gc-mini-grid button{width:24px;height:24px;margin:1px auto;border-radius:50%;border:none;background:none;font-size:10px;font-weight:500;cursor:pointer;color:var(--text);padding:0;font-family:inherit;}
+.gc-mini-grid button:hover{background:var(--gc-hover);}
+.gc-mini-grid button.o{color:var(--text-muted);}
+.gc-mini-grid button.r{background:var(--gc-blue-l);border-radius:0;width:100%;}
+.gc-mini-grid button.s{background:var(--gc-blue-l);color:#041e49;font-weight:700;}
+.gc-mini-grid button.t{background:var(--gc-blue);color:#fff;border-radius:50%;width:24px;}
+.gc-cal-sec{margin-top:18px;}
+.gc-cal-sec h5{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;margin:0;padding:8px 8px 8px 12px;}
+.gc-cal{display:flex;align-items:center;gap:12px;padding:5px 8px 5px 12px;border-radius:6px;font-size:13.5px;cursor:pointer;position:relative;}
+.gc-cal:hover{background:var(--gc-hover);}
+.gc-cal .box{width:18px;height:18px;border-radius:3px;border:2px solid var(--cc);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;}
+.gc-cal.on .box{background:var(--cc);}
+.gc-cal .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gc-cal .only{display:none;border:none;background:none;font-size:11px;color:var(--gc-blue);font-weight:600;cursor:pointer;padding:0 2px;}
+.gc-cal:hover .only{display:inline;}
+.gc-side-foot{display:flex;gap:4px;flex-wrap:wrap;margin-top:22px;padding-left:8px;}
+.gc-side-foot button{border:none;background:none;font-size:12px;color:var(--text-secondary);cursor:pointer;padding:6px 8px;border-radius:6px;font-family:inherit;}
+.gc-side-foot button:hover{background:var(--gc-hover);}
+.gc-main{flex:1;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--gc-line);background:var(--surface);}
+/* time grid */
+.gc-dhead{display:flex;flex-shrink:0;padding-right:var(--gc-sb,0px);}
+.gc-gut{width:64px;flex-shrink:0;font-size:10px;color:var(--text-muted);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 4px 0;}
+.gc-dh{flex:1;min-width:0;text-align:center;padding-top:10px;border-left:1px solid transparent;}
+.gc-dow{font-size:11px;font-weight:500;letter-spacing:.8px;color:var(--text-secondary);text-transform:uppercase;}
+.gc-dnum{width:46px;height:46px;border-radius:50%;border:none;background:none;font-size:24px;color:var(--text);cursor:pointer;margin-top:2px;font-family:inherit;}
+.gc-dnum:hover{background:var(--gc-hover);}
+.gc-dh.today .gc-dow{color:var(--gc-blue);}
+.gc-dh.today .gc-dnum{background:var(--gc-blue);color:#fff;}
+.gc-allday{display:flex;flex-shrink:0;border-bottom:1px solid var(--gc-line);padding-right:var(--gc-sb,0px);}
+.gc-allday .gc-gut{align-items:center;}
+.gc-adcols{flex:1;position:relative;display:flex;min-height:28px;}
+.gc-adcols>div{flex:1;border-left:1px solid var(--gc-line);cursor:pointer;}
+.gc-scroll{flex:1;overflow-y:auto;position:relative;}
+.gc-grid{display:flex;position:relative;}
+.gc-hours{width:64px;flex-shrink:0;position:relative;}
+.gc-hours span{position:absolute;right:8px;font-size:10px;color:var(--text-muted);transform:translateY(-50%);}
+.gc-cols{flex:1;display:flex;position:relative;background-image:repeating-linear-gradient(to bottom,var(--gc-line) 0 1px,transparent 1px var(--gc-h));}
+.gc-col{flex:1;min-width:0;position:relative;border-left:1px solid var(--gc-line);cursor:default;}
+.gc-ev{position:absolute;border-radius:6px;background:var(--ev);color:var(--evf);padding:2px 7px;font-size:12px;line-height:1.3;overflow:hidden;cursor:pointer;box-shadow:0 0 0 1px var(--surface);user-select:none;z-index:1;}
+.gc-ev:hover{box-shadow:0 0 0 1px var(--surface),0 2px 6px rgba(0,0,0,.25);z-index:3;}
+.gc-ev.past,.gc-bar.past,.gc-chip.past{opacity:.6;}
+.gc-ev-t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gc-ev-s{opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gc-ev.one .gc-ev-t{display:inline;}
+.gc-rz{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize;}
+.gc-ev.drag,.gc-bar.drag,.gc-chip.drag{box-shadow:0 6px 16px rgba(0,0,0,.3);z-index:6;opacity:.95;}
+.gc-ghost{position:absolute;left:1px;right:6px;border-radius:6px;background:var(--gc-blue);color:#fff;font-size:12px;padding:2px 7px;z-index:4;box-shadow:0 6px 16px rgba(0,0,0,.25);pointer-events:none;}
+.gc-now{position:absolute;height:2px;background:#ea4335;z-index:5;pointer-events:none;}
+.gc-now::before{content:'';position:absolute;left:-6px;top:-5px;width:12px;height:12px;border-radius:50%;background:#ea4335;}
+.gc-bar{position:absolute;height:20px;border-radius:5px;background:var(--ev);color:var(--evf);font-size:12px;font-weight:500;line-height:20px;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;user-select:none;z-index:1;}
+.gc-bar.tm{background:none;color:var(--text);font-weight:400;padding-left:4px;}
+.gc-bar.tm i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ev);margin-right:6px;vertical-align:1px;}
+/* month */
+.gc-mhead{display:grid;grid-template-columns:repeat(7,1fr);flex-shrink:0;}
+.gc-mhead div{text-align:center;font-size:11px;font-weight:500;letter-spacing:.8px;color:var(--text-secondary);padding-top:6px;border-left:1px solid var(--gc-line);}
+.gc-mbody{flex:1;display:flex;flex-direction:column;min-height:0;}
+.gc-mrow{flex:1;position:relative;display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--gc-line);min-height:72px;}
+.gc-mcell{border-left:1px solid var(--gc-line);text-align:center;cursor:pointer;}
+.gc-mcell.drop{background:var(--gc-blue-l);}
+.gc-mnum{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:12px;font-size:12px;font-weight:500;margin-top:4px;padding:0 6px;border:none;background:none;cursor:pointer;color:var(--text);font-family:inherit;}
+.gc-mnum:hover{background:var(--gc-hover);}
+.gc-mcell.o .gc-mnum{color:var(--text-muted);}
+.gc-mcell.t .gc-mnum{background:var(--gc-blue);color:#fff;}
+.gc-chip{position:absolute;height:20px;line-height:20px;font-size:12px;border-radius:5px;padding:0 6px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;user-select:none;z-index:1;}
+.gc-chip:hover,.gc-bar.tm:hover{background:var(--gc-hover);}
+.gc-chip i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ev);margin-right:6px;vertical-align:1px;}
+.gc-chip b{font-weight:400;color:var(--text-secondary);margin-right:4px;}
+.gc-more{position:absolute;height:20px;line-height:20px;font-size:12px;font-weight:500;padding:0 6px;border-radius:5px;cursor:pointer;color:var(--text);z-index:1;border:none;background:none;text-align:left;font-family:inherit;}
+.gc-more:hover{background:var(--gc-hover);}
+.gc-fly{position:fixed;z-index:9000;pointer-events:none;height:22px;line-height:22px;border-radius:5px;padding:0 8px;font-size:12px;font-weight:500;background:var(--ev);color:var(--evf);box-shadow:0 6px 16px rgba(0,0,0,.3);white-space:nowrap;}
+/* year */
+.gc-year{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 32px;padding:20px 28px;align-content:start;}
+.gc-ym h4{font-size:14px;font-weight:500;margin:0 0 6px 6px;}
+/* schedule / search */
+.gc-sched{flex:1;overflow-y:auto;padding:8px 0;}
+.gc-sday{display:flex;border-bottom:1px solid var(--gc-line);padding:8px 0;}
+.gc-sdate{width:150px;flex-shrink:0;display:flex;align-items:flex-start;gap:8px;padding:2px 0 0 16px;cursor:pointer;}
+.gc-sdate b{font-size:26px;font-weight:400;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-top:-8px;}
+.gc-sdate span{font-size:11px;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.6px;padding-top:4px;}
+.gc-sday.today .gc-sdate b{background:var(--gc-blue);color:#fff;}
+.gc-sday.today .gc-sdate span{color:var(--gc-blue);}
+.gc-srows{flex:1;min-width:0;}
+.gc-srow{display:flex;align-items:center;gap:14px;padding:6px 16px 6px 12px;border-radius:0 20px 20px 0;cursor:pointer;font-size:14px;}
+.gc-srow:hover{background:var(--gc-hover);}
+.gc-srow .dot{width:12px;height:12px;border-radius:50%;background:var(--ev);flex-shrink:0;}
+.gc-srow .tm{width:140px;flex-shrink:0;color:var(--text-secondary);font-size:13px;}
+.gc-srow .ti{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gc-srow.past{opacity:.6;}
+.gc-empty{text-align:center;color:var(--text-secondary);padding:60px 20px;font-size:15px;}
+/* popover */
+.gc-pop{position:fixed;z-index:8000;width:420px;max-width:calc(100vw - 24px);background:var(--surface);border-radius:16px;box-shadow:0 4px 8px 3px rgba(60,64,67,.15),0 1px 3px rgba(60,64,67,.3);display:none;max-height:calc(100vh - 24px);overflow-y:auto;}
+.gc-pop.open{display:block;}
+.gc-pop-tools{display:flex;justify-content:flex-end;gap:2px;padding:8px 8px 0;}
+.gc-pop-tools .gc-icon{width:36px;height:36px;font-size:16px;}
+.gc-pop-body{padding:0 24px 20px 20px;}
+.gc-pop-row{display:flex;gap:16px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.45;}
+.gc-pop-row .ic{width:24px;flex-shrink:0;display:flex;justify-content:center;color:var(--text-secondary);padding-top:2px;}
+.gc-pop-row .sq{width:14px;height:14px;border-radius:4px;background:var(--ev);margin-top:8px;}
+.gc-pop-title{font-size:22px;line-height:1.3;word-break:break-word;}
+.gc-pop-sub{font-size:14px;color:var(--text-secondary);margin-top:2px;}
+.gc-pop-desc{white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;}
+.gc-pop-link{color:var(--gc-blue);font-weight:500;text-decoration:none;}
+.gc-q{padding:4px 20px 18px 24px;}
+.gc-q input.ttl{width:100%;border:none;border-bottom:1px solid var(--border);border-radius:0;font-size:22px;padding:6px 0;background:transparent;}
+.gc-q input.ttl:focus{outline:none;border-bottom:2px solid var(--gc-blue);}
+.gc-q-when{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px;font-size:13px;}
+.gc-q-when input[type=date]{width:auto;flex:1;min-width:130px;}
+.gc-q-when input[type=time]{width:104px;}
+.gc-q-foot{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:18px;}
+.gc-text-btn{border:none;background:none;color:var(--gc-blue);font-weight:500;font-size:14px;padding:0 14px;height:36px;border-radius:18px;cursor:pointer;font-family:inherit;}
+.gc-text-btn:hover{background:rgba(11,87,208,.08);}
+.gc-save{border:none;background:var(--gc-blue);color:#fff;font-weight:500;font-size:14px;padding:0 24px;height:36px;border-radius:18px;cursor:pointer;font-family:inherit;}
+.gc-save:hover{box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.gc-save:disabled{opacity:.6;cursor:default;}
+.gc-menu{padding:8px 0;width:220px;}
+.gc-menu button{display:flex;justify-content:space-between;width:100%;border:none;background:none;padding:10px 16px;font-size:14px;cursor:pointer;color:var(--text);font-family:inherit;}
+.gc-menu button:hover{background:var(--gc-hover);}
+.gc-menu button.on{background:var(--gc-blue-l);}
+.gc-menu kbd{color:var(--text-muted);font-family:inherit;font-size:12px;}
+.gc-daylist{padding:4px 12px 14px;}
+.gc-daylist .h{text-align:center;padding:6px 0 10px;}
+.gc-daylist .h span{display:block;font-size:11px;font-weight:500;color:var(--text-secondary);letter-spacing:.8px;}
+.gc-daylist .h b{font-size:26px;font-weight:400;}
+.gc-daylist .gc-bar,.gc-daylist .gc-chip{position:static;margin-bottom:3px;display:block;}
+/* snackbar */
+.gc-snack{position:fixed;left:256px;bottom:24px;z-index:9000;background:#303030;color:#f2f2f2;border-radius:4px;padding:6px 8px 6px 16px;font-size:14px;display:none;align-items:center;gap:12px;box-shadow:0 3px 5px rgba(0,0,0,.2);min-height:44px;}
+.gc-snack.open{display:flex;}
+.gc-snack button{border:none;background:none;color:#a8c7fa;font-weight:500;font-size:14px;cursor:pointer;padding:8px;font-family:inherit;}
+/* editor */
+.gc-ed-name{border:none;border-bottom:1px solid var(--border);border-radius:0;font-size:22px;padding:6px 0;margin-bottom:14px;background:transparent;}
+.gc-ed-name:focus{outline:none;border-bottom:2px solid var(--gc-blue,#0b57d0);}
+.gc-ed-when{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.gc-ed-when input[type=date]{width:auto;flex:1;min-width:140px;}
+.gc-ed-when input[type=time]{width:110px;}
+.gc-ed-row{display:flex;align-items:center;gap:14px;margin:12px 0;flex-wrap:wrap;}
+.gc-ed-check{display:flex;align-items:center;gap:8px;font-size:14px;text-transform:none;font-weight:500;cursor:pointer;}
+.gc-ed-check input{width:auto;margin:0;}
+.gc-ed-sel{width:auto;}
+.gc-ed-note{font-size:12.5px;color:var(--text-muted);margin:-4px 0 8px;}
+.gc-ed-note:empty{display:none;}
+.gc-ed-field{display:flex;align-items:flex-start;gap:12px;margin-top:10px;}
+.gc-ed-ic{width:24px;text-align:center;padding-top:7px;color:var(--text-secondary);flex-shrink:0;}
+.gc-swatches{display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;}
+.gc-swatches button{width:24px;height:24px;border-radius:50%;border:none;cursor:pointer;padding:0;color:#fff;font-size:12px;font-weight:700;}
+.gc-swatches button.on{outline:2px solid var(--text);outline-offset:2px;}
+.gc-ed-actions{display:flex;gap:8px;align-items:center;margin-top:20px;}
+.gc-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;font-size:13px;}
+.gc-keys h4{margin:0 0 6px;font-size:13px;}
+.gc-keys p{margin:0 0 5px;}
+.gc-keys kbd,.gc-menu kbd{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:0 5px;font-size:11px;}
+/* setup */
+.gg-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin:14px 16px;}
 .gg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.gg-dot{width:9px;height:9px;border-radius:50%;background:#16a34a;display:inline-block;}
 .gg-steps{font-size:12.5px;color:var(--text-secondary);line-height:1.6;margin:10px 0 0 18px;padding:0;}
 .gg-steps li{margin-bottom:5px;}
 .gg-steps code,.gg-card code{background:var(--bg);border-radius:5px;padding:1px 6px;font-size:11.5px;user-select:all;}
-.gg-cals{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
-.gg-cals label{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;text-transform:none;}
-.gg-cals input{width:auto;margin:0;}
-.gg-cals i{width:11px;height:11px;border-radius:3px;display:inline-block;}
-.gcal-chip[draggable=true]{cursor:grab;}
-.gcal-cell.drop,.gcal-wcol.drop{background:var(--c-accent-light);outline:2px dashed var(--c-accent);outline-offset:-3px;}
+@media(max-width:1100px){.gc-year{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:860px){
+  #page-gc{padding:0;height:100vh;}
+  .gc-top{padding-left:62px;gap:2px;}
+  .gc-logo,.gc-hide-sm{display:none;}
+  .gc-title{font-size:17px;margin-left:4px;}
+  .gc-side{position:absolute;left:0;top:0;bottom:0;z-index:30;background:var(--surface);box-shadow:0 0 24px rgba(0,0,0,.2);margin-left:0!important;}
+  #page-gc.noside .gc-side{display:none;}
+  #page-gc:not(.noside) .gc-scrim{display:block;position:absolute;inset:0;background:rgba(0,0,0,.3);z-index:29;}
+  .gc-gut,.gc-hours{width:44px;}
+  .gc-dnum{width:36px;height:36px;font-size:18px;}
+  .gc-year{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:14px;}
+  .gc-sdate{width:90px;padding-left:8px;}
+  .gc-srow .tm{width:90px;}
+  .gc-search.open input{width:130px;}
+  .gc-keys{grid-template-columns:1fr;}
+  .gc-snack{left:16px;right:16px;}
+}
+@media(max-width:600px){
+  .gc-top{flex-wrap:wrap;padding-right:8px;}
+  .gc-top .gc-icon{width:36px;height:36px;}
+  .gc-top .gc-pill{padding:0 12px;}
+  .gc-title{order:9;flex:1 0 100%;width:auto;margin:2px 0 0 4px;font-size:16px;}
+  .gc-viewsel{margin-left:auto;}
+}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1374,6 +1574,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
   <!-- Cross-mode nav (always visible) -->
   <div class="sidebar-nav-pinned" style="border-bottom:1px solid var(--border-light);">
     <button class="nav-item" onclick="showPage('calendar')"><span class="icon">📅</span>Calendar</button>
+    <button class="nav-item" onclick="showPage('gc')"><span class="icon">🗓️</span>Google Calendar</button>
     <button class="nav-item" onclick="showPage('insights')"><span class="icon">📊</span>Insights</button>
     <button class="nav-item" onclick="showPage('scenarios')"><span class="icon">🔀</span>Scenarios</button>
   </div>
@@ -1533,13 +1734,12 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
   ====================================================== -->
   <div class="page" id="page-calendar">
     <div class="page-header">
-      <div><h2>📅 Calendar</h2><p>Every deadline, test, study session, delivery, task, and trip in one place.</p></div>
+      <div><h2>📅 Calendar</h2><p>Every deadline, test, study session, delivery, task, and trip in one place. Your Google events have their own page: <a href="#" onclick="showPage('gc');return false;" style="color:var(--c-accent);font-weight:700;">Google Calendar →</a></p></div>
       <div class="gcal-viewtoggle">
         <button id="gcal-btn-month" onclick="gcalSetView('month')">Month</button>
         <button id="gcal-btn-week" onclick="gcalSetView('week')">Week</button>
       </div>
     </div>
-    <div id="gg-bar"></div>
     <div class="gcal-toolbar">
       <div style="display:flex;align-items:center;gap:6px;">
         <button class="btn btn-secondary btn-sm" onclick="gcalNav(-1)">‹</button>
@@ -1553,6 +1753,35 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
       <div id="gcal-main"></div>
       <div class="card gcal-detail" id="gcal-detail"></div>
     </div>
+  </div>
+
+  <!-- ======================================================
+       GOOGLE CALENDAR (its own page, works like calendar.google.com)
+  ====================================================== -->
+  <div class="page" id="page-gc">
+    <header class="gc-top">
+      <button class="gc-icon" title="Main menu" aria-label="Main menu" onclick="gcToggleSide()"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button>
+      <div class="gc-logo"><span class="gc-logo-ic" id="gc-logo-day"></span><span class="gc-logo-tx">Calendar</span></div>
+      <button class="gc-pill" onclick="gcToday()" title="Today (T)">Today</button>
+      <button class="gc-icon" title="Previous (K)" aria-label="Previous" onclick="gcNav(-1)"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
+      <button class="gc-icon" title="Next (J)" aria-label="Next" onclick="gcNav(1)"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+      <h2 class="gc-title" id="gc-title"></h2>
+      <span class="gc-spin" id="gc-spin"></span>
+      <div class="gc-search" id="gc-search">
+        <button class="gc-icon" title="Search (/)" aria-label="Search" onclick="gcOpenSearch()"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button>
+        <input type="search" id="gc-q" placeholder="Search" onkeydown="if(event.key==='Enter')gcSearch(this.value);if(event.key==='Escape')gcCloseSearch()">
+      </div>
+      <button class="gc-icon gc-hide-sm" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onclick="gcShortcuts()"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg></button>
+      <div class="gc-viewsel"><button class="gc-pill" id="gc-viewbtn" onclick="gcViewMenu(this)"></button></div>
+    </header>
+    <div id="gg-bar"></div>
+    <div class="gc-body" id="gc-body">
+      <aside class="gc-side" id="gc-side"></aside>
+      <div class="gc-scrim" onclick="gcToggleSide(false)"></div>
+      <main class="gc-main" id="gc-main"></main>
+    </div>
+    <div class="gc-pop" id="gc-pop" role="dialog"></div>
+    <div class="gc-snack" id="gc-snack"></div>
   </div>
 
   <!-- ======================================================
@@ -3648,34 +3877,47 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
   </div>
 </div>
 
-<div class="modal-overlay" id="gg-event-modal">
-  <div class="modal" style="max-width:520px;">
+<div class="modal-overlay" id="gc-editor">
+  <div class="modal gc-ed" style="max-width:620px;">
     <div class="modal-header">
-      <div class="modal-title" id="gg-modal-title">Google Calendar event</div>
-      <button class="modal-close" onclick="closeModal('gg-event-modal')">×</button>
+      <div class="modal-title" id="gc-ed-title">Event</div>
+      <button class="modal-close" onclick="closeModal('gc-editor')">×</button>
     </div>
-    <input type="hidden" id="gg-key">
-    <div class="form-group"><label>Title</label><input type="text" id="gg-title" placeholder="Event title"></div>
-    <div class="form-group"><label>Calendar</label><select id="gg-cal"></select></div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;text-transform:none;margin-bottom:12px;"><input type="checkbox" id="gg-allday" style="width:auto;margin:0;" onchange="ggAllDayToggle()"> All day</label>
-    <div class="form-row">
-      <div class="form-group"><label>Starts</label><input type="date" id="gg-sdate"></div>
-      <div class="form-group" id="gg-stime-wrap"><label>At</label><input type="time" id="gg-stime"></div>
+    <input type="hidden" id="gc-ed-key">
+    <input type="text" id="gc-ed-name" class="gc-ed-name" placeholder="Add title">
+    <div class="gc-ed-when">
+      <input type="date" id="gc-ed-sd" onchange="gcEdSync('sd')"><input type="time" id="gc-ed-st" step="900" onchange="gcEdSync('st')"><span>to</span><input type="time" id="gc-ed-et" step="900"><input type="date" id="gc-ed-ed">
     </div>
-    <div class="form-row">
-      <div class="form-group"><label>Ends</label><input type="date" id="gg-edate"></div>
-      <div class="form-group" id="gg-etime-wrap"><label>At</label><input type="time" id="gg-etime"></div>
+    <div class="gc-ed-row">
+      <label class="gc-ed-check"><input type="checkbox" id="gc-ed-all" onchange="gcEdAllDay()"> All day</label>
+      <select id="gc-ed-rep" class="gc-ed-sel"></select>
     </div>
-    <div class="form-group"><label>Location</label><input type="text" id="gg-loc" placeholder="Optional"></div>
-    <div class="form-group"><label>Description</label><textarea id="gg-desc" rows="3" placeholder="Optional"></textarea></div>
-    <div id="gg-note" class="ins-empty" style="display:none;margin-bottom:8px;"></div>
-    <div id="gg-err" class="lk-warning" style="display:none;"></div>
-    <div style="display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap;">
-      <button class="btn btn-primary" id="gg-save" style="flex:1;" onclick="ggSaveEvent()">Save to Google</button>
-      <button class="btn btn-secondary" onclick="closeModal('gg-event-modal')">Cancel</button>
-      <button class="btn btn-danger" id="gg-delete" onclick="ggDeleteEvent()">Delete</button>
+    <div class="gc-ed-note" id="gc-ed-note"></div>
+    <div class="gc-ed-field"><span class="gc-ed-ic">📍</span><input type="text" id="gc-ed-loc" placeholder="Add location"></div>
+    <div class="gc-ed-field"><span class="gc-ed-ic">≡</span><textarea id="gc-ed-desc" rows="4" placeholder="Add description"></textarea></div>
+    <div class="gc-ed-field"><span class="gc-ed-ic">🗓️</span><select id="gc-ed-cal" onchange="gcEdColours()"></select></div>
+    <div class="gc-ed-field"><span class="gc-ed-ic">🎨</span><div class="gc-swatches" id="gc-ed-colours"></div></div>
+    <div id="gc-ed-err" class="lk-warning" style="display:none;margin-top:10px;"></div>
+    <div class="gc-ed-actions">
+      <button class="btn btn-danger" id="gc-ed-del" onclick="gcEdDelete()">Delete</button>
+      <span style="flex:1;"></span>
+      <button class="btn btn-secondary" onclick="closeModal('gc-editor')">Cancel</button>
+      <button class="gc-save" id="gc-ed-save" onclick="gcEdSave()">Save</button>
     </div>
-    <div style="margin-top:10px;"><a id="gg-open" href="#" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:var(--c-accent);display:none;">Open in Google Calendar ↗</a></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="gc-keys">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title">Keyboard shortcuts</div>
+      <button class="modal-close" onclick="closeModal('gc-keys')">×</button>
+    </div>
+    <div class="gc-keys">
+      <div><h4>Navigation</h4><p><kbd>T</kbd> Today</p><p><kbd>J</kbd> / <kbd>N</kbd> Next period</p><p><kbd>K</kbd> / <kbd>P</kbd> Previous period</p><p><kbd>G</kbd> Go to a date</p><p><kbd>/</kbd> Search</p><p><kbd>R</kbd> Refresh</p></div>
+      <div><h4>Views</h4><p><kbd>1</kbd> / <kbd>D</kbd> Day</p><p><kbd>2</kbd> / <kbd>W</kbd> Week</p><p><kbd>3</kbd> / <kbd>M</kbd> Month</p><p><kbd>4</kbd> / <kbd>X</kbd> 4 days</p><p><kbd>5</kbd> / <kbd>A</kbd> Schedule</p><p><kbd>Y</kbd> Year</p></div>
+      <div><h4>Events</h4><p><kbd>C</kbd> Create event</p><p><kbd>Q</kbd> Quick create</p><p><kbd>E</kbd> Edit open event</p><p><kbd>Delete</kbd> Delete open event</p><p><kbd>Z</kbd> Undo</p><p><kbd>Esc</kbd> Close</p></div>
+    </div>
   </div>
 </div>
 
@@ -4588,6 +4830,7 @@ function mmStatus(msg){const el=document.getElementById('mm-status');if(el)el.te
 function renderPage(id) {
   if (id === 'insights') renderInsights();
   if (id === 'calendar') renderGCal();
+  if (id === 'gc') renderGC();
   if (id === 'scenarios') renderScenarios();
   // College pages (prefixed c-)
   if (id === 'c-dashboard') renderDashboard();
@@ -12740,12 +12983,12 @@ function deleteCaEssay() {
 }
 
 // ============================================================
-// GOOGLE CALENDAR LINK — view, add, edit, move (drag) and delete events
-// Uses Google's own sign-in (no password ever touches this site). The access token lives only
-// in this browser tab's session storage; only your public OAuth client ID is saved to My Hub.
+// GOOGLE CALENDAR — its own page, built to look and work like calendar.google.com
+// Sign-in is Google's own (no password touches this site). The access token lives only in this
+// browser tab's session storage; only your public OAuth client ID is saved to My Hub.
 // ============================================================
 const GG_SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly';
-let _gg = { token: '', exp: 0, cals: [], events: [], range: '', loading: false, error: '' };
+let _gg = { token: '', exp: 0, cals: [], error: '' };
 try { const t = JSON.parse(sessionStorage.getItem('myHubGgTok') || 'null'); if (t && t.exp > Date.now() + 60000) { _gg.token = t.t; _gg.exp = t.exp; } } catch (e) {}
 
 function ggCfg() { if (!DB.gcalCfg) DB.gcalCfg = { clientId: '', connected: false, hidden: [] }; if (!DB.gcalCfg.hidden) DB.gcalCfg.hidden = []; return DB.gcalCfg; }
@@ -12787,8 +13030,13 @@ async function ggApi(path, opts) {
   if (!r.ok) throw new Error((j.error && j.error.message) || 'Google Calendar error ' + r.status);
   return j;
 }
+async function ggLoadCalendars() {
+  const j = await ggApi('/users/me/calendarList?minAccessRole=reader');
+  _gg.cals = (j.items || []).map(k => ({ id: k.id, name: k.summaryOverride || k.summary || k.id, color: k.backgroundColor || '#039be5', role: k.accessRole, primary: !!k.primary }))
+    .sort((a, b) => b.primary - a.primary);
+}
 
-// ---- setup / connection bar ----
+// ---- connecting ----
 function ggSaveClientId() {
   const v = document.getElementById('gg-client').value.trim();
   if (!/\.apps\.googleusercontent\.com$/.test(v)) { alert('That does not look like a Google client ID. It ends with .apps.googleusercontent.com'); return; }
@@ -12796,181 +13044,730 @@ function ggSaveClientId() {
 }
 function ggConnect() {
   _gg.error = ''; renderGgBar();
-  ggAuth(true).then(() => { ggCfg().connected = true; save(); _gg.range = ''; return ggLoadCalendars(); })
-    .then(() => { renderGCal(); })
-    .catch(e => { _gg.error = e.message; renderGgBar(); });
+  ggAuth(true).then(() => { ggCfg().connected = true; save(); GC.key = ''; return ggLoadCalendars(); })
+    .then(() => renderGC())
+    .catch(e => { _gg.error = e.message; renderGC(); });
 }
 function ggDisconnect() {
-  if (!confirm('Disconnect Google Calendar from My Hub? Your Google events stay in Google.')) return;
+  if (!confirm('Disconnect Google Calendar from My Hub? Your events stay in Google.')) return;
   try { if (_gg.token && window.google) google.accounts.oauth2.revoke(_gg.token, () => {}); } catch (e) {}
-  _gg = { token: '', exp: 0, cals: [], events: [], range: '', loading: false, error: '' };
+  _gg = { token: '', exp: 0, cals: [], error: '' };
   try { sessionStorage.removeItem('myHubGgTok'); } catch (e) {}
-  ggCfg().connected = false; save(); renderGCal();
+  GC.events = []; GC.key = ''; ggCfg().connected = false; save(); renderGC();
 }
-function ggChangeClientId() { const c = ggCfg(); c.clientId = ''; c.connected = false; save(); renderGCal(); }
-function ggRefresh() { _gg.range = ''; _gg.error = ''; renderGCal(); }
+function ggChangeClientId() { const c = ggCfg(); c.clientId = ''; c.connected = false; save(); renderGC(); }
 function ggToggleCal(id) {
   const h = ggCfg().hidden, i = h.indexOf(id);
   if (i >= 0) h.splice(i, 1); else h.push(id);
-  save(); _gg.range = ''; renderGCal();
+  save(); GC.key = ''; renderGC();
 }
+function gcOnly(id) { ggCfg().hidden = _gg.cals.map(k => k.id).filter(x => x !== id); save(); GC.key = ''; renderGC(); }
 function renderGgBar() {
   const el = document.getElementById('gg-bar'); if (!el) return;
   const c = ggCfg(), err = _gg.error ? `<div class="lk-warning" style="margin:10px 0 0;">⚠️ ${escapeHtml(_gg.error)}</div>` : '';
   if (!c.clientId) {
-    el.innerHTML = `<div class="gg-card"><div class="gg-row"><strong>📆 Connect your Google Calendar</strong><span style="flex:1;"></span><span style="font-size:12px;color:var(--text-muted);">One-time setup, about 5 minutes, free</span></div>
+    el.innerHTML = `<div class="gg-card"><div class="gg-row"><strong>Connect your Google Calendar</strong><span style="flex:1;"></span><span style="font-size:12px;color:var(--text-muted);">One-time setup, about 5 minutes, free</span></div>
       <ol class="gg-steps">
         <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud, new project</a> and create a project called <code>My Hub</code>.</li>
         <li>Turn on the API: <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a>, then press <b>Enable</b>.</li>
-        <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a>. Choose <b>External</b>, give it any name, and add your own email. Under <b>Audience</b> add your Google account as a <b>test user</b>.</li>
-        <li>Under <b>Clients</b> choose <b>Create client</b>, type <b>Web application</b>. Add this under <b>Authorised JavaScript origins</b>: <code>${escapeHtml(location.origin)}</code></li>
-        <li>Copy the <b>Client ID</b> it shows you and paste it here:</li>
+        <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a>. Choose <b>External</b>, give it any name and add your own email. Under <b>Audience</b> add your Google account as a <b>test user</b>.</li>
+        <li>Under <b>Clients</b> choose <b>Create client</b>, type <b>Web application</b>, and add this under <b>Authorised JavaScript origins</b>: <code>${escapeHtml(location.origin)}</code></li>
+        <li>Copy the <b>Client ID</b> and paste it here:</li>
       </ol>
       <div class="gg-row" style="margin-top:8px;"><input type="text" id="gg-client" placeholder="1234567890-abc….apps.googleusercontent.com" style="flex:1;min-width:240px;"><button class="btn btn-primary" onclick="ggSaveClientId()">Save and connect</button></div>
-      <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">Google will say the app isn't verified. That's expected for your own private app: press <b>Advanced</b>, then <b>Continue</b>. The Client ID is not a secret and no password is ever stored.</div>${err}</div>`;
+      <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">Google will say the app isn't verified. That's expected for your own private app: press <b>Advanced</b>, then <b>Continue</b>.</div>${err}</div>`;
     return;
   }
   if (!c.connected) {
-    el.innerHTML = `<div class="gg-card"><div class="gg-row"><strong>📆 Google Calendar</strong><span style="flex:1;"></span><button class="btn btn-primary btn-sm" onclick="ggConnect()">Connect Google Calendar</button><button class="btn-ghost" style="font-size:12px;" onclick="ggChangeClientId()">Change client ID</button></div>${err}</div>`;
+    el.innerHTML = `<div class="gg-card"><div class="gg-row"><strong>Google Calendar</strong><span style="flex:1;"></span><button class="btn btn-primary btn-sm" onclick="ggConnect()">Connect Google Calendar</button><button class="btn-ghost" style="font-size:12px;" onclick="ggChangeClientId()">Change client ID</button></div>${err}</div>`;
     return;
   }
-  const ok = ggHasToken();
-  el.innerHTML = `<div class="gg-card"><div class="gg-row"><span class="gg-dot" style="${ok ? '' : 'background:#d97706;'}"></span><strong>Google Calendar ${ok ? 'connected' : 'needs reconnecting'}</strong>${_gg.loading ? '<span style="font-size:12px;color:var(--text-muted);">Loading…</span>' : ''}<span style="flex:1;"></span>
-      ${ok ? '' : '<button class="btn btn-primary btn-sm" onclick="ggConnect()">Reconnect</button>'}
-      <button class="btn btn-secondary btn-sm" onclick="ggOpenEvent('', '${_gcal ? _gcal.sel : today()}')" ${ok ? '' : 'disabled'}>+ Add event</button>
-      <button class="btn btn-secondary btn-sm" onclick="ggRefresh()">↻ Refresh</button>
-      <button class="btn-ghost" style="font-size:12px;" onclick="ggDisconnect()">Disconnect</button></div>
-      ${_gg.cals.length ? `<details style="margin-top:8px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;">Calendars shown (${_gg.cals.filter(k => !c.hidden.includes(k.id)).length} of ${_gg.cals.length})</summary><div class="gg-cals">${_gg.cals.map(k => `<label><input type="checkbox" ${c.hidden.includes(k.id) ? '' : 'checked'} onchange="ggToggleCal('${escapeHtml(k.id).replace(/'/g, '&#39;')}')"><i style="background:${escapeHtml(k.color)};"></i>${escapeHtml(k.name)}${k.role === 'reader' || k.role === 'freeBusyReader' ? ' <span style="color:var(--text-muted);font-size:11px;">(view only)</span>' : ''}</label>`).join('')}</div></details>` : ''}${err}</div>`;
+  el.innerHTML = _gg.error || (!ggHasToken() && !GC.loading && GC.key)
+    ? `<div class="gg-card" style="padding:10px 14px;"><div class="gg-row"><span style="font-size:13px;">⚠️ ${escapeHtml(_gg.error || 'Your Google session has ended.')}</span><span style="flex:1;"></span><button class="btn btn-primary btn-sm" onclick="ggConnect()">Reconnect</button></div></div>` : '';
 }
 
-// ---- reading events ----
-async function ggLoadCalendars() {
-  const j = await ggApi('/users/me/calendarList?minAccessRole=reader');
-  _gg.cals = (j.items || []).map(k => ({ id: k.id, name: k.summaryOverride || k.summary || k.id, color: k.backgroundColor || '#4285f4', role: k.accessRole, primary: !!k.primary }));
+// ---- state + helpers ----
+const GC_H = 48;
+const GC_VIEWS = [['day', 'Day', 'D'], ['week', 'Week', 'W'], ['month', 'Month', 'M'], ['year', 'Year', 'Y'], ['schedule', 'Schedule', 'A'], ['4day', '4 days', 'X']];
+// Google's event colours, in the order its colour picker shows them
+const GC_COLORS = { '11': ['Tomato', '#d50000'], '4': ['Flamingo', '#e67c73'], '6': ['Tangerine', '#f4511e'], '5': ['Banana', '#f6bf26'], '2': ['Sage', '#33b679'], '10': ['Basil', '#0b8043'], '7': ['Peacock', '#039be5'], '9': ['Blueberry', '#3f51b5'], '1': ['Lavender', '#7986cb'], '3': ['Grape', '#8e24aa'], '8': ['Graphite', '#616161'] };
+const GC_COLOR_ORDER = ['11', '4', '6', '5', '2', '10', '7', '9', '1', '3', '8'];
+const GC_H12 = (() => { try { return !!new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12; } catch (e) { return false; } })();
+function gcLs(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+let GC = { view: '', date: '', mini: '', side: true, events: [], key: '', loading: false, search: null, pop: null, undo: null, ed: null };
+(() => { const v = gcLs('gcView'); GC.view = GC_VIEWS.some(x => x[0] === v) ? v : (innerWidth < 700 ? 'day' : 'week'); GC.side = innerWidth >= 860 && gcLs('gcSide') !== '0'; })();
+
+const gcD = ds => new Date(ds + 'T00:00:00');
+const gcAdd = (ds, n) => { const d = gcD(ds); d.setDate(d.getDate() + n); return dateStr(d); };
+const gcDiff = (a, b) => Math.round((gcD(b) - gcD(a)) / 86400000);
+const gcMon = ds => { const d = gcD(ds); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dateStr(d); };
+const gcFmt = (ds, o) => gcD(ds).toLocaleDateString(undefined, o);
+const gcPad = n => String(n).padStart(2, '0');
+const gcAttr = s => escapeHtml(String(s));
+const gcJs = s => gcAttr(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+const gcEnc = encodeURIComponent;
+function gcHM(d) {
+  const h = d.getHours(), m = d.getMinutes();
+  if (!GC_H12) return gcPad(h) + ':' + gcPad(m);
+  return (h % 12 || 12) + (m ? ':' + gcPad(m) : '') + (h < 12 ? 'am' : 'pm');
 }
-function _ggLocal(dt) { const d = new Date(dt); return { date: dateStr(d), time: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }; }
-function ggMap(ev, cal) {
-  const allDay = !!(ev.start && ev.start.date);
-  let date, endDate = '', time = '', endTime = '';
-  if (allDay) { date = ev.start.date; const last = _gcAddDays(ev.end.date, -1); if (last > date) endDate = last; }
-  else { const a = _ggLocal(ev.start.dateTime), b = _ggLocal(ev.end.dateTime); date = a.date; time = a.time; endTime = b.time; if (b.date > a.date) endDate = b.date; }
-  return { group: 'google', date, endDate, title: ev.summary || '(no title)', icon: allDay ? '🗓️' : '🕒', time, color: cal.color, pri: 1, page: 'calendar', done: false,
-    sub: [time ? time + (endTime ? '–' + endTime : '') : 'All day', ev.location || '', cal.name].filter(Boolean).join(' · '),
-    g: { key: cal.id + '::' + ev.id, id: ev.id, calId: cal.id, calName: cal.name, allDay, endTime, loc: ev.location || '', desc: ev.description || '', link: ev.htmlLink || '', recurring: !!ev.recurringEventId, raw: { start: ev.start, end: ev.end }, role: cal.role } };
+const gcMinTxt = m => gcHM(new Date(2000, 0, 1, 0, m));
+const gc24 = m => gcPad(Math.floor(Math.min(m, 1439) / 60)) + ':' + gcPad(Math.min(m, 1439) % 60);
+const gcHour = h => GC_H12 ? (h % 12 || 12) + (h < 12 ? ' AM' : ' PM') : gcPad(h) + ':00';
+const gcLocalIso = d => `${dateStr(d)}T${gcPad(d.getHours())}:${gcPad(d.getMinutes())}:00`;
+function gcFg(hex) {
+  const n = parseInt(String(hex).replace('#', ''), 16); if (isNaN(n)) return '#fff';
+  return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 186 ? '#1f1f1f' : '#fff';
 }
-function ggItems() {
-  if (!ggReady()) return [];
+function gcCal(id) { return _gg.cals.find(k => k.id === id) || { id, name: id, color: '#039be5', role: 'reader' }; }
+function gcWritable() { return _gg.cals.filter(k => k.role === 'owner' || k.role === 'writer'); }
+function gcMap(ev, k) {
+  const allDay = !!ev.start.date;
+  const color = ev.colorId && GC_COLORS[ev.colorId] ? GC_COLORS[ev.colorId][1] : k.color;
+  return { key: k.id + '::' + ev.id, id: ev.id, calId: k.id, calName: k.name, role: k.role, title: ev.summary || '(No title)', allDay,
+    start: allDay ? gcD(ev.start.date) : new Date(ev.start.dateTime), end: allDay ? gcD(ev.end.date) : new Date(ev.end.dateTime),
+    color, fg: gcFg(color), colorId: ev.colorId || '', loc: ev.location || '', desc: ev.description || '', link: ev.htmlLink || '', recurring: !!ev.recurringEventId, raw: ev };
+}
+const gcCanEdit = e => e.role === 'owner' || e.role === 'writer';
+const gcFirst = e => dateStr(e.start);
+const gcLast = e => { const z = e.allDay ? gcAdd(e.raw.end.date, -1) : dateStr(new Date(e.end - 1)); return z < gcFirst(e) ? gcFirst(e) : z; };
+const gcIsRow = e => e.allDay || gcFirst(e) !== gcLast(e) && (e.end - e.start) >= 86400000;
+function gcVisible() { const h = ggCfg().hidden; return GC.events.filter(e => !h.includes(e.calId)); }
+function gcFind(key) { return GC.events.find(e => e.key === key) || (GC.search && (GC.search.list || []).find(e => e.key === key)) || null; }
+function gcPlain(html) {
+  if (!/[<&]/.test(html)) return html;
+  return new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n'), 'text/html').body.textContent.trim();
+}
+function gcWhen(e) {
+  const long = { weekday: 'long', day: 'numeric', month: 'long' }, a = gcFirst(e), z = gcLast(e);
+  if (e.allDay) return a === z ? gcFmt(a, long) : `${gcFmt(a, { day: 'numeric', month: 'long' })} – ${gcFmt(z, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  if (a === z) return `${gcFmt(a, long)} · ${gcHM(e.start)} – ${gcHM(e.end)}`;
+  return `${gcFmt(a, { day: 'numeric', month: 'long' })}, ${gcHM(e.start)} – ${gcFmt(z, { day: 'numeric', month: 'long' })}, ${gcHM(e.end)}`;
+}
+const gcRangeTxt = e => e.allDay ? 'All day' : `${gcHM(e.start)} – ${gcHM(e.end)}`;
+
+// ---- what's on screen ----
+function gcRange() {
+  const d = GC.date;
+  if (GC.view === 'day') return [d, d];
+  if (GC.view === '4day') return [d, gcAdd(d, 3)];
+  if (GC.view === 'week') { const m = gcMon(d); return [m, gcAdd(m, 6)]; }
+  if (GC.view === 'month') { const y = +d.slice(0, 4), m = +d.slice(5, 7); return [gcMon(d.slice(0, 8) + '01'), gcAdd(gcMon(dateStr(new Date(y, m, 0))), 6)]; }
+  if (GC.view === 'year') return [d.slice(0, 4) + '-01-01', d.slice(0, 4) + '-12-31'];
+  return [d, gcAdd(d, 59)];
+}
+function gcTitle() {
+  if (GC.search) return 'Search';
+  const [a, b] = gcRange(), d = GC.date;
+  if (GC.view === 'day') return gcFmt(d, { day: 'numeric', month: 'long', year: 'numeric' });
+  if (GC.view === 'year') return d.slice(0, 4);
+  if (GC.view === 'month') return gcFmt(d, { month: 'long', year: 'numeric' });
+  const ma = gcFmt(a, { month: 'short' }), mb = gcFmt(b, { month: 'short' });
+  if (a.slice(0, 4) !== b.slice(0, 4)) return `${ma} ${a.slice(0, 4)} – ${mb} ${b.slice(0, 4)}`;
+  if (a.slice(0, 7) !== b.slice(0, 7)) return `${ma} – ${mb} ${b.slice(0, 4)}`;
+  return gcFmt(a, { month: 'long', year: 'numeric' });
+}
+function gcSetView(v) { GC.view = v; gcLs('gcView', v); GC.search = null; gcClosePop(); renderGC(); }
+function gcToday() { GC.date = today(); GC.mini = GC.date.slice(0, 7); GC.scrollTo = true; gcClosePop(); renderGC(); }
+function gcGoDay(d) { GC.date = d; GC.mini = d.slice(0, 7); GC.view = 'day'; gcLs('gcView', 'day'); GC.search = null; gcClosePop(); renderGC(); }
+function gcPickDate(d) { GC.date = d; GC.mini = d.slice(0, 7); GC.search = null; gcClosePop(); if (innerWidth < 860) GC.side = false; renderGC(); }
+function gcNav(dir) {
+  const d = GC.date, y = +d.slice(0, 4), m = +d.slice(5, 7) - 1;
+  GC.date = GC.view === 'day' ? gcAdd(d, dir) : GC.view === '4day' ? gcAdd(d, 4 * dir) : GC.view === 'week' ? gcAdd(d, 7 * dir)
+    : GC.view === 'month' ? dateStr(new Date(y, m + dir, 1)) : GC.view === 'year' ? dateStr(new Date(y + dir, m, 1)) : gcAdd(d, 30 * dir);
+  GC.mini = GC.date.slice(0, 7); GC.search = null; gcClosePop(); renderGC();
+}
+function gcMiniNav(dir) { const [y, m] = GC.mini.split('-').map(Number); GC.mini = dateStr(new Date(y, m - 1 + dir, 1)).slice(0, 7); renderGcSide(); }
+function gcToggleSide(force) {
+  GC.side = force === undefined ? !GC.side : force;
+  if (innerWidth >= 860) gcLs('gcSide', GC.side ? '1' : '0');
+  document.getElementById('page-gc').classList.toggle('noside', !GC.side);
+  if (GC.view === 'month') setTimeout(renderGC, 220);
+}
+function gcRefresh() { GC.key = ''; _gg.cals = []; _gg.error = ''; renderGC(); }
+
+// ---- loading ----
+async function gcFetch(min, max, q) {
   const hidden = ggCfg().hidden;
-  return _gg.events.filter(i => !hidden.includes(i.g.calId));
+  const lists = await Promise.all(_gg.cals.filter(k => !hidden.includes(k.id)).map(async k => {
+    let out = [], tok = '';
+    for (let i = 0; i < 5; i++) {
+      const j = await ggApi(`/calendars/${gcEnc(k.id)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${gcEnc(min)}&timeMax=${gcEnc(max)}${q ? '&q=' + gcEnc(q) : ''}${tok ? '&pageToken=' + gcEnc(tok) : ''}`);
+      out = out.concat((j.items || []).filter(e => e.status !== 'cancelled' && e.start && e.end).map(e => gcMap(e, k)));
+      tok = j.nextPageToken; if (!tok) break;
+    }
+    return out;
+  }));
+  return lists.flat().sort((x, y) => x.start - y.start || (y.end - y.start) - (x.end - x.start));
 }
-function _ggFind(key) { return _gg.events.find(i => i.g.key === key) || null; }
-function _ggVisibleRange() {
-  if (_gcal.view === 'week') return [_gcal.week, _gcAddDays(_gcal.week, 6)];
-  const [y, m] = _gcal.month.split('-').map(Number), last = dateStr(new Date(y, m, 0));
-  let end = last; while (new Date(end + 'T12:00:00').getDay() !== 0) end = _gcAddDays(end, 1);
-  return [_gcMonday(`${y}-${String(m).padStart(2, '0')}-01`), end];
-}
-async function ggEnsureRange() {
-  if (!ggReady() || _gg.loading) return;
-  const [from, to] = _ggVisibleRange(), key = from + '|' + to + '|' + ggCfg().hidden.join(',');
-  if (_gg.range === key) return;
-  _gg.loading = true; _gg.error = ''; renderGgBar();
+function gcSpin() { const s = document.getElementById('gc-spin'); if (s) s.classList.toggle('on', GC.loading || !!(GC.search && !GC.search.list)); }
+async function gcEnsure() {
+  if (!ggReady() || GC.loading || GC.search || GC.view === 'year') return;
+  const [a, b] = gcRange(), key = a + '|' + b + '|' + ggCfg().hidden.join(',');
+  if (GC.key === key) return;
+  GC.loading = true; gcSpin();
   try {
     if (!_gg.cals.length) await ggLoadCalendars();
-    const min = new Date(from + 'T00:00:00').toISOString(), max = new Date(_gcAddDays(to, 1) + 'T00:00:00').toISOString();
-    const lists = await Promise.all(_gg.cals.filter(k => !ggCfg().hidden.includes(k.id)).map(k =>
-      ggApi(`/calendars/${encodeURIComponent(k.id)}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(min)}&timeMax=${encodeURIComponent(max)}`)
-        .then(j => (j.items || []).filter(e => e.status !== 'cancelled' && e.start && e.end).map(e => ggMap(e, k)))));
-    _gg.events = lists.flat();
-  } catch (e) { _gg.error = e.message; _gg.events = []; }
-  _gg.range = key; _gg.loading = false;
-  if (currentPageId === 'calendar') renderGCal();
+    GC.events = await gcFetch(new Date(a + 'T00:00:00').toISOString(), new Date(gcAdd(b, 1) + 'T00:00:00').toISOString());
+    _gg.error = '';
+  } catch (e) { _gg.error = e.message; GC.events = []; }
+  GC.key = key; GC.loading = false; gcSpin();
+  if (currentPageId === 'gc') renderGC();
 }
 
-// ---- add / edit / delete ----
-function ggAllDayToggle() {
-  const on = document.getElementById('gg-allday').checked;
-  document.getElementById('gg-stime-wrap').style.display = document.getElementById('gg-etime-wrap').style.display = on ? 'none' : '';
-}
-function ggOpenEvent(key, date) {
-  const it = key ? _ggFind(key) : null;
-  if (key && !it) return;
-  const set = (k, v) => { document.getElementById(k).value = v; };
-  const writable = _gg.cals.filter(k => k.role === 'owner' || k.role === 'writer');
-  set('gg-key', key || '');
-  document.getElementById('gg-modal-title').textContent = it ? 'Edit event' : 'New Google Calendar event';
-  document.getElementById('gg-cal').innerHTML = writable.map(k => `<option value="${escapeHtml(k.id)}">${escapeHtml(k.name)}${k.primary ? ' (main)' : ''}</option>`).join('');
-  if (it) { set('gg-cal', it.g.calId); if (!writable.some(k => k.id === it.g.calId)) document.getElementById('gg-cal').innerHTML = `<option value="${escapeHtml(it.g.calId)}">${escapeHtml(it.g.calName)}</option>`; }
-  else { const p = writable.find(k => k.primary) || writable[0]; if (p) set('gg-cal', p.id); }
-  document.getElementById('gg-cal').disabled = !!it;
-  set('gg-title', it ? (it.title === '(no title)' ? '' : it.title) : '');
-  document.getElementById('gg-allday').checked = it ? it.g.allDay : false;
-  const d = it ? it.date : date || today();
-  set('gg-sdate', d); set('gg-edate', it ? (it.endDate || it.date) : d);
-  set('gg-stime', it ? it.time || '' : '09:00'); set('gg-etime', it ? it.g.endTime || '' : '10:00');
-  set('gg-loc', it ? it.g.loc : ''); set('gg-desc', it ? it.g.desc : '');
-  const ro = it && it.g.role !== 'owner' && it.g.role !== 'writer';
-  document.getElementById('gg-save').style.display = ro ? 'none' : '';
-  document.getElementById('gg-delete').style.display = it && !ro ? '' : 'none';
-  const note = document.getElementById('gg-note');
-  note.style.display = it && (it.g.recurring || ro) ? '' : 'none';
-  note.textContent = ro ? 'This calendar is view-only for your account.' : 'This repeats. Changes here apply to this one occurrence only.';
-  const link = document.getElementById('gg-open'); link.style.display = it && /^https:\/\//.test(it.g.link) ? '' : 'none'; link.href = it ? it.g.link : '#';
-  document.getElementById('gg-err').style.display = 'none';
-  ggAllDayToggle();
-  document.getElementById('gg-event-modal').classList.add('open');
-}
-function _ggShowErr(m) { const e = document.getElementById('gg-err'); e.textContent = '⚠️ ' + m; e.style.display = ''; }
-function _ggBody() {
-  const v = k => document.getElementById(k).value.trim(), all = document.getElementById('gg-allday').checked, tz = ggTz();
-  const sd = v('gg-sdate'); let ed = v('gg-edate') || sd;
-  if (!sd) throw new Error('Pick a start date.');
-  if (ed < sd) ed = sd;
-  const body = { summary: v('gg-title') || '(no title)', location: v('gg-loc'), description: document.getElementById('gg-desc').value };
-  if (all) { body.start = { date: sd, dateTime: null }; body.end = { date: _gcAddDays(ed, 1), dateTime: null }; }
+// ---- page render ----
+function renderGC() {
+  const page = document.getElementById('page-gc'); if (!page) return;
+  if (!GC.date) { GC.date = today(); GC.mini = GC.date.slice(0, 7); GC.scrollTo = true; }
+  page.classList.toggle('noside', !GC.side);
+  document.getElementById('gc-logo-day').textContent = new Date().getDate();
+  document.getElementById('gc-title').textContent = gcTitle();
+  document.getElementById('gc-viewbtn').innerHTML = (GC.search ? 'Search' : GC_VIEWS.find(v => v[0] === GC.view)[1]) + ' <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>';
+  renderGgBar(); renderGcSide(); gcSpin();
+  const main = document.getElementById('gc-main');
+  if (!ggReady()) { main.innerHTML = '<div class="gc-empty">Connect your Google account above to see your calendar here.</div>'; return; }
+  const old = main.querySelector('.gc-scroll'), keep = old && !GC.scrollTo ? old.scrollTop : null;
+  if (GC.search) main.innerHTML = gcSearchHTML();
+  else if (GC.view === 'month') { main.innerHTML = gcMonthHTML(); gcMonthFill(); }
+  else if (GC.view === 'year') main.innerHTML = gcYearHTML();
+  else if (GC.view === 'schedule') main.innerHTML = `<div class="gc-sched">${gcAgendaHTML(gcVisible(), ...gcRange()) || `<div class="gc-empty">${GC.loading ? 'Loading…' : 'Nothing planned for the next 60 days.'}</div>`}</div>`;
   else {
-    const st = v('gg-stime') || '09:00'; let et = v('gg-etime') || '10:00';
-    if (ed === sd && et <= st) { const h = Math.min(23, Number(st.slice(0, 2)) + 1); et = String(h).padStart(2, '0') + st.slice(2); }
-    body.start = { dateTime: `${sd}T${st}:00`, timeZone: tz, date: null }; body.end = { dateTime: `${ed}T${et}:00`, timeZone: tz, date: null };
+    main.innerHTML = gcGridHTML();
+    const sc = document.getElementById('gc-scroll'), [a, b] = gcRange(), t = today(), now = new Date();
+    main.style.setProperty('--gc-sb', (sc.offsetWidth - sc.clientWidth) + 'px');
+    sc.scrollTop = keep !== null ? keep : (t >= a && t <= b ? Math.max(0, now.getHours() - 2) : 7) * GC_H;
+    GC.scrollTo = false;
   }
-  return body;
+  gcEnsure();
 }
-async function ggSaveEvent() {
-  const key = document.getElementById('gg-key').value, btn = document.getElementById('gg-save');
-  let body; try { body = _ggBody(); } catch (e) { return _ggShowErr(e.message); }
+function renderGcSide() {
+  const el = document.getElementById('gc-side'); if (!el) return;
+  if (!GC.mini) GC.mini = (GC.date || today()).slice(0, 7);
+  const first = GC.mini + '-01', hidden = ggCfg().hidden;
+  const row = k => { const on = !hidden.includes(k.id); return `<div class="gc-cal${on ? ' on' : ''}" style="--cc:${gcAttr(k.color)}" onclick="ggToggleCal('${gcJs(k.id)}')" title="${gcAttr(k.name)}"><span class="box">${on ? '✓' : ''}</span><span class="nm">${escapeHtml(k.name)}</span><button class="only" onclick="event.stopPropagation();gcOnly('${gcJs(k.id)}')" title="Display this only">Only</button></div>`; };
+  const mine = _gg.cals.filter(k => k.role === 'owner'), other = _gg.cals.filter(k => k.role !== 'owner');
+  el.innerHTML = `<button class="gc-create" onclick="gcCreate()" ${ggReady() ? '' : 'disabled'}><svg width="30" height="30" viewBox="0 0 36 36"><path fill="#EA4335" d="M16 6h4v10h-4z"/><path fill="#4285F4" d="M20 16h10v4H20z"/><path fill="#34A853" d="M16 20h4v10h-4z"/><path fill="#FBBC05" d="M6 16h10v4H6z"/><path fill="#4285F4" d="M16 16h4v4h-4z"/></svg>Create</button>
+    <div class="gc-mini"><div class="gc-mini-head"><span>${gcFmt(first, { month: 'long', year: 'numeric' })}</span><span><button class="gc-icon" onclick="gcMiniNav(-1)" aria-label="Previous month">‹</button><button class="gc-icon" onclick="gcMiniNav(1)" aria-label="Next month">›</button></span></div>${gcMiniGrid(first, d => `gcPickDate('${d}')`, true)}</div>
+    ${mine.length ? `<div class="gc-cal-sec"><h5>My calendars</h5>${mine.map(row).join('')}</div>` : ''}
+    ${other.length ? `<div class="gc-cal-sec"><h5>Other calendars</h5>${other.map(row).join('')}</div>` : ''}
+    ${ggReady() ? '<div class="gc-side-foot"><button onclick="gcRefresh()">↻ Refresh</button><button onclick="gcShortcuts()">⌨ Shortcuts</button><button onclick="ggDisconnect()">Disconnect</button></div>' : ''}`;
+}
+function gcMiniGrid(first, act, live) {
+  const a = gcMon(first), m = first.slice(0, 7), t = today(), [ra, rb] = live ? gcRange() : ['', ''];
+  const band = live && ['week', '4day'].includes(GC.view) && !GC.search;
+  let h = '<div class="gc-mini-grid">' + Array.from({ length: 7 }, (_, i) => `<span>${gcFmt(gcAdd(a, i), { weekday: 'narrow' })}</span>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const d = gcAdd(a, i);
+    const cls = [d.slice(0, 7) !== m ? 'o' : '', d === t ? 't' : live && d === GC.date ? 's' : band && d >= ra && d <= rb ? 'r' : ''].filter(Boolean).join(' ');
+    h += `<button class="${cls}" onclick="${act(d)}" aria-label="${gcFmt(d, { day: 'numeric', month: 'long' })}">${+d.slice(8)}</button>`;
+  }
+  return h + '</div>';
+}
+
+// ---- day / 4 days / week grid ----
+function gcLanes(evs, days) {
+  const a = days[0], n = days.length, ends = [];
+  return evs.map(e => ({ e, s: Math.max(0, gcDiff(a, gcFirst(e))), z: Math.min(n - 1, gcDiff(a, gcLast(e))), cl: gcFirst(e) < a, cr: gcLast(e) > days[n - 1] }))
+    .sort((x, y) => x.s - y.s || (y.z - y.s) - (x.z - x.s) || x.e.start - y.e.start)
+    .map(x => { let l = 0; while (ends[l] !== undefined && ends[l] >= x.s) l++; ends[l] = x.z; x.lane = l; return x; });
+}
+function gcBarHTML(x, n, top) {
+  const e = x.e, now = new Date(), cl = x.cl ? 0 : 3, cr = x.cr ? 0 : 5;
+  const timed = !e.allDay && gcFirst(e) === gcLast(e);
+  return `<div class="gc-bar${timed ? ' tm' : ''}${e.end < now ? ' past' : ''}" data-key="${gcAttr(e.key)}" style="top:${top + x.lane * 22}px;left:calc(${x.s / n * 100}% + ${cl}px);width:calc(${(x.z - x.s + 1) / n * 100}% - ${cl + cr}px);--ev:${gcAttr(e.color)};--evf:${e.fg}" title="${gcAttr(e.title + ' · ' + gcWhen(e))}">${timed ? '<i></i>' : ''}${x.cl ? '◂ ' : ''}${!e.allDay ? `<span style="font-weight:400">${gcHM(e.start)}</span> ` : ''}${escapeHtml(e.title)}${x.cr ? ' ▸' : ''}</div>`;
+}
+function gcLayoutDay(items, d) {
+  const ds = gcD(d).getTime(), de = gcD(gcAdd(d, 1)).getTime(), out = [];
+  const segs = items.map(e => { const s = (Math.max(e.start.getTime(), ds) - ds) / 60000, z = (Math.min(e.end.getTime(), de) - ds) / 60000; return { e, s, z: Math.max(z, s + 20) }; })
+    .sort((a, b) => a.s - b.s || b.z - a.z);
+  let cluster = [], cols = [], end = -1;
+  const flush = () => { cluster.forEach(x => { x.n = cols.length; }); cluster = []; cols = []; };
+  segs.forEach(x => {
+    if (x.s >= end) { flush(); end = -1; }
+    let c = cols.findIndex(z => z <= x.s);
+    if (c < 0) { c = cols.length; cols.push(x.z); } else cols[c] = x.z;
+    x.col = c; cluster.push(x); end = Math.max(end, x.z); out.push(x);
+  });
+  flush();
+  return out;
+}
+function gcEvHTML(x) {
+  const e = x.e, top = x.s / 60 * GC_H, h = Math.max(18, (x.z - x.s) / 60 * GC_H - 2), w = 100 / x.n, one = h < 36;
+  const rz = gcCanEdit(e) && gcFirst(e) === gcLast(e) ? '<div class="gc-rz"></div>' : '';
+  return `<div class="gc-ev${e.end < new Date() ? ' past' : ''}${one ? ' one' : ''}" data-key="${gcAttr(e.key)}" style="top:${top}px;height:${h}px;left:calc(${x.col * w}% + 1px);width:calc(${w}% - 6px);--ev:${gcAttr(e.color)};--evf:${e.fg}" title="${gcAttr(e.title + ' · ' + gcRangeTxt(e))}">`
+    + (one ? `<div class="gc-ev-t">${escapeHtml(e.title)}<span style="font-weight:400">, ${gcHM(e.start)}</span></div>`
+           : `<div class="gc-ev-t">${escapeHtml(e.title)}</div><div class="gc-ev-s">${gcHM(e.start)} – ${gcHM(e.end)}${e.loc ? ', ' + escapeHtml(e.loc) : ''}</div>`) + rz + '</div>';
+}
+function gcGridHTML() {
+  const [a, b] = gcRange(), n = gcDiff(a, b) + 1, days = Array.from({ length: n }, (_, i) => gcAdd(a, i)), t = today(), now = new Date(), vis = gcVisible();
+  const off = -now.getTimezoneOffset(), tz = 'GMT' + (off >= 0 ? '+' : '-') + gcPad(Math.floor(Math.abs(off) / 60)) + (Math.abs(off) % 60 ? ':' + gcPad(Math.abs(off) % 60) : '');
+  const head = `<div class="gc-dhead"><div class="gc-gut"></div>${days.map(d => `<div class="gc-dh${d === t ? ' today' : ''}"><div class="gc-dow">${gcFmt(d, { weekday: 'short' })}</div><button class="gc-dnum" onclick="gcGoDay('${d}')" title="${gcFmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}">${+d.slice(8)}</button></div>`).join('')}</div>`;
+  const lanes = gcLanes(vis.filter(gcIsRow).filter(e => gcLast(e) >= a && gcFirst(e) <= b), days);
+  const nl = lanes.reduce((m, x) => Math.max(m, x.lane + 1), 0);
+  const allday = `<div class="gc-allday"><div class="gc-gut">${tz}</div><div class="gc-adcols" style="height:${Math.max(1, nl) * 22 + 6}px">${days.map(d => `<div data-adday="${d}"></div>`).join('')}${lanes.map(x => gcBarHTML(x, n, 3)).join('')}</div></div>`;
+  const cols = days.map(d => `<div class="gc-col" data-date="${d}">${gcLayoutDay(vis.filter(e => !gcIsRow(e) && gcFirst(e) <= d && gcLast(e) >= d), d).map(gcEvHTML).join('')}</div>`).join('');
+  const ni = days.indexOf(t);
+  const line = ni >= 0 ? `<div class="gc-now" id="gc-now" style="top:${(now.getHours() * 60 + now.getMinutes()) / 60 * GC_H}px;left:${ni / n * 100}%;width:${100 / n}%"></div>` : '';
+  const hours = Array.from({ length: 23 }, (_, i) => `<span style="top:${(i + 1) * GC_H}px">${gcHour(i + 1)}</span>`).join('');
+  return head + allday + `<div class="gc-scroll" id="gc-scroll"><div class="gc-grid" style="height:${24 * GC_H}px"><div class="gc-hours">${hours}</div><div class="gc-cols" id="gc-cols">${cols}${line}</div></div></div>`;
+}
+
+// ---- month ----
+function gcMonthHTML() {
+  const [a, b] = gcRange(), weeks = (gcDiff(a, b) + 1) / 7, t = today(), m = GC.date.slice(0, 7);
+  let rows = '';
+  for (let w = 0; w < weeks; w++) {
+    const s = gcAdd(a, w * 7);
+    rows += `<div class="gc-mrow" data-week="${s}">${Array.from({ length: 7 }, (_, i) => { const d = gcAdd(s, i); return `<div class="gc-mcell${d.slice(0, 7) !== m ? ' o' : ''}${d === t ? ' t' : ''}" data-date="${d}"><button class="gc-mnum" onclick="gcGoDay('${d}')">${d.slice(8) === '01' ? gcFmt(d, { day: 'numeric', month: 'short' }) : +d.slice(8)}</button></div>`; }).join('')}</div>`;
+  }
+  return `<div class="gc-mhead">${Array.from({ length: 7 }, (_, i) => `<div>${gcFmt(gcAdd(a, i), { weekday: 'short' }).toUpperCase()}</div>`).join('')}</div><div class="gc-mbody" id="gc-mbody">${rows}</div>`;
+}
+function gcChipHTML(x) {
+  const e = x.e;
+  return `<div class="gc-chip${e.end < new Date() ? ' past' : ''}" data-key="${gcAttr(e.key)}" style="top:${30 + x.lane * 22}px;left:calc(${x.s / 7 * 100}% + 3px);width:calc(${100 / 7}% - 8px);--ev:${gcAttr(e.color)}" title="${gcAttr(e.title + ' · ' + gcRangeTxt(e))}"><i></i><b>${gcHM(e.start)}</b>${escapeHtml(e.title)}</div>`;
+}
+function gcMonthFill() {
+  const vis = gcVisible();
+  document.querySelectorAll('#gc-mbody .gc-mrow').forEach(row => {
+    const s = row.dataset.week, days = Array.from({ length: 7 }, (_, i) => gcAdd(s, i));
+    const cap = Math.max(1, Math.floor((row.clientHeight - 32) / 22));
+    const bars = gcLanes(vis.filter(gcIsRow).filter(e => gcLast(e) >= days[0] && gcFirst(e) <= days[6]), days);
+    const used = days.map(() => new Set());
+    bars.forEach(x => { for (let i = x.s; i <= x.z; i++) used[i].add(x.lane); });
+    const chips = [];
+    days.forEach((d, i) => vis.filter(e => !gcIsRow(e) && gcFirst(e) <= d && gcLast(e) >= d).forEach(e => { let l = 0; while (used[i].has(l)) l++; used[i].add(l); chips.push({ e, s: i, z: i, lane: l }); }));
+    const limit = used.map(u => { const need = u.size ? Math.max(...u) + 1 : 0; return need > cap ? cap - 1 : cap; });
+    const hidden = days.map(() => 0);
+    let html = '';
+    const place = (x, bar) => {
+      let ok = true; for (let i = x.s; i <= x.z; i++) if (x.lane >= limit[i]) ok = false;
+      if (!ok) { for (let i = x.s; i <= x.z; i++) hidden[i]++; return; }
+      html += bar ? gcBarHTML(x, 7, 30) : gcChipHTML(x);
+    };
+    bars.forEach(x => place(x, true)); chips.forEach(x => place(x, false));
+    days.forEach((d, i) => { if (hidden[i]) html += `<button class="gc-more" style="top:${30 + limit[i] * 22}px;left:calc(${i / 7 * 100}% + 3px);width:calc(${100 / 7}% - 8px)" onclick="gcDayPop('${d}',this)">${hidden[i]} more</button>`; });
+    row.insertAdjacentHTML('beforeend', html);
+  });
+}
+
+// ---- year / schedule / search ----
+function gcYearHTML() {
+  const y = GC.date.slice(0, 4);
+  return '<div class="gc-year">' + Array.from({ length: 12 }, (_, m) => { const f = `${y}-${gcPad(m + 1)}-01`; return `<div class="gc-ym"><h4>${gcFmt(f, { month: 'long' })}</h4>${gcMiniGrid(f, d => `gcGoDay('${d}')`, false)}</div>`; }).join('') + '</div>';
+}
+function gcAgendaHTML(list, from, to) {
+  const t = today(), now = new Date(), byDay = {}, year = t.slice(0, 4);
+  list.forEach(e => {
+    let a = gcFirst(e), z = gcLast(e);
+    if (from && a < from) a = from; if (to && z > to) z = to;
+    for (let d = a, i = 0; d <= z && i < 62; d = gcAdd(d, 1), i++) (byDay[d] = byDay[d] || []).push(e);
+  });
+  return Object.keys(byDay).sort().map(d => `<div class="gc-sday${d === t ? ' today' : ''}"><div class="gc-sdate" onclick="gcGoDay('${d}')"><b>${+d.slice(8)}</b><span>${gcFmt(d, { month: 'short' })}${d.slice(0, 4) !== year ? ' ' + d.slice(0, 4) : ''}, ${gcFmt(d, { weekday: 'short' })}</span></div><div class="gc-srows">`
+    + byDay[d].map(e => `<div class="gc-srow${e.end < now ? ' past' : ''}" data-key="${gcAttr(e.key)}" onclick="gcOpenDetails(this.dataset.key,this)" style="--ev:${gcAttr(e.color)}"><span class="dot"></span><span class="tm">${gcRangeTxt(e)}</span><span class="ti">${escapeHtml(e.title)}${e.loc ? `<span style="color:var(--text-muted)"> · ${escapeHtml(e.loc)}</span>` : ''}</span></div>`).join('') + '</div></div>').join('');
+}
+function gcOpenSearch() { document.getElementById('gc-search').classList.add('open'); document.getElementById('gc-q').focus(); }
+function gcCloseSearch() {
+  document.getElementById('gc-search').classList.remove('open'); document.getElementById('gc-q').value = '';
+  if (GC.search) { GC.search = null; renderGC(); }
+}
+async function gcSearch(q) {
+  q = (q || '').trim(); if (!q) return gcCloseSearch();
+  if (!ggReady()) return;
+  GC.search = { q, list: null }; gcClosePop(); renderGC();
+  const min = new Date(), max = new Date(); min.setFullYear(min.getFullYear() - 1); max.setFullYear(max.getFullYear() + 2);
+  let list = [], error = '';
+  try { if (!_gg.cals.length) await ggLoadCalendars(); list = await gcFetch(min.toISOString(), max.toISOString(), q); } catch (e) { error = e.message; }
+  if (GC.search && GC.search.q === q) { GC.search.list = list; GC.search.error = error; renderGC(); }
+}
+function gcSearchHTML() {
+  const s = GC.search;
+  const head = `<div class="gc-row" style="display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--gc-line);"><button class="gc-icon" onclick="gcCloseSearch()" title="Back" aria-label="Back">←</button><span style="font-size:15px;">Results for “${escapeHtml(s.q)}”</span></div>`;
+  if (!s.list) return head + '<div class="gc-empty">Searching…</div>';
+  if (s.error) return head + `<div class="gc-empty">⚠️ ${escapeHtml(s.error)}</div>`;
+  return head + `<div class="gc-sched">${gcAgendaHTML(s.list) || '<div class="gc-empty">No results found.</div>'}</div>`;
+}
+
+// ---- popovers ----
+function gcPop(html, anchor, opts) {
+  opts = opts || {};
+  const p = document.getElementById('gc-pop');
+  if (GC.pop && GC.pop.ghost && !opts.ghost) gcClearGhost();
+  p.innerHTML = html; p.style.width = opts.w ? opts.w + 'px' : ''; p.classList.add('open');
+  const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null, pw = p.offsetWidth, ph = p.offsetHeight, m = 12;
+  let x, y;
+  if (!r) { x = (innerWidth - pw) / 2; y = Math.max(m, (innerHeight - ph) / 3); }
+  else if (opts.below) { x = Math.min(innerWidth - pw - m, Math.max(m, r.right - pw)); y = r.bottom + 6; }
+  else {
+    x = r.right + 10;
+    if (x + pw > innerWidth - m) x = r.left - pw - 10;
+    if (x < m) x = Math.min(innerWidth - pw - m, Math.max(m, r.left + r.width / 2 - pw / 2));
+    y = r.top;
+  }
+  if (y + ph > innerHeight - m) y = innerHeight - ph - m;
+  p.style.left = Math.max(m, x) + 'px'; p.style.top = Math.max(m, y) + 'px';
+  GC.pop = opts;
+}
+function gcClosePop() {
+  const p = document.getElementById('gc-pop'); if (p) p.classList.remove('open');
+  if (GC.pop && GC.pop.ghost) gcClearGhost();
+  GC.pop = null;
+}
+function gcViewMenu(btn) {
+  gcPop(`<div class="gc-menu">${GC_VIEWS.map(([k, l, key]) => `<button class="${GC.view === k && !GC.search ? 'on' : ''}" onclick="gcSetView('${k}')"><span>${l}</span><kbd>${key}</kbd></button>`).join('')}</div>`, btn, { w: 220, below: true });
+}
+function gcOpenDetails(key, anchor) {
+  const e = gcFind(key); if (!e) return;
+  const k = gcJs(e.key), ed = gcCanEdit(e);
+  gcPop(`<div class="gc-pop-tools">${ed ? `<button class="gc-icon" title="Edit event (E)" aria-label="Edit event" onclick="gcOpenEditor('${k}')">✏️</button><button class="gc-icon" title="Delete event" aria-label="Delete event" onclick="gcDelete('${k}')">🗑️</button>` : ''}${/^https:\/\//.test(e.link) ? `<a class="gc-icon" title="Open in Google Calendar" aria-label="Open in Google Calendar" href="${gcAttr(e.link)}" target="_blank" rel="noopener">↗</a>` : ''}<button class="gc-icon" title="Close" aria-label="Close" onclick="gcClosePop()">✕</button></div>
+    <div class="gc-pop-body">
+      <div class="gc-pop-row"><span class="ic"><span class="sq" style="--ev:${gcAttr(e.color)}"></span></span><div><div class="gc-pop-title">${escapeHtml(e.title)}</div><div class="gc-pop-sub">${escapeHtml(gcWhen(e))}</div>${e.recurring ? '<div class="gc-pop-sub">Repeats</div>' : ''}</div></div>
+      ${e.loc ? `<div class="gc-pop-row"><span class="ic">📍</span><div>${escapeHtml(e.loc)}</div></div>` : ''}
+      ${e.desc ? `<div class="gc-pop-row"><span class="ic">≡</span><div class="gc-pop-desc">${escapeHtml(gcPlain(e.desc))}</div></div>` : ''}
+      <div class="gc-pop-row"><span class="ic">🗓️</span><div>${escapeHtml(e.calName)}${ed ? '' : ' <span style="color:var(--text-muted)">· view only</span>'}</div></div>
+    </div>`, anchor, { key: e.key });
+}
+function gcDayPop(d, anchor) {
+  const list = gcVisible().filter(e => gcFirst(e) <= d && gcLast(e) >= d);
+  gcPop(`<div class="gc-pop-tools"><button class="gc-icon" title="Close" aria-label="Close" onclick="gcClosePop()">✕</button></div><div class="gc-daylist"><div class="h"><span>${gcFmt(d, { weekday: 'short' }).toUpperCase()}</span><b>${+d.slice(8)}</b></div>`
+    + list.map(e => gcIsRow(e)
+      ? `<div class="gc-bar" style="--ev:${gcAttr(e.color)};--evf:${e.fg}" data-key="${gcAttr(e.key)}" onclick="gcOpenDetails(this.dataset.key,this)">${escapeHtml(e.title)}</div>`
+      : `<div class="gc-chip" style="--ev:${gcAttr(e.color)}" data-key="${gcAttr(e.key)}" onclick="gcOpenDetails(this.dataset.key,this)"><i></i><b>${gcHM(e.start)}</b>${escapeHtml(e.title)}</div>`).join('') + '</div>', anchor, { w: 250 });
+}
+function gcGoTo() {
+  gcPop(`<div class="gc-pop-tools"><button class="gc-icon" onclick="gcClosePop()" aria-label="Close">✕</button></div><div class="gc-q"><div style="font-size:16px;margin-bottom:10px;">Go to date</div><input type="date" id="gc-goto" value="${GC.date}" onkeydown="if(event.key==='Enter')gcPickDate(this.value)"><div class="gc-q-foot"><button class="gc-save" onclick="gcPickDate(document.getElementById('gc-goto').value||'${GC.date}')">Go</button></div></div>`, null, { w: 320 });
+  setTimeout(() => { const i = document.getElementById('gc-goto'); if (i) i.focus(); }, 30);
+}
+function gcShortcuts() { gcClosePop(); document.getElementById('gc-keys').classList.add('open'); }
+
+// ---- the "ghost" block you see while picking a time ----
+function gcShowGhost(date, s, z) {
+  gcClearGhost();
+  const col = document.querySelector(`.gc-col[data-date="${date}"]`); if (!col) return null;
+  col.insertAdjacentHTML('beforeend', `<div class="gc-ghost" id="gc-ghost" style="top:${s / 60 * GC_H}px;height:${Math.max(18, (z - s) / 60 * GC_H - 2)}px"><b>(No title)</b><br>${gcMinTxt(s)} – ${gcMinTxt(z)}</div>`);
+  return document.getElementById('gc-ghost');
+}
+function gcClearGhost() { const g = document.getElementById('gc-ghost'); if (g) g.remove(); document.querySelectorAll('#page-gc .drop').forEach(x => x.classList.remove('drop')); }
+
+// ---- quick create (the small box) ----
+function gcQuick(o, anchor) {
+  const cals = gcWritable();
+  if (!cals.length) { gcClearGhost(); gcSnack('You have no calendar you can add events to.'); return; }
+  const def = cals.find(k => k.primary) || cals[0], s = o.s ?? 540, z = o.z ?? Math.min(1439, s + 60);
+  gcPop(`<div class="gc-pop-tools"><button class="gc-icon" title="Close" aria-label="Close" onclick="gcClosePop()">✕</button></div>
+    <div class="gc-q"><input class="ttl" id="gc-q-title" placeholder="Add title" onkeydown="if(event.key==='Enter')gcQuickSave()">
+      <div class="gc-q-when"><input type="date" id="gc-q-d" value="${o.date}"><span id="gc-q-times" style="display:${o.allDay ? 'none' : 'contents'}"><input type="time" id="gc-q-s" step="900" value="${gc24(s)}"><span>–</span><input type="time" id="gc-q-e" step="900" value="${gc24(z)}"></span>
+        <label class="gc-ed-check" style="font-size:13px;font-weight:400;"><input type="checkbox" id="gc-q-all" ${o.allDay ? 'checked' : ''} onchange="document.getElementById('gc-q-times').style.display=this.checked?'none':'contents'"> All day</label></div>
+      <div class="gc-ed-field"><span class="gc-ed-ic">🗓️</span><select id="gc-q-cal">${cals.map(k => `<option value="${gcAttr(k.id)}" ${k === def ? 'selected' : ''}>${escapeHtml(k.name)}</option>`).join('')}</select></div>
+      <div class="gc-q-foot"><button class="gc-text-btn" onclick="gcQuickMore()">More options</button><button class="gc-save" id="gc-q-save" onclick="gcQuickSave()">Save</button></div></div>`, anchor, { ghost: true });
+  setTimeout(() => { const i = document.getElementById('gc-q-title'); if (i) i.focus(); }, 30);
+}
+function _gcQuickVals() {
+  const v = id => document.getElementById(id).value, d = v('gc-q-d') || GC.date;
+  return { title: v('gc-q-title').trim(), allDay: document.getElementById('gc-q-all').checked, sd: d, ed: d, st: v('gc-q-s') || '09:00', et: v('gc-q-e') || '10:00', calId: v('gc-q-cal') };
+}
+async function gcQuickSave() {
+  const o = _gcQuickVals(), btn = document.getElementById('gc-q-save');
+  btn.disabled = true;
+  try {
+    const r = await ggApi(`/calendars/${gcEnc(o.calId)}/events`, { method: 'POST', body: JSON.stringify(gcClean(gcBody(o))) });
+    gcClosePop(); gcAfterWrite();
+    gcSnack('Event saved', async () => { await ggApi(`/calendars/${gcEnc(o.calId)}/events/${gcEnc(r.id)}`, { method: 'DELETE' }); });
+  } catch (e) { btn.disabled = false; gcSnack('Could not save: ' + e.message); }
+}
+function gcQuickMore() { const o = _gcQuickVals(); gcClosePop(); gcOpenEditor('', o); }
+function gcCreate() {
+  if (!ggReady()) return;
+  const now = new Date(), s = Math.min(23 * 60, (now.getHours() + 1) * 60);
+  gcQuick({ date: GC.date, s, z: Math.min(1439, s + 60) }, null);
+}
+
+// ---- request bodies ----
+function gcBody(o) {
+  const tz = ggTz(), b = { summary: o.title || '(No title)' }, ed = o.ed < o.sd ? o.sd : o.ed;
+  if (o.allDay) { b.start = { date: o.sd, dateTime: null, timeZone: null }; b.end = { date: gcAdd(ed, 1), dateTime: null, timeZone: null }; }
+  else {
+    let et = o.et;
+    if (ed === o.sd && et <= o.st) { const [h, m] = o.st.split(':').map(Number); et = gc24(h * 60 + m + 60); }
+    b.start = { dateTime: `${o.sd}T${o.st}:00`, timeZone: tz, date: null }; b.end = { dateTime: `${ed}T${et}:00`, timeZone: tz, date: null };
+  }
+  if (o.loc !== undefined) b.location = o.loc;
+  if (o.desc !== undefined) b.description = o.desc;
+  if (o.colorId !== undefined) b.colorId = o.colorId || null;
+  if (o.rrule) b.recurrence = [o.rrule];
+  return b;
+}
+function gcClean(o) {
+  if (Array.isArray(o)) return o.map(gcClean);
+  if (o && typeof o === 'object') { const r = {}; Object.keys(o).forEach(k => { if (o[k] !== null && o[k] !== undefined) r[k] = gcClean(o[k]); }); return r; }
+  return o;
+}
+function gcTimeField(x) { return x.date ? { date: x.date, dateTime: null, timeZone: null } : Object.assign({ dateTime: x.dateTime, date: null }, x.timeZone ? { timeZone: x.timeZone } : {}); }
+function gcAfterWrite() { GC.key = ''; if (GC.search) gcSearch(GC.search.q); else renderGC(); }
+
+// ---- change times (drag, resize, day shift) with undo ----
+async function gcPatchTimes(e, body, msg) {
+  const raw = JSON.parse(JSON.stringify(e.raw)), cal = gcCal(e.calId), path = `/calendars/${gcEnc(e.calId)}/events/${gcEnc(e.id)}`;
+  Object.assign(e, gcMap(Object.assign({}, raw, { start: gcClean(body.start), end: gcClean(body.end) }), cal)); renderGC();
+  try {
+    const r = await ggApi(path, { method: 'PATCH', body: JSON.stringify(body) });
+    Object.assign(e, gcMap(r, cal)); renderGC();
+    gcSnack(msg, async () => { await ggApi(path, { method: 'PATCH', body: JSON.stringify({ start: gcTimeField(raw.start), end: gcTimeField(raw.end) }) }); });
+  } catch (err) { Object.assign(e, gcMap(raw, cal)); renderGC(); gcSnack('Could not change it: ' + err.message); }
+}
+function gcShiftDays(e, n) {
+  if (!n) return;
+  const tz = ggTz(), mv = x => { if (x.date) return { date: gcAdd(x.date, n), dateTime: null, timeZone: null }; const d = new Date(x.dateTime); d.setDate(d.getDate() + n); return { dateTime: gcLocalIso(d), timeZone: tz, date: null }; };
+  gcPatchTimes(e, { start: mv(e.raw.start), end: mv(e.raw.end) }, 'Event moved');
+}
+
+// ---- delete (no confirm, like Google, but with Undo) ----
+async function gcDelete(key) {
+  const e = gcFind(key); if (!e || !gcCanEdit(e)) return;
+  gcClosePop();
+  const path = `/calendars/${gcEnc(e.calId)}/events/${gcEnc(e.id)}`;
+  GC.events = GC.events.filter(x => x !== e);
+  if (GC.search && GC.search.list) GC.search.list = GC.search.list.filter(x => x !== e);
+  renderGC();
+  try {
+    await ggApi(path, { method: 'DELETE' });
+    const keep = ['summary', 'description', 'location', 'start', 'end', 'colorId', 'reminders', 'transparency', 'visibility'];
+    const copy = {}; keep.forEach(k => { if (e.raw[k] !== undefined) copy[k] = e.raw[k]; });
+    gcSnack(e.recurring ? 'This occurrence was deleted' : 'Event deleted', e.recurring
+      ? async () => { await ggApi(path, { method: 'PATCH', body: JSON.stringify({ status: 'confirmed' }) }); }
+      : async () => { await ggApi(`/calendars/${gcEnc(e.calId)}/events`, { method: 'POST', body: JSON.stringify(copy) }); });
+  } catch (err) { GC.events.push(e); renderGC(); gcSnack('Could not delete: ' + err.message); }
+  GC.key = '';
+}
+
+// ---- full editor ("More options") ----
+function gcRepOptions(sd) {
+  const code = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][gcD(sd).getDay()], dd = +sd.slice(8);
+  return [['', 'Does not repeat'], ['RRULE:FREQ=DAILY', 'Daily'], [`RRULE:FREQ=WEEKLY;BYDAY=${code}`, `Weekly on ${gcFmt(sd, { weekday: 'long' })}`],
+    [`RRULE:FREQ=MONTHLY;BYMONTHDAY=${dd}`, `Monthly on day ${dd}`], ['RRULE:FREQ=YEARLY', `Annually on ${gcFmt(sd, { day: 'numeric', month: 'long' })}`],
+    ['RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'Every weekday (Monday to Friday)']];
+}
+function gcRepFill(sd, idx) {
+  const sel = document.getElementById('gc-ed-rep');
+  sel.innerHTML = gcRepOptions(sd).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  sel.selectedIndex = Math.max(0, idx || 0);
+}
+function gcOpenEditor(key, pre) {
+  gcClosePop();
+  const e = key ? gcFind(key) : null; pre = pre || {};
+  if (key && (!e || !gcCanEdit(e))) return;
+  const set = (id, v) => { document.getElementById(id).value = v; }, cals = gcWritable();
+  if (!cals.length) { gcSnack('You have no calendar you can add events to.'); return; }
+  const sd = e ? gcFirst(e) : pre.sd || pre.date || GC.date;
+  const ed = e ? (e.allDay ? gcLast(e) : dateStr(e.end)) : pre.ed || sd;
+  const desc = e ? gcPlain(e.desc) : '';
+  GC.ed = { key: key || '', sd, desc, colour: e ? e.colorId : '' };
+  document.getElementById('gc-ed-title').textContent = e ? 'Edit event' : 'New event';
+  set('gc-ed-key', key || ''); set('gc-ed-name', e ? (e.title === '(No title)' ? '' : e.title) : pre.title || '');
+  set('gc-ed-sd', sd); set('gc-ed-ed', ed);
+  set('gc-ed-st', e && !e.allDay ? gc24(e.start.getHours() * 60 + e.start.getMinutes()) : pre.st || '09:00');
+  set('gc-ed-et', e && !e.allDay ? gc24(e.end.getHours() * 60 + e.end.getMinutes()) : pre.et || '10:00');
+  GC.ed.st = document.getElementById('gc-ed-st').value;
+  document.getElementById('gc-ed-all').checked = e ? e.allDay : !!pre.allDay;
+  set('gc-ed-loc', e ? e.loc : ''); set('gc-ed-desc', desc);
+  const calSel = document.getElementById('gc-ed-cal');
+  calSel.innerHTML = cals.map(k => `<option value="${gcAttr(k.id)}">${escapeHtml(k.name)}${k.primary ? ' (main)' : ''}</option>`).join('');
+  calSel.value = e ? e.calId : pre.calId || (cals.find(k => k.primary) || cals[0]).id;
+  calSel.disabled = !!(e && e.recurring);
+  gcRepFill(sd, 0);
+  document.getElementById('gc-ed-rep').disabled = !!(e && e.recurring);
+  document.getElementById('gc-ed-note').textContent = e && e.recurring ? 'This is one occurrence of a repeating event. Changes apply to this occurrence only.' : '';
+  document.getElementById('gc-ed-del').style.display = e ? '' : 'none';
+  document.getElementById('gc-ed-err').style.display = 'none';
+  gcEdAllDay(); gcEdColours();
+  document.getElementById('gc-editor').classList.add('open');
+  setTimeout(() => document.getElementById('gc-ed-name').focus(), 50);
+}
+function gcEdAllDay() {
+  const all = document.getElementById('gc-ed-all').checked;
+  ['gc-ed-st', 'gc-ed-et'].forEach(id => { document.getElementById(id).style.display = all ? 'none' : ''; });
+}
+function gcEdSync(which) {
+  if (which === 'sd') {
+    const sd = document.getElementById('gc-ed-sd').value; if (!sd || !GC.ed) return;
+    const edEl = document.getElementById('gc-ed-ed'), shift = gcDiff(GC.ed.sd, sd);
+    if (edEl.value) edEl.value = gcAdd(edEl.value, shift);
+    GC.ed.sd = sd; gcRepFill(sd, document.getElementById('gc-ed-rep').selectedIndex);
+  } else {
+    const st = document.getElementById('gc-ed-st'), et = document.getElementById('gc-ed-et');
+    const toM = v => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+    const dur = GC.ed.dur ?? Math.max(15, toM(et.value || '10:00') - toM(GC.ed.st || '09:00'));
+    if (st.value) et.value = gc24(toM(st.value) + dur);
+  }
+  GC.ed.st = document.getElementById('gc-ed-st').value;
+}
+function gcEdColours() {
+  const cal = gcCal(document.getElementById('gc-ed-cal').value), cur = GC.ed ? GC.ed.colour : '';
+  document.getElementById('gc-ed-colours').innerHTML = [['', 'Calendar colour', cal.color]].concat(GC_COLOR_ORDER.map(id => [id, GC_COLORS[id][0], GC_COLORS[id][1]]))
+    .map(([id, name, hex]) => `<button type="button" class="${cur === id ? 'on' : ''}" style="background:${gcAttr(hex)}" title="${name}" aria-label="${name}" onclick="GC.ed.colour='${id}';gcEdColours()">${cur === id ? '✓' : ''}</button>`).join('');
+}
+async function gcEdSave() {
+  const v = id => document.getElementById(id).value, key = v('gc-ed-key'), e = key ? gcFind(key) : null, err = document.getElementById('gc-ed-err');
+  const o = { title: v('gc-ed-name').trim(), allDay: document.getElementById('gc-ed-all').checked, sd: v('gc-ed-sd'), ed: v('gc-ed-ed') || v('gc-ed-sd'), st: v('gc-ed-st') || '09:00', et: v('gc-ed-et') || '10:00', loc: v('gc-ed-loc').trim(), colorId: GC.ed.colour };
+  if (!o.sd) { err.textContent = '⚠️ Pick a date.'; err.style.display = ''; return; }
+  if (!e || v('gc-ed-desc') !== GC.ed.desc) o.desc = v('gc-ed-desc');
+  if (!(e && e.recurring)) o.rrule = v('gc-ed-rep');
+  const calId = v('gc-ed-cal'), btn = document.getElementById('gc-ed-save');
   btn.disabled = true; btn.textContent = 'Saving…';
   try {
-    if (key) { const it = _ggFind(key); await ggApi(`/calendars/${encodeURIComponent(it.g.calId)}/events/${encodeURIComponent(it.g.id)}`, { method: 'PATCH', body: JSON.stringify(body) }); }
-    else { const cal = document.getElementById('gg-cal').value; if (!cal) throw new Error('No writable calendar found.'); await ggApi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(body) }); }
-    closeModal('gg-event-modal'); _gg.range = ''; renderGCal(); _ewToast('Saved to Google Calendar');
-  } catch (e) { _ggShowErr(e.message); }
-  btn.disabled = false; btn.textContent = 'Save to Google';
+    if (e) {
+      const raw = e.raw, oldCal = e.calId, path = id => `/calendars/${gcEnc(id)}/events/${gcEnc(e.id)}`;
+      const before = { summary: raw.summary || '', location: raw.location || '', start: gcTimeField(raw.start), end: gcTimeField(raw.end), colorId: raw.colorId || null };
+      if (o.desc !== undefined) before.description = raw.description || '';
+      await ggApi(path(oldCal), { method: 'PATCH', body: JSON.stringify(gcBody(o)) });
+      const moved = calId !== oldCal && !e.recurring;
+      if (moved) await ggApi(`${path(oldCal)}/move?destination=${gcEnc(calId)}`, { method: 'POST' });
+      gcSnack('Event saved', async () => {
+        if (moved) await ggApi(`${path(calId)}/move?destination=${gcEnc(oldCal)}`, { method: 'POST' });
+        await ggApi(path(oldCal), { method: 'PATCH', body: JSON.stringify(before) });
+      });
+    } else {
+      const r = await ggApi(`/calendars/${gcEnc(calId)}/events`, { method: 'POST', body: JSON.stringify(gcClean(gcBody(o))) });
+      gcSnack('Event saved', async () => { await ggApi(`/calendars/${gcEnc(calId)}/events/${gcEnc(r.id)}`, { method: 'DELETE' }); });
+    }
+    closeModal('gc-editor'); gcAfterWrite();
+  } catch (x) { err.textContent = '⚠️ ' + x.message; err.style.display = ''; }
+  btn.disabled = false; btn.textContent = 'Save';
 }
-async function ggDeleteEvent() {
-  const it = _ggFind(document.getElementById('gg-key').value); if (!it) return;
-  if (!confirm(`Delete “${it.title}” from Google Calendar?${it.g.recurring ? ' Only this occurrence is removed.' : ''}`)) return;
-  try { await ggApi(`/calendars/${encodeURIComponent(it.g.calId)}/events/${encodeURIComponent(it.g.id)}`, { method: 'DELETE' }); closeModal('gg-event-modal'); _gg.range = ''; renderGCal(); _ewToast('Deleted from Google Calendar'); }
-  catch (e) { _ggShowErr(e.message); }
+function gcEdDelete() { const key = document.getElementById('gc-ed-key').value; closeModal('gc-editor'); gcDelete(key); }
+
+// ---- snackbar with Undo ----
+function gcSnack(msg, undo) {
+  const el = document.getElementById('gc-snack'); if (!el) return;
+  GC.undo = undo || null;
+  el.innerHTML = `<span>${escapeHtml(msg)}</span>${undo ? '<button onclick="gcUndo()">Undo</button>' : ''}<button onclick="gcSnackClose()" aria-label="Dismiss">✕</button>`;
+  el.classList.add('open'); clearTimeout(GC.snackT); GC.snackT = setTimeout(gcSnackClose, 7000);
+}
+function gcSnackClose() { const el = document.getElementById('gc-snack'); if (el) el.classList.remove('open'); }
+async function gcUndo() {
+  const u = GC.undo; GC.undo = null; gcSnackClose(); if (!u) return;
+  try { await u(); gcAfterWrite(); gcSnack('Undone'); } catch (e) { gcSnack('Could not undo: ' + e.message); }
 }
 
-// ---- drag an event to another day ----
-function ggDragStart(e, key) { e.dataTransfer.setData('text/plain', key); e.dataTransfer.effectAllowed = 'move'; }
-function ggDragOver(e) { if (e.dataTransfer && [...e.dataTransfer.types].includes('text/plain')) { e.preventDefault(); e.currentTarget.classList.add('drop'); } }
-function ggDragLeave(e) { e.currentTarget.classList.remove('drop'); }
-async function ggDrop(e, date) {
-  e.preventDefault(); e.currentTarget.classList.remove('drop');
-  const it = _ggFind(e.dataTransfer.getData('text/plain')); if (!it || it.date === date) return;
-  if (it.g.role !== 'owner' && it.g.role !== 'writer') { _ewToast('That calendar is view-only'); return; }
-  const shift = Math.round((new Date(date + 'T12:00:00') - new Date(it.date + 'T12:00:00')) / 86400000), tz = ggTz();
-  const mv = x => { if (x.date) return { date: _gcAddDays(x.date, shift), dateTime: null }; const d = new Date(x.dateTime); d.setDate(d.getDate() + shift);
-    return { dateTime: `${dateStr(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`, timeZone: tz, date: null }; };
-  const old = { date: it.date, endDate: it.endDate };
-  it.date = date; if (it.endDate) it.endDate = _gcAddDays(it.endDate, shift); renderGCal();   // show the move straight away
-  try {
-    await ggApi(`/calendars/${encodeURIComponent(it.g.calId)}/events/${encodeURIComponent(it.g.id)}`, { method: 'PATCH', body: JSON.stringify({ start: mv(it.g.raw.start), end: mv(it.g.raw.end) }) });
-    _gg.range = ''; renderGCal(); _ewToast('Moved to ' + _gcPretty(date));
-  } catch (err) { it.date = old.date; it.endDate = old.endDate; renderGCal(); _ewToast('Could not move it: ' + err.message); }
-}
+// ---- mouse: click to open, click or drag to create, drag to move, drag the bottom edge to resize ----
+let gcDrag = null;
+const gcSnap = m => Math.round(m / 15) * 15;
+function gcYMin(ev, col) { const r = col.getBoundingClientRect(); return Math.max(0, Math.min(1440, (ev.clientY - r.top) / GC_H * 60)); }
+const gcUnder = (ev, sel) => document.elementsFromPoint(ev.clientX, ev.clientY).find(el => el.matches && el.matches(sel));
+document.addEventListener('pointerdown', ev => {
+  if (currentPageId !== 'gc') return;
+  const page = document.getElementById('page-gc'), pop = document.getElementById('gc-pop');
+  if (pop.classList.contains('open') && !pop.contains(ev.target) && !ev.target.closest('.modal-overlay')) {
+    gcClosePop();
+    if (page.contains(ev.target) && ev.target.closest('.gc-main')) { GC.swallowClick = true; return; }
+  }
+  if (!page.contains(ev.target) || ev.button !== 0 || ev.target.closest('button,a,input,select,textarea,.gc-pop,.gc-srow')) return;
+  const x = ev.clientX, y = ev.clientY, touch = ev.pointerType === 'touch';
+  const item = ev.target.closest('.gc-ev,.gc-bar,.gc-chip');
+  if (item) {
+    const e = gcFind(item.dataset.key); if (!e) return;
+    const col = item.closest('.gc-col');
+    const type = item.classList.contains('gc-ev') ? (ev.target.classList.contains('gc-rz') ? 'resize' : 'move') : 'shift';
+    const from = type === 'shift' ? (gcUnder(ev, '.gc-mcell,[data-adday]') || {}).dataset : null;
+    gcDrag = { type, el: item, e, x, y, touch, col, y0: col ? gcYMin(ev, col) : 0, top: col ? parseFloat(item.style.top) / GC_H * 60 : 0, from: from ? (from.date || from.adday) : '' };
+    return;
+  }
+  const col = ev.target.closest('.gc-col');
+  if (col) { gcDrag = { type: 'create', col, date: col.dataset.date, a: gcYMin(ev, col), x, y, touch }; if (!touch) ev.preventDefault(); return; }
+  const cell = ev.target.closest('.gc-mcell,[data-adday]');
+  if (cell) gcDrag = { type: 'day', el: cell, date: cell.dataset.date || cell.dataset.adday, x, y, touch };
+});
+document.addEventListener('pointermove', ev => {
+  const d = gcDrag; if (!d) return;
+  if (!d.moved) {
+    if (Math.abs(ev.clientX - d.x) + Math.abs(ev.clientY - d.y) < 5) return;
+    // on touch screens a drag is a scroll; dragging needs a mouse or pen
+    if (d.touch || d.type === 'day' || (d.e && (!gcCanEdit(d.e) || (d.type === 'move' && gcFirst(d.e) !== gcLast(d.e))))) { gcDrag = null; return; }
+    d.moved = true; gcClosePop();
+    if (d.type === 'move' || d.type === 'resize') d.el.classList.add('drag');
+    if (d.type === 'shift') { d.el.classList.add('drag'); document.body.insertAdjacentHTML('beforeend', `<div class="gc-fly" id="gc-fly" style="--ev:${gcAttr(d.e.color)};--evf:${d.e.fg}">${escapeHtml(d.e.title)}</div>`); }
+  }
+  if (d.type === 'create') {
+    const cur = gcSnap(gcYMin(ev, d.col)), a = Math.floor(d.a / 15) * 15;
+    d.s = Math.min(a, cur); d.z = Math.max(a + 15, cur);
+    gcShowGhost(d.date, d.s, d.z);
+  } else if (d.type === 'move') {
+    const col = gcUnder(ev, '.gc-col') || d.el.parentElement, len = (d.e.end - d.e.start) / 60000;
+    d.min = Math.max(0, Math.min(1440 - Math.min(len, 1440), gcSnap(gcYMin(ev, col) - (d.y0 - d.top))));
+    d.to = col.dataset.date;
+    if (d.el.parentElement !== col) col.appendChild(d.el);
+    Object.assign(d.el.style, { top: d.min / 60 * GC_H + 'px', left: '1px', width: 'calc(100% - 6px)' });
+    const s = d.el.querySelector('.gc-ev-s'); if (s) s.textContent = `${gcMinTxt(d.min)} – ${gcMinTxt(d.min + len)}`;
+  } else if (d.type === 'resize') {
+    d.endMin = Math.max(d.top + 15, Math.min(1440, gcSnap(gcYMin(ev, d.col))));
+    d.el.style.height = Math.max(18, (d.endMin - d.top) / 60 * GC_H - 2) + 'px';
+    const s = d.el.querySelector('.gc-ev-s'); if (s) s.textContent = `${gcHM(d.e.start)} – ${gcMinTxt(d.endMin)}`;
+  } else if (d.type === 'shift') {
+    const fly = document.getElementById('gc-fly'); if (fly) { fly.style.left = ev.clientX + 12 + 'px'; fly.style.top = ev.clientY - 11 + 'px'; }
+    document.querySelectorAll('#page-gc .drop').forEach(x => x.classList.remove('drop'));
+    const cell = gcUnder(ev, '.gc-mcell,[data-adday]');
+    d.to = cell ? cell.dataset.date || cell.dataset.adday : '';
+    if (cell) cell.classList.add('drop');
+  }
+});
+document.addEventListener('pointerup', ev => {
+  const d = gcDrag; gcDrag = null;
+  if (GC.swallowClick) { GC.swallowClick = false; return; }
+  if (!d) return;
+  if (!d.moved) {
+    if (d.e) return gcOpenDetails(d.e.key, d.el);
+    if (d.type === 'create') { const s = Math.floor(d.a / 30) * 30; return gcQuick({ date: d.date, s, z: Math.min(1439, s + 60) }, gcShowGhost(d.date, s, s + 60)); }
+    if (d.type === 'day') { d.el.classList.add('drop'); return gcQuick({ date: d.date, allDay: true }, d.el); }
+    return;
+  }
+  const fly = document.getElementById('gc-fly'); if (fly) fly.remove();
+  document.querySelectorAll('#page-gc .drag,#page-gc .drop').forEach(x => x.classList.remove('drag', 'drop'));
+  const tz = ggTz();
+  if (d.type === 'create') return gcQuick({ date: d.date, s: d.s, z: Math.min(1439, d.z) }, document.getElementById('gc-ghost'));
+  if (d.type === 'move') {
+    if (d.to === undefined) return renderGC();
+    const ns = gcD(d.to); ns.setMinutes(d.min); const ne = new Date(ns.getTime() + (d.e.end - d.e.start));
+    if (ns.getTime() === d.e.start.getTime()) return renderGC();
+    return gcPatchTimes(d.e, { start: { dateTime: gcLocalIso(ns), timeZone: tz, date: null }, end: { dateTime: gcLocalIso(ne), timeZone: tz, date: null } }, 'Event moved');
+  }
+  if (d.type === 'resize') {
+    if (d.endMin === undefined) return renderGC();
+    const ne = gcD(gcFirst(d.e)); ne.setMinutes(d.endMin);
+    if (ne.getTime() === d.e.end.getTime()) return renderGC();
+    return gcPatchTimes(d.e, { start: gcTimeField(d.e.raw.start), end: { dateTime: gcLocalIso(ne), timeZone: tz, date: null } }, 'Event updated');
+  }
+  if (d.type === 'shift') { if (d.to && d.from && d.to !== d.from) gcShiftDays(d.e, gcDiff(d.from, d.to)); else renderGC(); }
+});
+
+// ---- keyboard shortcuts (same keys as Google Calendar) ----
+document.addEventListener('keydown', ev => {
+  if (currentPageId !== 'gc') return;
+  const tag = (ev.target.tagName || '').toLowerCase();
+  if (ev.key === 'Escape') {
+    if (document.getElementById('gc-pop').classList.contains('open')) { gcClosePop(); ev.preventDefault(); }
+    else if (GC.search && !document.querySelector('.modal-overlay.open')) gcCloseSearch();
+    return;
+  }
+  if (['input', 'textarea', 'select'].includes(tag) || ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector('.modal-overlay.open')) return;
+  if (!ggReady() && ev.key !== '?') return;
+  const open = GC.pop && GC.pop.key;
+  const keys = {
+    t: gcToday, j: () => gcNav(1), n: () => gcNav(1), k: () => gcNav(-1), p: () => gcNav(-1),
+    d: () => gcSetView('day'), 1: () => gcSetView('day'), w: () => gcSetView('week'), 2: () => gcSetView('week'),
+    m: () => gcSetView('month'), 3: () => gcSetView('month'), x: () => gcSetView('4day'), 4: () => gcSetView('4day'),
+    a: () => gcSetView('schedule'), 5: () => gcSetView('schedule'), y: () => gcSetView('year'),
+    c: () => gcOpenEditor('', { date: GC.date }), C: gcCreate, q: gcCreate, '/': gcOpenSearch, r: gcRefresh, g: gcGoTo, '?': gcShortcuts, z: gcUndo,
+    e: () => { if (open) gcOpenEditor(GC.pop.key); }, Delete: () => { if (open) gcDelete(GC.pop.key); }, Backspace: () => { if (open) gcDelete(GC.pop.key); },
+  };
+  const f = keys[ev.key] || (ev.key.length === 1 && !ev.shiftKey ? keys[ev.key.toLowerCase()] : null);
+  if (f) { ev.preventDefault(); f(); }
+});
+// keep the red "now" line moving, and re-fit the month grid when the window changes size
+setInterval(() => {
+  if (currentPageId !== 'gc') return;
+  const line = document.getElementById('gc-now'), now = new Date();
+  if (line) line.style.top = (now.getHours() * 60 + now.getMinutes()) / 60 * GC_H + 'px';
+}, 60000);
+window.addEventListener('resize', () => { clearTimeout(GC.rz); GC.rz = setTimeout(() => { if (currentPageId === 'gc' && !gcDrag && GC.view === 'month') renderGC(); }, 150); });
 
 // ============================================================
 // INSIGHTS (cross-mode dashboard)
@@ -13027,7 +13824,6 @@ const GCAL_GROUPS = {
   school:   { label: 'School',   color: '#2563eb', mode: 'college' },
   business: { label: 'Business', color: '#16a34a', mode: 'business' },
   life:     { label: 'Life',     color: '#d97706', mode: 'life' },
-  google:   { label: 'Google',   color: '#4285f4', mode: 'life' },
 };
 function gcalItems() {
   const items = [];
@@ -13061,7 +13857,6 @@ function gcalItems() {
   (DB.timelineEvents || []).forEach(e => add('life', e.date, e.title, { icon: '🗓️', sub: (TIMELINE_CATEGORIES[e.category] || {}).label || '', page: 'l-timeline', endDate: e.endDate }));
 
   // Business
-  ggItems().forEach(g => items.push(g));
   (window.bzCalendarItems ? window.bzCalendarItems() : []).forEach(b => add('business', b.date, b.title, { icon: b.icon, sub: b.sub, page: b.page, done: b.done, time: b.time, pri: /^(Deliver|Collection)/.test(b.title) ? 1 : 2 }));
 
   return items;
@@ -13215,8 +14010,7 @@ function _gcByDate() {
 function _gcDaysSpan(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000); }
 function _gcChip(i) {
   const g = GCAL_GROUPS[i.group];
-  const gg = i.g ? ` draggable="true" ondragstart="ggDragStart(event,'${i.g.key}')" onclick="event.stopPropagation();ggOpenEvent('${i.g.key}')"` : '';
-  return `<div class="gcal-chip${i.done ? ' done' : ''}" style="--gc:${i.color || g.color};"${gg} title="${escapeHtml(i.title)}"><span>${i.icon}</span><span class="t">${i.time ? i.time + ' ' : ''}${escapeHtml(i.title)}</span></div>`;
+  return `<div class="gcal-chip${i.done ? ' done' : ''}" style="--gc:${g.color};" title="${escapeHtml(i.title)}"><span>${i.icon}</span><span class="t">${i.time ? i.time + ' ' : ''}${escapeHtml(i.title)}</span></div>`;
 }
 function renderGCal() {
   _gcInit();
@@ -13224,7 +14018,7 @@ function renderGCal() {
   const mn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   document.getElementById('gcal-btn-month').classList.toggle('active', _gcal.view === 'month');
   document.getElementById('gcal-btn-week').classList.toggle('active', _gcal.view === 'week');
-  document.getElementById('gcal-filters').innerHTML = Object.entries(GCAL_GROUPS).filter(([k]) => k !== 'google' || ggCfg().clientId).map(([k, g]) =>
+  document.getElementById('gcal-filters').innerHTML = Object.entries(GCAL_GROUPS).map(([k, g]) =>
     `<button class="gcal-filter${_gcal.off[k] ? '' : ' on'}" style="--gc:${g.color};" onclick="gcalToggleGroup('${k}')">${g.label}</button>`).join('');
   const dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   let html = '';
@@ -13237,7 +14031,7 @@ function renderGCal() {
     html = '<div class="gcal-grid">' + dows.map(x => `<div class="gcal-dow">${x}</div>`).join('');
     while (d <= lastDay || (new Date(d + 'T12:00:00').getDay() !== 1)) {
       const list = by[d] || [];
-      html += `<div class="gcal-cell${d.slice(0, 7) !== _gcal.month ? ' other' : ''}${d === t ? ' today' : ''}${d === _gcal.sel ? ' sel' : ''}" onclick="gcalSelect('${d}')" ondragover="ggDragOver(event)" ondragleave="ggDragLeave(event)" ondrop="ggDrop(event,'${d}')"><div class="gcal-num">${Number(d.slice(8))}</div><div class="chips">${list.slice(0, 3).map(_gcChip).join('')}${list.length > 3 ? `<div class="gcal-more">+${list.length - 3} more</div>` : ''}</div></div>`;
+      html += `<div class="gcal-cell${d.slice(0, 7) !== _gcal.month ? ' other' : ''}${d === t ? ' today' : ''}${d === _gcal.sel ? ' sel' : ''}" onclick="gcalSelect('${d}')"><div class="gcal-num">${Number(d.slice(8))}</div><div class="chips">${list.slice(0, 3).map(_gcChip).join('')}${list.length > 3 ? `<div class="gcal-more">+${list.length - 3} more</div>` : ''}</div></div>`;
       d = _gcAddDays(d, 1);
     }
     html += '</div>';
@@ -13247,7 +14041,7 @@ function renderGCal() {
     html = '<div class="gcal-week">';
     for (let i = 0; i < 7; i++) {
       const d = _gcAddDays(a, i), list = by[d] || [];
-      html += `<div class="gcal-wcol${d === t ? ' today' : ''}${d === _gcal.sel ? ' sel' : ''}" onclick="gcalSelect('${d}')" ondragover="ggDragOver(event)" ondragleave="ggDragLeave(event)" ondrop="ggDrop(event,'${d}')"><div class="gcal-whead">${dows[i]} ${Number(d.slice(8))}</div>${list.map(_gcChip).join('') || '<div style="font-size:11px;color:var(--text-muted);">—</div>'}</div>`;
+      html += `<div class="gcal-wcol${d === t ? ' today' : ''}${d === _gcal.sel ? ' sel' : ''}" onclick="gcalSelect('${d}')"><div class="gcal-whead">${dows[i]} ${Number(d.slice(8))}</div>${list.map(_gcChip).join('') || '<div style="font-size:11px;color:var(--text-muted);">—</div>'}</div>`;
     }
     html += '</div>';
   }
@@ -13256,11 +14050,8 @@ function renderGCal() {
   const day = by[_gcal.sel] || [];
   document.getElementById('gcal-detail').innerHTML =
     `<div class="card-title" style="margin-bottom:2px;">${_gcPretty(_gcal.sel, true)}</div><div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">${_gcal.sel === t ? 'Today' : _gcWhen(_gcal.sel)} · ${day.length} item${day.length === 1 ? '' : 's'}</div>`
-    + (day.length ? day.map(i => `<div class="gcal-item${i.done ? ' done' : ''}" style="--gc:${GCAL_GROUPS[i.group].color};"><div class="gcal-item-bar"></div><div style="min-width:0;flex:1;"><div class="gcal-item-title">${i.icon} ${i.time ? i.time + ' · ' : ''}${escapeHtml(i.title)}${i.done ? ' ✓' : ''}</div>${i.sub ? `<div class="gcal-item-sub">${escapeHtml(i.sub)}</div>` : ''}<div class="gcal-item-sub">${GCAL_GROUPS[i.group].label}</div>${i.g ? `<button class="gcal-open" onclick="ggOpenEvent('${i.g.key}')">Edit ↗</button>` : `<button class="gcal-open" onclick="gcalOpen('${i.group}','${i.page}')">Open →</button>`}</div></div>`).join('')
-      : '<div class="ins-empty" style="padding:18px 0;">Nothing on this day.</div>')
-    + (ggReady() ? `<button class="btn btn-secondary btn-sm" style="margin-top:12px;width:100%;" onclick="ggOpenEvent('', '${_gcal.sel}')">+ Add Google Calendar event</button>` : '');
-  renderGgBar();
-  ggEnsureRange();
+    + (day.length ? day.map(i => `<div class="gcal-item${i.done ? ' done' : ''}" style="--gc:${GCAL_GROUPS[i.group].color};"><div class="gcal-item-bar"></div><div style="min-width:0;flex:1;"><div class="gcal-item-title">${i.icon} ${i.time ? i.time + ' · ' : ''}${escapeHtml(i.title)}${i.done ? ' ✓' : ''}</div>${i.sub ? `<div class="gcal-item-sub">${escapeHtml(i.sub)}</div>` : ''}<div class="gcal-item-sub">${GCAL_GROUPS[i.group].label}</div><button class="gcal-open" onclick="gcalOpen('${i.group}','${i.page}')">Open →</button></div></div>`).join('')
+      : '<div class="ins-empty" style="padding:18px 0;">Nothing on this day.</div>');
 }
 
 // ============================================================
