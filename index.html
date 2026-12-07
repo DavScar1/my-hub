@@ -9863,6 +9863,7 @@ function _goalRowHtml(g) {
 
 let _goalDragId = null;
 function _goalDragStart(e, id) {
+  e.stopPropagation();   // the category card around it is draggable too; don't let it claim this drag
   _goalDragId = id;
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', id);
@@ -9870,6 +9871,7 @@ function _goalDragStart(e, id) {
   if (el) setTimeout(() => el.classList.add('goal-dragging'), 0);
 }
 function _goalDragEnd(e) {
+  document.querySelectorAll('[data-cat-card].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
   document.querySelectorAll('[data-goal-row].goal-dragging').forEach(el => el.classList.remove('goal-dragging'));
   document.querySelectorAll('[data-goal-row].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
   _goalDragId = null;
@@ -9877,6 +9879,8 @@ function _goalDragEnd(e) {
 function _goalDragOver(e, id) {
   if (!_goalDragId || _goalDragId === id) return;
   e.preventDefault();
+  e.stopPropagation();
+  document.querySelectorAll('[data-cat-card].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
   e.dataTransfer.dropEffect = 'move';
   document.querySelectorAll('[data-goal-row].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
   const el = document.querySelector('[data-goal-row="' + id + '"]');
@@ -9884,11 +9888,13 @@ function _goalDragOver(e, id) {
 }
 function _goalDrop(e, targetId) {
   e.preventDefault();
+  e.stopPropagation();
   if (!_goalDragId || _goalDragId === targetId) return;
   const from = DB.goals.findIndex(g => g.id === _goalDragId);
   const to   = DB.goals.findIndex(g => g.id === targetId);
   if (from < 0 || to < 0) return;
   const [item] = DB.goals.splice(from, 1);
+  item.categoryId = DB.goals[to > from ? to - 1 : to].categoryId;   // dropping on a goal in another category moves it there
   DB.goals.splice(to, 0, item);
   save();
   renderGoals();
@@ -9899,6 +9905,7 @@ let _catDragReady = false;
 document.addEventListener('mouseup', () => { _catDragReady = false; });
 
 function _catDragStart(e, id) {
+  if (e.target.closest && e.target.closest('[data-goal-row]')) return;   // a goal is being dragged, not the category
   if (!_catDragReady) { e.preventDefault(); return; }
   _catDragReady = false;
   _catDragId = id;
@@ -9913,6 +9920,13 @@ function _catDragEnd(e) {
   _catDragId = null;
 }
 function _catDragOver(e, id) {
+  if (_goalDragId) {   // a goal hovering over a category card (e.g. an empty one): allow dropping it in
+    e.preventDefault();
+    document.querySelectorAll('[data-cat-card].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
+    const card = document.querySelector('[data-cat-card="' + id + '"]');
+    if (card) card.classList.add('goal-drag-over');
+    return;
+  }
   if (!_catDragId || _catDragId === id) return;
   e.preventDefault();
   e.stopPropagation();
@@ -9923,6 +9937,17 @@ function _catDragOver(e, id) {
 function _catDrop(e, targetId) {
   e.preventDefault();
   e.stopPropagation();
+  if (_goalDragId) {   // goal dropped on a category's empty space: move it to the end of that category
+    const from = DB.goals.findIndex(g => g.id === _goalDragId);
+    if (from < 0) return;
+    const [item] = DB.goals.splice(from, 1);
+    item.categoryId = targetId;
+    let at = -1;
+    DB.goals.forEach((g, i) => { if (g.categoryId === targetId) at = i; });
+    DB.goals.splice(at + 1 || DB.goals.length, 0, item);
+    save(); renderGoals();
+    return;
+  }
   if (!_catDragId || _catDragId === targetId) return;
   const from = DB.goalCategories.findIndex(c => c.id === _catDragId);
   const to   = DB.goalCategories.findIndex(c => c.id === targetId);
