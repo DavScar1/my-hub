@@ -867,6 +867,32 @@ a:hover{text-decoration:underline;}
 /* Looksmaxxing: Workouts tab */
 .lk-wk-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
 .lk-wk-head p{margin:0;color:var(--text-secondary);font-size:13.5px;}
+.gym-plan{margin-bottom:20px;}
+.gym-plan-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.gym-plan-title{font-size:16px;font-weight:800;}
+.gym-plan-sub{font-size:12px;color:var(--text-muted);}
+.gym-today-box{display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap;background:var(--l-accent-light);border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:14px;font-size:13.5px;}
+.gym-today-box b{font-size:17px;display:block;}
+.gym-k{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);}
+.gym-sched{overflow-x:auto;}
+.gym-sched table{width:100%;border-collapse:separate;border-spacing:4px;font-size:12.5px;min-width:560px;}
+.gym-sched th{font-size:11px;color:var(--text-muted);font-weight:700;text-align:center;}
+.gym-sched tbody th{text-align:left;white-space:nowrap;}
+.gym-sched th.now{color:var(--l-accent);}
+.gym-sched td{text-align:center;background:var(--bg);border-radius:8px;padding:8px 4px;font-weight:600;}
+.gym-sched td small{display:block;font-size:10px;font-weight:600;color:var(--text-muted);}
+.gym-sched td.rest{color:var(--text-muted);font-weight:500;}
+.gym-sched tr.cur td{background:var(--surface);border:1px solid var(--border);}
+.gym-sched td.now{background:var(--l-accent)!important;color:#fff;border-color:var(--l-accent)!important;}
+.gym-sched td.now small{color:rgba(255,255,255,.85);}
+.gym-rules{margin-top:12px;font-size:13px;}
+.gym-rules summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--text-secondary);}
+.gym-rules div{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border-light);}
+.gym-rules b{width:150px;flex-shrink:0;}
+.gym-rules span{color:var(--text-secondary);}
+.gym-today{border-color:var(--l-accent);box-shadow:0 0 0 3px var(--l-accent-light);}
+.gym-today-tag{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:var(--l-accent);color:#fff;border-radius:99px;padding:2px 8px;margin-left:8px;vertical-align:2px;}
+@media(max-width:600px){.gym-rules div{flex-direction:column;gap:2px;}.gym-rules b{width:auto;}}
 /* Looksmaxxing: My Day timeline */
 .lkd{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start;}
 .lkd-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:15px;}
@@ -8642,8 +8668,8 @@ function renderLooks() {
     .map(([k, l]) => `<button class="${_lkTab === k ? 'on' : ''}" onclick="lkSetTab('${k}')">${l}</button>`).join('');
   if (_lkTab === 'myday') { lkDayRender(); return; }
   if (_lkTab === 'workout') {
-    document.getElementById('lk-body').innerHTML = `<div class="lk-wk-head"><p>Plan the exercises for each workout day: Upper Body, Legs, Push/Pull and more.</p><button class="btn btn-primary" onclick="openGymDayModal()">+ Add Workout Day</button></div><div id="gym-content"></div>`;
-    renderGymPage(); return;
+    document.getElementById('lk-body').innerHTML = `<div class="lk-wk-head"><p>Plan the exercises for each workout day: Upper Body, Legs, Push/Pull and more.</p><button class="btn btn-primary" onclick="openGymDayModal()">+ Add Workout Day</button></div><div id="gym-plan"></div><div id="gym-content"></div>`;
+    gymEnsurePlan(); renderGymPlan(); renderGymPage(); return;
   }
   document.getElementById('lk-body').innerHTML = _lkTab === 'plan' ? _lkPlanHTML() : _lkTab === 'checkin' ? _lkCheckinHTML() : _lkTab === 'stock' ? _lkStockHTML() : _lkTodayHTML();
 }
@@ -11079,6 +11105,72 @@ function toggleGymDone(dayId) {
   save(); renderGymPage();
 }
 
+// ---- training plan (two alternating weeks of Upper A / Lower A / Upper B / Lower B) ----
+const GYM_WARMUP = ['Warm-up', '1', '3 min', '', 'Arm circles, bodyweight squats, a few push-ups, dead hang'];
+const GYM_PLAN_DAYS = [
+  ['Upper A', '💪', [GYM_WARMUP,
+    ['A1 · Pull-ups', '3', '5–10', '→ A2', ''], ['A2 · DB floor press', '3', '8–15', '60–90s', ''],
+    ['B1 · One-arm DB row', '3', '10–15 each arm', '→ B2', 'Hand on chair'], ['B2 · Seated DB shoulder press', '3', '8–12', '60–90s', ''],
+    ['C1 · Lateral raise', '3', '12–20', '→ C2', ''], ['C2 · DB curl', '2', '10–15', '→ C3', ''], ['C3 · Overhead DB triceps extension', '2', '10–15', '60–90s', '']]],
+  ['Lower A', '🦵', [GYM_WARMUP,
+    ['A1 · Goblet squat', '3', '12–20', '→ A2', '3s lowering'], ['A2 · Hanging knee raise', '3', '10–15', '60–90s', ''],
+    ['B · Bulgarian split squat', '3', '8–12 each leg', '60s', 'Back foot on sofa · straight sets'],
+    ['C1 · DB Romanian deadlift', '3', '10–15', '→ C2', ''], ['C2 · Single-leg calf raise', '3', '12–20 each leg', '60–90s', 'On a step, holding a DB']]],
+  ['Upper B', '🏋️', [GYM_WARMUP,
+    ['A1 · Chin-ups', '3', '5–10', '→ A2', ''], ['A2 · Deficit push-ups', '3', '8–20', '60–90s', 'Hands on DBs'],
+    ['B1 · Bent-over two-DB row', '3', '10–15', '→ B2', ''], ['B2 · Arnold press', '3', '10–12', '60–90s', ''],
+    ['C1 · Lateral raise', '2', '15–20', '→ C2', ''], ['C2 · Rear delt fly', '2', '15–20', '60–90s', ''],
+    ['D1 · Hammer curl', '2', '10–15', '→ D2', ''], ['D2 · Floor skull crusher', '2', '10–15', '60–90s', '']]],
+  ['Lower B', '🦿', [GYM_WARMUP,
+    ['A1 · Reverse lunge', '3', '10–12 each leg', '→ A2', ''], ['A2 · Hanging leg raise', '3', '8–12', '60–90s', ''],
+    ['B · Single-leg RDL', '3', '10–12 each leg', '60s', 'Straight sets'],
+    ['C1 · Hip thrust', '3', '12–20', '→ C2', 'Shoulders on sofa, DB on hips'], ['C2 · Towel leg curl', '3', '8–12', '60–90s', 'On your back, heels on a towel, hard floor']]],
+];
+const GYM_DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function _gymMonday(ds) { const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dateStr(d); }
+// Adds the plan once. Workout days you already have with the same name are left alone.
+function gymEnsurePlan() {
+  if (DB.gymPlan) return;
+  const add = GYM_PLAN_DAYS.filter(([name]) => !DB.gymDays.some(d => d.name.toLowerCase() === name.toLowerCase()))
+    .map(([name, icon, ex]) => ({ id: uid(), name, icon, exercises: ex.map(([n, sets, reps, rest, notes]) => ({ id: uid(), name: n, sets, reps, weight: '', rest, notes })) }));
+  DB.gymDays = add.concat(DB.gymDays);
+  DB.gymPlan = {
+    anchor: _gymMonday(today()),
+    weeks: [['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Upper A', 'Lower A', 'Rest'], ['Upper B', 'Lower B', 'Upper A', 'Lower A', 'Upper B', 'Lower B', 'Rest']],
+    cardio: { days: [0, 2, 4], time: '04:30', text: '25 min easy, at a pace you can talk at: bike, incline walk or jog' },
+    rules: [['🏠 Equipment', 'Dumbbells 3–15 kg each, pull-up bar, chair or sofa, floor. No bench.'],
+      ['⏱ Sessions', 'Max 40 min: 3 min warm-up + about 35 min of work.'],
+      ['🔁 Format', 'Supersets: do A1, go straight into A2, rest 60–90s, repeat. Straight sets: rest 60s between sets.'],
+      ['🎯 Effort', 'Stop every set 1–2 reps short of failure.'],
+      ['🔥 Warm-up', '3 min every session: arm circles, bodyweight squats, a few push-ups, dead hang.']],
+  };
+  save();
+}
+function gymWeekIdx(ds) { const p = DB.gymPlan; if (!p) return 0; const w = Math.round((new Date(_gymMonday(ds) + 'T12:00:00') - new Date(p.anchor + 'T12:00:00')) / 604800000); return ((w % 2) + 2) % 2; }
+function gymTodayName() { const p = DB.gymPlan; if (!p) return ''; return p.weeks[gymWeekIdx(today())][(new Date().getDay() + 6) % 7]; }
+function gymTodayId() { const n = gymTodayName(), d = n && DB.gymDays.find(x => x.name === n); return d ? d.id : ''; }
+function gymSwitchWeek() { const d = new Date(DB.gymPlan.anchor + 'T12:00:00'); d.setDate(d.getDate() + 7); DB.gymPlan.anchor = dateStr(d); save(); renderGymPlan(); renderGymPage(); }
+function gymGoToday() { const el = document.getElementById('gym-day-' + gymTodayId()); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function renderGymPlan() {
+  const el = document.getElementById('gym-plan'), p = DB.gymPlan; if (!el || !p) return;
+  const wk = gymWeekIdx(today()), dow = (new Date().getDay() + 6) % 7, name = p.weeks[wk][dow], cardio = p.cardio.days.includes(dow);
+  const dayLabel = new Date().toLocaleDateString(undefined, { weekday: 'long' });
+  el.innerHTML = `<div class="card gym-plan">
+    <div class="gym-plan-head"><div><div class="gym-plan-title">📋 My training plan</div><div class="gym-plan-sub">Week ${wk + 1} of 2 · alternates every Monday</div></div>
+      <button class="btn btn-secondary btn-sm" onclick="gymSwitchWeek()" title="Use this if the plan is on the wrong week">Switch to week ${2 - wk}</button></div>
+    <div class="gym-today-box">
+      <div><span class="gym-k">Today · ${dayLabel}</span><b>${name === 'Rest' ? '😴 Rest day' : escapeHtml(name)}</b></div>
+      ${cardio ? `<div><span class="gym-k">Morning cardio · ${p.cardio.time}</span>🏃 ${escapeHtml(p.cardio.text)}</div>` : ''}
+      ${name !== 'Rest' && gymTodayId() ? '<button class="btn btn-primary btn-sm" onclick="gymGoToday()">Go to today\'s workout ↓</button>' : ''}
+    </div>
+    <div class="gym-sched"><table><thead><tr><th></th>${GYM_DOW.map((d, i) => `<th class="${i === dow ? 'now' : ''}">${d}</th>`).join('')}</tr></thead><tbody>
+      ${p.weeks.map((w, wi) => `<tr class="${wi === wk ? 'cur' : ''}"><th>Week ${wi + 1}</th>${w.map((n, i) => `<td class="${wi === wk && i === dow ? 'now' : ''}${n === 'Rest' ? ' rest' : ''}">${escapeHtml(n)}${p.cardio.days.includes(i) ? '<small>+ cardio</small>' : ''}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>
+    <details class="gym-rules"><summary>How to train</summary>${p.rules.map(([k, v]) => `<div><b>${k}</b><span>${escapeHtml(v)}</span></div>`).join('')}
+      <div><b>🏃 Morning cardio</b><span>${p.cardio.days.map(i => GYM_DOW[i]).join(', ')} at ${p.cardio.time}. ${escapeHtml(p.cardio.text)}.</span></div></details>
+  </div>`;
+}
+
 function renderGymPage() {
   const container = document.getElementById('gym-content');
   if (!container) return;
@@ -11126,12 +11218,12 @@ function renderGymPage() {
           </tbody>
         </table>`;
 
-    return `<div class="card" style="margin-bottom:20px;">
+    return `<div class="card${day.id === gymTodayId() ? ' gym-today' : ''}" id="gym-day-${day.id}" style="margin-bottom:20px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;">
           <span style="font-size:22px;">${day.icon || '💪'}</span>
           <div>
-            <div style="font-size:16px;font-weight:700;">${day.name}</div>
+            <div style="font-size:16px;font-weight:700;">${day.name}${day.id === gymTodayId() ? '<span class="gym-today-tag">Today</span>' : ''}</div>
             <div style="font-size:12px;color:var(--text-muted);">${exList.length} exercise${exList.length!==1?'s':''} · ${totalSets} total sets</div>
           </div>
         </div>
