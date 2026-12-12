@@ -864,68 +864,65 @@ a:hover{text-decoration:underline;}
 .cap-swatches button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer;padding:0;}
 .cap-swatches button.on{outline:2.5px solid var(--l-accent);outline-offset:2px;}
 @media(max-width:800px){.cap-hero{grid-template-columns:repeat(2,minmax(0,1fr));}.cap-grid{grid-template-columns:minmax(0,1fr);}.cap-section{padding:12px;}.cap-dots{display:none;}}
-/* Looksmaxxing: My Day (3D) */
-.lk3-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
-.lk3-bar label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;text-transform:none;color:var(--text-secondary);margin:0;}
-.lk3-bar input[type=time]{width:auto;padding:5px 8px;}
-.lk3-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start;}
-.lk3-stage{position:relative;height:min(62vh,600px);min-height:380px;border-radius:var(--radius-xl);overflow:hidden;background:linear-gradient(#1b2150,#59468a);touch-action:none;user-select:none;}
-.lk3-stage.flat{height:auto;min-height:0;background:var(--surface);border:1px solid var(--border);touch-action:auto;}
-.lk3-canvas{display:block;width:100%;height:100%;cursor:grab;}
-.lk3-canvas:active{cursor:grabbing;}
-.lk3-hud{position:absolute;top:14px;left:14px;background:rgba(15,23,42,.55);backdrop-filter:blur(8px);color:#fff;border-radius:16px;padding:10px 16px;pointer-events:none;}
-.lk3-clock{font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums;}
-.lk3-part{font-size:12px;font-weight:600;opacity:.8;margin-top:3px;}
-.lk3-next{font-size:12px;margin-top:6px;opacity:.95;}
-.lk3-next:empty{display:none;}
-.lk3-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.88);font-size:26px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25);color:#0f172a;}
-.lk3-nav.l{left:12px;}.lk3-nav.r{right:12px;}
-.lk3-card{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100% - 32px));background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-radius:18px;padding:14px 16px;display:flex;gap:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);color:#0f172a;}
-.lk3-card:empty{display:none;}
-.lk3-card-ic{font-size:30px;line-height:1;}
-.lk3-card-b{flex:1;min-width:0;}
-.lk3-card-t{font-size:12px;font-weight:700;color:#64748b;}
-.lk3-card-n{font-size:17px;font-weight:800;line-height:1.25;}
-.lk3-card-d{font-size:12.5px;color:#475569;margin-top:3px;line-height:1.45;}
-.lk3-card-a{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
-.lk3-hint{position:absolute;top:16px;right:16px;font-size:11.5px;color:#fff;background:rgba(15,23,42,.45);border-radius:99px;padding:5px 12px;pointer-events:none;transition:opacity .4s;}
-.lk3-slider{width:100%;margin:12px 0 4px;accent-color:var(--l-accent);}
-.lk3-strip{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:thin;}
-.lk3-chip{flex-shrink:0;border:1.5px solid var(--border);background:var(--surface);border-radius:99px;padding:6px 12px;font-size:12px;cursor:pointer;color:var(--text-secondary);font-family:inherit;white-space:nowrap;}
-.lk3-chip b{color:var(--text);margin:0 2px;}
-.lk3-chip.done{background:var(--green-light);border-color:transparent;color:var(--green);}
-.lk3-chip.on{border-color:var(--l-accent);box-shadow:0 0 0 2px var(--l-accent-light);color:var(--text);}
-.lk3-side{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);padding:14px;}
-.lk3-side-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:10px;}
-.lk3-water{display:flex;gap:10px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border-light);margin-bottom:8px;}
-.lk3-bottle{width:110px;height:170px;flex-shrink:0;}
-.lk3-water-b{flex:1;min-width:0;}
-.lk3-big{font-size:22px;font-weight:800;letter-spacing:-.5px;}
-.lk3-big small{font-size:13px;font-weight:600;color:var(--text-muted);}
-.lk3-pbar{height:7px;border-radius:4px;background:var(--border-light);overflow:hidden;margin:6px 0 4px;}
-.lk3-pbar i{display:block;height:100%;border-radius:4px;transition:width .3s;}
-.lk3-small{font-size:11.5px;color:var(--text-muted);}
-.lk3-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}
-.lk3-btns button,.lk3-count button{border:1.5px solid var(--border);background:var(--surface);border-radius:99px;padding:5px 10px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--text);}
-.lk3-btns button:hover,.lk3-count button:hover{border-color:var(--l-accent);color:var(--l-accent);}
-.lk3-count{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border-light);}
-.lk3-count .ic{font-size:20px;}
-.lk3-count .nm{font-size:13px;font-weight:700;}
-.lk3-count b{font-size:13px;min-width:34px;text-align:center;}
-.lk3-count button{width:30px;height:30px;padding:0;}
-.lk3-count.done .nm{color:var(--green);}
-.lk3-dots{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap;}
-.lk3-dots i{width:10px;height:10px;border-radius:50%;background:var(--border-light);}
-.lk3-dots i.on{background:var(--l-accent);}
-.lk3-flat{padding:8px 14px;}
-.lk3-flat-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-light);font-size:13.5px;}
-.lk3-flat-row.done{opacity:.55;text-decoration:line-through;}
-.lk-tr-head,.lk-tr-row{display:grid;grid-template-columns:52px minmax(0,1fr) 72px 70px 60px 32px;gap:6px;align-items:center;}
+/* Looksmaxxing: My Day timeline */
+.lkd{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start;}
+.lkd-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:15px;}
+.lkd-line{position:relative;padding-left:4px;}
+.lkd-line::before{content:'';position:absolute;left:66px;top:6px;bottom:6px;width:2px;background:var(--border);}
+.lkd-block{display:grid;grid-template-columns:52px 22px minmax(0,1fr);gap:0 8px;margin-bottom:14px;}
+.lkd-time{font-size:13px;font-weight:800;color:var(--text-secondary);padding-top:13px;text-align:right;font-variant-numeric:tabular-nums;}
+.lkd-dot{width:14px;height:14px;border-radius:50%;background:var(--surface);border:3px solid var(--border);margin:14px auto 0;position:relative;z-index:1;}
+.lkd-block.cur .lkd-dot{border-color:var(--l-accent);background:var(--l-accent);}
+.lkd-block.all .lkd-dot{border-color:var(--green);background:var(--green);}
+.lkd-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 14px 12px;}
+.lkd-block.cur .lkd-card{border-color:var(--l-accent);box-shadow:0 0 0 3px var(--l-accent-light);}
+.lkd-head{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:4px;}
+.lkd-ic{font-size:18px;line-height:1;}
+.lkd-cnt{font-size:12px;font-weight:700;color:var(--text-muted);}
+.lkd-block.all .lkd-cnt{color:var(--green);}
+.lkd-row{display:flex;align-items:flex-start;gap:10px;padding:7px 2px;border-bottom:1px solid var(--border-light);}
+.lkd-row input{width:18px;height:18px;margin:2px 0 0;flex-shrink:0;accent-color:var(--l-accent);cursor:pointer;}
+.lkd-row-b{flex:1;min-width:0;font-size:13.5px;cursor:pointer;}
+.lkd-row-b small{display:block;font-size:11.5px;color:var(--text-muted);}
+.lkd-row.done .lkd-row-b>div{text-decoration:line-through;color:var(--text-muted);}
+.lkd-tag{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--l-accent);background:var(--l-accent-light);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:1px;}
+.lkd-x{font-size:16px;padding:0 6px;opacity:.45;}
+.lkd-row:hover .lkd-x{opacity:1;}
+.lkd-empty{font-size:12.5px;color:var(--text-muted);padding:6px 2px;}
+.lkd-add{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.lkd-add input{flex:1;min-width:150px;padding:6px 10px;font-size:13px;}
+.lkd-now{position:relative;height:0;margin:-6px 0 10px 54px;border-top:2px solid #ef4444;}
+.lkd-now span{position:absolute;left:24px;top:-10px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 9px;}
+.lkd-now::before{content:'';position:absolute;left:5px;top:-6px;width:10px;height:10px;border-radius:50%;background:#ef4444;}
+.lkd-req{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);padding:14px 16px;position:sticky;top:12px;}
+.lkd-req-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:8px;}
+.lkd-req-row{padding:8px 0 10px;border-bottom:1px solid var(--border-light);}
+.lkd-req-top{display:flex;align-items:center;gap:8px;font-size:14px;}
+.lkd-val{font-weight:800;font-size:14px;}
+.lkd-val small{font-weight:600;color:var(--text-muted);font-size:12px;}
+.lkd-req-row.done .lkd-val{color:var(--green);}
+.lkd-pbar{height:7px;border-radius:4px;background:var(--border-light);overflow:hidden;margin:7px 0;}
+.lkd-pbar i{display:block;height:100%;border-radius:4px;transition:width .3s;}
+.lkd-btns{display:flex;gap:5px;flex-wrap:wrap;}
+.lkd-btns button{border:1.5px solid var(--border);background:var(--surface);border-radius:99px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--text);}
+.lkd-btns button:hover{border-color:var(--l-accent);color:var(--l-accent);}
+.lkd-micro{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-bottom:1px solid var(--border-light);cursor:pointer;text-transform:none;font-weight:400;margin:0;}
+.lkd-micro input{width:17px;height:17px;margin:2px 0 0;flex-shrink:0;accent-color:var(--green);}
+.lkd-micro b{font-size:13px;display:block;}
+.lkd-micro small{display:block;font-size:11.5px;color:var(--text-muted);line-height:1.35;}
+.lkd-micro.done b{color:var(--green);}
+.lkd-note{font-size:11px;color:var(--text-muted);margin-top:8px;}
+.lkd-pick-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:12px 0 4px;}
+.lkd-pick{display:flex;align-items:baseline;gap:9px;padding:6px 2px;cursor:pointer;text-transform:none;font-weight:500;font-size:13.5px;margin:0;flex-wrap:wrap;}
+.lkd-pick input{width:auto;margin:0;}
+.lkd-pick small{color:var(--text-muted);font-size:11.5px;}
+.lk-tr-head,.lk-tr-row{display:grid;grid-template-columns:92px 46px minmax(0,1fr) 110px 60px 48px 28px;gap:6px;align-items:center;}
 .lk-tr-head{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:4px;}
 .lk-tr-row{margin-bottom:6px;}
-.lk-tr-row input{padding:6px 8px;}
-@media(max-width:1000px){.lk3-layout{grid-template-columns:minmax(0,1fr);}}
-@media(max-width:600px){.lk3-stage{height:58vh;min-height:340px;}.lk3-clock{font-size:26px;}.lk3-hud{padding:8px 12px;}.lk3-nav{width:38px;height:38px;font-size:22px;}.lk3-hint{display:none;}.lk3-hud{left:auto;right:12px;text-align:right;}.lk-tr-head,.lk-tr-row{grid-template-columns:44px minmax(0,1fr) 56px 50px 44px 28px;}}
+.lk-tr-row input,.lk-tr-row select{padding:6px 7px;font-size:12.5px;}
+@media(max-width:1000px){.lkd{grid-template-columns:minmax(0,1fr);}.lkd-req{position:static;}}
+@media(max-width:600px){.lkd-block{grid-template-columns:42px 18px minmax(0,1fr);gap:0 6px;}.lkd-line::before{left:51px;}.lkd-now{margin-left:44px;}
+  .lk-tr-head{display:none;}.lk-tr-row{grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--border-light);padding-bottom:8px;}.lk-tr-row .n{grid-column:span 2;}}
 /* Looksmaxxing */
 .lk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
 .lk-hero{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;background:linear-gradient(135deg,var(--l-accent-light),var(--surface) 60%);border:1px solid var(--border);border-radius:var(--radius-xl);padding:20px 24px;margin-bottom:16px;}
@@ -3861,10 +3858,6 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
       <div class="form-group"><label>Area</label><select id="lk-cat"></select></div>
     </div>
     <div class="form-group"><label>How / how much <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label><input type="text" id="lk-detail" placeholder="e.g. 2 finger lengths, last step"></div>
-    <div class="form-row">
-      <div class="form-group"><label>Time <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(for My Day)</span></label><input type="time" id="lk-time"></div>
-      <div class="form-group"><label>How long (minutes)</label><input type="number" id="lk-dur" min="0" step="5" placeholder="e.g. 30"></div>
-    </div>
     <div class="form-group"><label>Which days</label><div id="lk-days" class="lk-days"></div></div>
     <div class="form-group"><label>Why / notes <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label><textarea id="lk-notes" rows="2" placeholder="Why you do it, brand, how it's going"></textarea></div>
     <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;text-transform:none;"><input type="checkbox" id="lk-track" style="width:auto;margin:0;"> Track product stock for this</label>
@@ -3990,16 +3983,44 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 <div class="modal-overlay" id="lk-track-modal">
   <div class="modal" style="max-width:560px;">
     <div class="modal-header">
-      <div class="modal-title">All-day targets</div>
+      <div class="modal-title">Daily requirements</div>
       <button class="modal-close" onclick="closeModal('lk-track-modal')">×</button>
     </div>
-    <p style="font-size:12.5px;color:var(--text-secondary);margin:0 0 10px;">Things you build up through the day. Water uses the 3D bottle; the rest are counters. Reaching a target counts towards your daily score.</p>
-    <div class="lk-tr-head"><span>Icon</span><span>Name</span><span>Target</span><span>Unit</span><span>Step</span><span></span></div>
+    <p style="font-size:12.5px;color:var(--text-secondary);margin:0 0 10px;"><b>Amounts</b> (like water or protein) fill up with + buttons. <b>Tick off</b> items (like vitamin D) are a simple checkbox, with a note for the target. Each one you meet counts towards your daily score.</p>
+    <div class="lk-tr-head"><span>Type</span><span>Icon</span><span>Name</span><span>Target / note</span><span>Unit</span><span>Step</span><span></span></div>
     <div id="lk-tr-rows"></div>
-    <button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="lkTrackerAddRow()">+ Add a target</button>
+    <button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="lkTrackerAddRow()">+ Add a requirement</button>
     <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end;">
       <button class="btn btn-secondary" onclick="closeModal('lk-track-modal')">Cancel</button>
       <button class="btn btn-primary" onclick="lkSaveTrackers()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="lkd-pick-modal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header"><div class="modal-title" id="lkd-pick-title">Add from routine</div><button class="modal-close" onclick="closeModal('lkd-pick-modal')">×</button></div>
+    <input type="hidden" id="lkd-pick-id">
+    <p style="font-size:12.5px;color:var(--text-secondary);margin:0;">Tick what belongs in this part of your day. Unticking only removes it from the timeline.</p>
+    <div id="lkd-pick-list" style="max-height:55vh;overflow-y:auto;"></div>
+    <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end;"><button class="btn btn-secondary" onclick="closeModal('lkd-pick-modal')">Cancel</button><button class="btn btn-primary" onclick="lkdPickSave()">Done</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="lkd-block-modal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header"><div class="modal-title" id="lkd-block-title">Add a block</div><button class="modal-close" onclick="closeModal('lkd-block-modal')">×</button></div>
+    <input type="hidden" id="lkd-block-id">
+    <div class="form-row">
+      <div class="form-group"><label>Name</label><input type="text" id="lkd-block-name" placeholder="e.g. Cardio, Breakfast, Gym"></div>
+      <div class="form-group" style="max-width:80px;"><label>Icon</label><input type="text" id="lkd-block-icon" maxlength="4"></div>
+    </div>
+    <div class="form-group"><label>Time</label><input type="time" id="lkd-block-time"></div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;text-transform:none;"><input type="checkbox" id="lkd-block-meal" style="width:auto;margin:0;"> This is a meal</label>
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="lkdSaveBlock()">Save</button>
+      <button class="btn btn-secondary" onclick="closeModal('lkd-block-modal')">Cancel</button>
+      <button class="btn btn-danger" id="lkd-block-del" onclick="lkdDeleteBlock()">Delete</button>
     </div>
   </div>
 </div>
@@ -8589,7 +8610,7 @@ function lkData() {
   if (!DB.looks.checkins) DB.looks.checkins = [];
   if (!DB.looks.wake) DB.looks.wake = '04:30';
   if (!DB.looks.bed) DB.looks.bed = '20:30';
-  if (!DB.looks.trackers) DB.looks.trackers = LK_TRACKER_DEFAULTS();
+  if (!DB.looks.reqV2) { DB.looks.trackers = lkReqDefaults(DB.looks.trackers); DB.looks.reqV2 = true; }
   if (!DB.looks.tlog) DB.looks.tlog = {};
   return DB.looks;
 }
@@ -8601,8 +8622,10 @@ function _lkScheduled(ds) {
 }
 function _lkScore(ds) {
   const d = lkData(), list = _lkScheduled(ds), log = d.log[ds] || {}, tl = d.tlog[ds] || {};
-  const tr = d.trackers.filter(t => (t.created || '') <= ds);
-  const done = list.filter(i => log[i.id]).length + tr.filter(t => (tl[t.id] || 0) >= t.goal).length, total = list.length + tr.length;
+  const tr = d.trackers.filter(t => (t.created || '') <= ds), dl = (d.dlog || {})[ds] || {};
+  const own = d.day ? d.day.blocks.flatMap(b => b.entries).filter(e => !e.ref && (e.created || '') <= ds) : [];
+  const done = list.filter(i => log[i.id]).length + tr.filter(t => (tl[t.id] || 0) >= t.goal).length + own.filter(e => dl[e.id]).length;
+  const total = list.length + tr.length + own.length;
   return { done, total, pct: total ? done / total : null };
 }
 function _lkStreak() {
@@ -8683,7 +8706,7 @@ function _lkTodayHTML() {
           return `<div class="lk-item${log[i.id] ? ' done' : ''}" onclick="lkToggle('${i.id}')" role="checkbox" aria-checked="${!!log[i.id]}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();lkToggle('${i.id}')}">
             <div class="lk-check">${log[i.id] ? '✓' : ''}</div>
             <div class="lk-item-body"><div class="lk-name">${escapeHtml(i.name)}</div>${i.detail ? `<div class="lk-detail">${escapeHtml(i.detail)}</div>` : ''}
-              <div class="lk-meta">${i.time ? `<span class="lk-chip" style="--lkc:#475569;">${i.time}</span>` : ''}${_lkChip(i.cat)}${warn ? `<span class="lk-chip" style="--lkc:${warn[2]};">${warn[1]}</span>` : ''}</div>
+              <div class="lk-meta">${_lkChip(i.cat)}${warn ? `<span class="lk-chip" style="--lkc:${warn[2]};">${warn[1]}</span>` : ''}</div>
               ${_lkOpenWhy[i.id] && i.notes ? `<div class="lk-why">${escapeHtml(i.notes)}</div>` : ''}</div>
             ${i.notes ? `<button class="lk-info" title="Why?" onclick="event.stopPropagation();lkWhy('${i.id}')">ⓘ</button>` : ''}
             <button class="lk-info" title="Edit" onclick="event.stopPropagation();lkOpenItem('${i.id}')">✏️</button></div>`;
@@ -8713,7 +8736,7 @@ function _lkPlanHTML() {
       ${list.map((i, n) => `<div class="lk-plan-row"><div style="display:flex;flex-direction:column;">
           <button class="lk-info" ${n === 0 ? 'disabled style="opacity:.25;"' : ''} onclick="lkMove('${i.id}',-1)" title="Move up">▲</button>
           <button class="lk-info" ${n === list.length - 1 ? 'disabled style="opacity:.25;"' : ''} onclick="lkMove('${i.id}',1)" title="Move down">▼</button></div>
-        <div class="lk-item-body"><div class="lk-name">${escapeHtml(i.name)}</div><div class="lk-detail">${i.time ? i.time + (i.dur ? ' · ' + i.dur + ' min' : '') + ' · ' : ''}${dayLabel(i)}${i.detail ? ' · ' + escapeHtml(i.detail) : ''}</div><div class="lk-meta">${_lkChip(i.cat)}</div></div>
+        <div class="lk-item-body"><div class="lk-name">${escapeHtml(i.name)}</div><div class="lk-detail">${dayLabel(i)}${i.detail ? ' · ' + escapeHtml(i.detail) : ''}</div><div class="lk-meta">${_lkChip(i.cat)}</div></div>
         <button class="btn btn-secondary btn-sm" onclick="lkOpenItem('${i.id}')">Edit</button></div>`).join('') || '<div style="font-size:12.5px;color:var(--text-muted);">Nothing here yet.</div>'}
       <button class="btn btn-secondary btn-sm lk-allbtn" onclick="lkOpenItem('', '${slot}')">+ Add</button></div>`;
   }).join('')}</div>
@@ -8747,8 +8770,6 @@ function lkOpenItem(id, slot) {
   document.getElementById('lk-slot').value = it ? it.slot : (slot || 'morning');
   document.getElementById('lk-cat').value = it ? it.cat : 'skin';
   document.getElementById('lk-detail').value = it ? it.detail || '' : '';
-  document.getElementById('lk-time').value = it ? it.time || '' : '';
-  document.getElementById('lk-dur').value = it && it.dur ? it.dur : '';
   document.getElementById('lk-notes').value = it ? it.notes || '' : '';
   document.getElementById('lk-track').checked = it ? !!it.track : false;
   _lkDayButtons(it && it.days.length ? it.days : [0, 1, 2, 3, 4, 5, 6]);
@@ -8772,8 +8793,7 @@ function lkSaveItem() {
   if (!days.length) { alert('Pick at least one day.'); return; }
   const d = lkData(), id = document.getElementById('lk-id').value;
   const track = document.getElementById('lk-track').checked;
-  const fields = { name, slot: document.getElementById('lk-slot').value, cat: document.getElementById('lk-cat').value, detail: document.getElementById('lk-detail').value.trim(), notes: document.getElementById('lk-notes').value.trim(), days: days.length === 7 ? [] : days, track,
-    time: document.getElementById('lk-time').value, dur: Math.max(0, Number(document.getElementById('lk-dur').value) || 0) };
+  const fields = { name, slot: document.getElementById('lk-slot').value, cat: document.getElementById('lk-cat').value, detail: document.getElementById('lk-detail').value.trim(), notes: document.getElementById('lk-notes').value.trim(), days: days.length === 7 ? [] : days, track };
   if (id) { const it = d.items.find(x => x.id === id); Object.assign(it, fields); if (track && !it.stock) it.stock = 'full'; }
   else d.items.push(Object.assign({ id: uid(), created: today(), removed: '', stock: track ? 'full' : '' }, fields));
   save(); closeModal('lk-item-modal'); renderLooks();
@@ -8866,462 +8886,187 @@ function lkSaveCheckin() {
 function lkDeleteCheckin(id) { if (!confirm('Delete this check-in?')) return; const d = lkData(); d.checkins = d.checkins.filter(c => c.id !== id); save(); renderLooks(); }
 
 // ============================================================
-// LOOKSMAXXING · MY DAY — a 3D road through your day
-// Each item sits beside the road at its time as a little 3D object; the sky follows the clock.
-// three.js is loaded only when this tab is opened.
+// LOOKSMAXXING · MY DAY — a simple timeline of the day + daily requirements
+// Blocks (morning routine, meals, evening routine, anything you add) hold routine items you pick
+// and things of your own. Water, protein and micronutrients are tracked separately.
 // ============================================================
-const LK3 = { THREE: null, loading: null, failed: false, renderer: null, scene: null, camera: null, world: null, curve: null, n: 0,
-  stops: [], data: [], sig: '', p: 0, target: 0, raf: 0, focus: -1, clock: '', drag: null, init: false, b: null, t0: performance.now() };
-const LK_TRACKER_DEFAULTS = () => [
-  { id: uid(), kind: 'water', name: 'Water', icon: '💧', goal: 3000, unit: 'ml', step: 250, created: today() },
-  { id: uid(), kind: 'count', name: 'Protein servings', icon: '🍗', goal: 4, unit: '', step: 1, created: today() },
-  { id: uid(), kind: 'count', name: 'Fruit', icon: '🍎', goal: 2, unit: '', step: 1, created: today() },
-  { id: uid(), kind: 'count', name: 'Vegetables', icon: '🥦', goal: 3, unit: '', step: 1, created: today() },
+const LK_MICROS = [
+  ['☀️', 'Vitamin D', '15 µg a day (supplement Oct–Mar in Ireland)'],
+  ['🥛', 'Calcium', '1,300 mg (age 14–18) · dairy, fortified milk, tofu'],
+  ['🥩', 'Iron', '11 mg · red meat, beans, lentils, spinach'],
+  ['🦪', 'Zinc', '11 mg · meat, seeds, nuts, wholegrains'],
+  ['🥜', 'Magnesium', '410 mg · nuts, seeds, greens, wholegrains'],
+  ['🍊', 'Vitamin C', '75 mg · citrus, berries, peppers'],
+  ['🐟', 'Omega-3', 'oily fish twice a week (salmon, mackerel)'],
+  ['🌾', 'Fibre', '31 g · wholegrains, beans, fruit, veg'],
 ];
-const LK_KIND_EMOJI = { bed: '🛏️', moon: '🌙', run: '👟', dumbbell: '🏋️', pill: '💊', glass: '💧', plate: '🍽️', tooth: '🪥', bottle: '🧴', comb: '💇', phone: '📵', book: '📚', person: '🧘', star: '⭐' };
-const LK_KIND_RULES = [   // checked against the name first, then the details; order matters ("sunscreen" is not a screen)
-  [/wake|alarm/i, 'bed'], [/lights out|sleep|bed ?time/i, 'moon'],
-  [/cleanser|moistur|sunscreen|spf|serum|cream|skin|acne|lip balm|face|pillowcase/i, 'bottle'],
-  [/teeth|tooth|floss|mouthwash|interdental/i, 'tooth'],
-  [/vitamin|supplement|creatine|omega|zinc|magnesium|pill|tablet|capsule/i, 'pill'],
-  [/water|drink|hydrat/i, 'glass'],
-  [/stretch|mobility|posture|yoga|breath|meditat/i, 'person'],
-  [/strength|gym|lift|weights|press|bench|squat|push-?up/i, 'dumbbell'], [/cardio|run|walk|jog|cycl|movement|steps|swim/i, 'run'],
-  [/breakfast|lunch|dinner|meal|eat|food|protein|snack|fruit|veg/i, 'plate'],
-  [/hair|shampoo|groom|shave|beard|brow|nail/i, 'comb'], [/screen|phone/i, 'phone'], [/study|read|journal|book|revis/i, 'book'],
-];
-const LK_CAT_KIND = { skin: 'bottle', hair: 'comb', teeth: 'tooth', body: 'run', food: 'plate', sleep: 'moon' };
-function lkKind(i) { const r = LK_KIND_RULES.find(([re]) => re.test(i.name)) || LK_KIND_RULES.find(([re]) => re.test(i.detail || '')); return r ? r[1] : LK_CAT_KIND[i.cat] || 'star'; }
-const _lkMin = t => { if (!t || !/^\d{1,2}:\d{2}/.test(t)) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-const _lkHM = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-const _lkPart = m => { m = ((m % 1440) + 1440) % 1440; return m < 240 ? 'Night' : m < 420 ? 'Early morning' : m < 720 ? 'Morning' : m < 1020 ? 'Afternoon' : m < 1260 ? 'Evening' : 'Night'; };
-function _lkNowMin() { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), w = _lkMin(lkData().wake) ?? 270; return m < w - 60 ? m + 1440 : m; }
-
-// ---- the day's stops: wake up, every item at its time, lights out ----
-function lkDayStops() {
-  const d = lkData(), t = today(), log = d.log[t] || {};
-  const wake = _lkMin(d.wake) ?? 270, br = _lkMin(d.bed) ?? 1230, bed = br <= wake ? br + 1440 : br;
-  const items = _lkScheduled(t);
-  // items without a time are spread through their part of the day
-  const range = { morning: [wake + 20, Math.max(wake + 90, 690)], day: [720, 1020], evening: [Math.max(1050, bed - 150), bed - 10] };
-  const untimed = {}; items.filter(i => !i.time).forEach(i => (untimed[i.slot] = untimed[i.slot] || []).push(i));
-  const stops = [{ key: 'wake', kind: 'bed', name: 'Wake up', min: wake, fixed: true }];
-  items.forEach(i => {
-    let m = _lkMin(i.time), guessed = false;
-    if (m === null) { const list = untimed[i.slot] || [i], [a, b] = range[i.slot] || range.day; m = Math.round(a + (b - a) * (list.indexOf(i) + 0.5) / list.length); guessed = true; }
-    else if (m < wake) m += 1440;
-    stops.push({ key: i.id, item: i, kind: lkKind(i), name: i.name, min: m, dur: i.dur || 0, guessed, done: !!log[i.id] });
-  });
-  stops.push({ key: 'bed', kind: 'moon', name: 'Lights out', min: bed, fixed: true });
-  return stops.sort((a, b) => a.min - b.min || (a.key === 'wake' ? -1 : b.key === 'wake' ? 1 : a.key === 'bed' ? 1 : b.key === 'bed' ? -1 : 0));
+function lkReqDefaults(old) {
+  old = old || [];
+  const t = today(), water = old.find(x => x.kind === 'water') || { id: uid(), kind: 'water', name: 'Water', icon: '💧', goal: 3000, unit: 'ml', step: 250, created: t };
+  const counters = old.filter(x => x.kind === 'count' && !/protein/i.test(x.name));
+  return [water, { id: uid(), kind: 'count', name: 'Protein', icon: '🍗', goal: 120, unit: 'g', step: 10, created: t },
+    ...(counters.length ? counters : [{ id: uid(), kind: 'count', name: 'Fruit', icon: '🍎', goal: 2, unit: 'portions', step: 1, created: t }, { id: uid(), kind: 'count', name: 'Vegetables', icon: '🥦', goal: 3, unit: 'portions', step: 1, created: t }]),
+    ...LK_MICROS.map(([icon, name, note]) => ({ id: uid(), kind: 'check', name, icon, note, goal: 1, unit: '', step: 1, created: t }))];
 }
-
-// ---- tab shell ----
-function lkDayRender() {
-  const body = document.getElementById('lk-body');
-  if (!document.getElementById('lk3-host')) {
-    const d = lkData();
-    body.innerHTML = `<div class="lk3-bar">
-        <label>🛏️ Wake <input type="time" id="lk3-wake" value="${d.wake}" onchange="lkDaySetTime('wake',this.value)"></label>
-        <label>🌙 Lights out <input type="time" id="lk3-bed" value="${d.bed}" onchange="lkDaySetTime('bed',this.value)"></label>
-        <span id="lk3-untimed"></span><span style="flex:1;"></span>
-        <button class="btn btn-secondary btn-sm" onclick="lkDayGo(0)">⏮ Start</button>
-        <button class="btn btn-primary btn-sm" onclick="lkDayNow()">📍 Now</button></div>
-      <div class="lk3-layout">
-        <div class="lk3-stage-wrap">
-          <div class="lk3-stage" id="lk3-host">
-            <div class="lk3-hud"><div class="lk3-clock" id="lk3-clock">--:--</div><div class="lk3-part" id="lk3-part"></div><div class="lk3-next" id="lk3-next"></div></div>
-            <button class="lk3-nav l" onclick="lkDayStep(-1)" aria-label="Previous">‹</button>
-            <button class="lk3-nav r" onclick="lkDayStep(1)" aria-label="Next">›</button>
-            <div class="lk3-card" id="lk3-card"></div>
-            <div class="lk3-hint" id="lk3-hint">Scroll, drag or use ← → to travel through your day</div>
-          </div>
-          <input type="range" class="lk3-slider" id="lk3-slider" min="0" max="1" step="0.01" value="0" oninput="LK3.target=Number(this.value)" aria-label="Time of day">
-          <div class="lk3-strip" id="lk3-strip"></div>
-        </div>
-        <aside class="lk3-side" id="lk3-trackers"></aside>
-      </div>`;
-    LK3.focus = -1; LK3.clock = '';
+function lkDayData() {
+  const d = lkData();
+  if (!d.dlog) d.dlog = {};
+  if (!d.day) {
+    const ref = slot => d.items.filter(i => !i.removed && i.slot === slot).map(i => ({ id: uid(), ref: i.id }));
+    const B = (time, icon, name, kind, entries) => ({ id: uid(), time, icon, name, kind, entries: entries || [] });
+    d.day = { blocks: [B('04:30', '🌅', 'Morning routine', 'routine', ref('morning')), B('12:30', '🥗', 'Lunch', 'meal'), B('16:00', '🍎', 'Snacks', 'meal'),
+      B('18:30', '🍽️', 'Dinner', 'meal'), B('20:00', '🌙', 'Evening routine', 'routine', ref('evening'))] };
+    save();
   }
-  lkDayTrackers();
-  const data = lkDayStops();
-  LK3.data = data;
-  const sl = document.getElementById('lk3-slider'); if (sl) sl.max = Math.max(0, data.length - 1);
-  const untimed = data.filter(s => s.guessed).length;
-  document.getElementById('lk3-untimed').innerHTML = untimed ? `<button class="btn-ghost" style="font-size:12px;" onclick="lkSetTab('plan')">⏱ ${untimed} item${untimed === 1 ? '' : 's'} without a time (placed roughly). Set times →</button>` : '';
-  lkDayStrip();
-  lkDay3D().then(ok => {
-    if (!ok) return lkDayFallback();
-    lkDaySync();
-    lkDayCard(true);
-    lkDayLoop();
+  return d.day;
+}
+const _lkdNow = () => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); };
+function _lkdBlock(id) { return lkDayData().blocks.find(b => b.id === id); }
+
+// ---- render ----
+function lkDayRender() {
+  const d = lkData(), day = lkDayData(), t = today(), log = d.log[t] || {}, dl = d.dlog[t] || {};
+  const items = Object.fromEntries(d.items.map(i => [i.id, i])), sched = new Set(_lkScheduled(t).map(i => i.id));
+  const blocks = [...day.blocks].sort((a, b) => a.time.localeCompare(b.time)), now = _lkdNow();
+  let nowShown = false, html = '';
+  const nowLine = () => { nowShown = true; return `<div class="lkd-now"><span>Now · ${now}</span></div>`; };
+  blocks.forEach((b, k) => {
+    const next = blocks[k + 1];
+    if (!nowShown && b.time > now) html += nowLine();
+    const rows = b.entries.filter(e => !e.ref || (items[e.ref] && !items[e.ref].removed && sched.has(e.ref)));
+    const isDone = e => e.ref ? !!log[e.ref] : !!dl[e.id];
+    const done = rows.filter(isDone).length, current = b.time <= now && (!next || next.time > now);
+    html += `<div class="lkd-block${current ? ' cur' : ''}${rows.length && done === rows.length ? ' all' : ''}">
+      <div class="lkd-time">${b.time}</div><div class="lkd-dot"></div>
+      <div class="lkd-card">
+        <div class="lkd-head"><span class="lkd-ic">${escapeHtml(b.icon || '•')}</span><b>${escapeHtml(b.name)}</b>${rows.length ? `<span class="lkd-cnt">${done}/${rows.length}</span>` : ''}<span style="flex:1;"></span>
+          <button class="btn-ghost" onclick="lkdEditBlock('${b.id}')" title="Edit block" aria-label="Edit block">✏️</button></div>
+        ${rows.map(e => { const name = e.ref ? items[e.ref].name : e.text, sub = e.ref ? items[e.ref].detail : '';
+          return `<div class="lkd-row${isDone(e) ? ' done' : ''}"><input type="checkbox" ${isDone(e) ? 'checked' : ''} onchange="lkdToggle('${b.id}','${e.id}')" aria-label="${escapeHtml(name)}">
+            <div class="lkd-row-b" onclick="lkdToggle('${b.id}','${e.id}')"><div>${escapeHtml(name)}${e.ref ? '<span class="lkd-tag">routine</span>' : ''}</div>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</div>
+            <button class="btn-ghost lkd-x" onclick="lkdRemove('${b.id}','${e.id}')" title="Remove from this block" aria-label="Remove">×</button></div>`; }).join('')
+          || `<div class="lkd-empty">${b.kind === 'meal' ? 'What are you eating? Add it below.' : 'Nothing here yet.'}</div>`}
+        <div class="lkd-add"><input type="text" placeholder="${b.kind === 'meal' ? 'Add food, e.g. chicken, rice, broccoli' : 'Add something new…'}" onkeydown="if(event.key==='Enter')lkdAddText('${b.id}',this)">
+          <button class="btn btn-secondary btn-sm" onclick="lkdAddText('${b.id}',this.previousElementSibling)">Add</button>
+          <button class="btn btn-secondary btn-sm" onclick="lkdPick('${b.id}')">+ From routine</button></div>
+      </div></div>`;
   });
-}
-function lkDaySetTime(which, v) { if (!v) return; lkData()[which] = v; save(); renderLooks(); }
-function lkDayStep(dir) { LK3.target = Math.max(0, Math.min(LK3.data.length - 1, Math.round(LK3.target) + dir)); }
-function lkDayGo(k) { LK3.target = Math.max(0, Math.min(LK3.data.length - 1, k)); }
-function lkDayNowPos() {
-  const s = LK3.data, m = _lkNowMin();
-  if (!s.length || m <= s[0].min) return 0;
-  for (let i = 0; i < s.length - 1; i++) if (m < s[i + 1].min) return i + (m - s[i].min) / Math.max(1, s[i + 1].min - s[i].min);
-  return s.length - 1;
-}
-function lkDayNow() { LK3.target = lkDayNowPos(); }
-function lkDayStrip() {
-  const el = document.getElementById('lk3-strip'); if (!el) return;
-  el.innerHTML = LK3.data.map((s, k) => `<button class="lk3-chip${s.done ? ' done' : ''}${k === LK3.focus ? ' on' : ''}" data-k="${k}" onclick="lkDayGo(${k})">${LK_KIND_EMOJI[s.kind] || '•'} <b>${_lkHM(s.min)}</b> ${escapeHtml(s.name)}${s.done ? ' ✓' : ''}</button>`).join('');
-}
-function lkDayCard(force) {
-  const k = Math.max(0, Math.min(LK3.data.length - 1, Math.round(LK3.p)));
-  if (!force && k === LK3.focus) return;
-  LK3.focus = k;
-  document.querySelectorAll('#lk3-strip .lk3-chip').forEach(c => c.classList.toggle('on', Number(c.dataset.k) === k));
-  const on = document.querySelector('#lk3-strip .lk3-chip.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-  const s = LK3.data[k], el = document.getElementById('lk3-card'); if (!s || !el) return;
-  const i = s.item, when = `${s.guessed ? 'about ' : ''}${_lkHM(s.min)}${s.dur ? ' · ' + s.dur + ' min' : ''}`;
-  el.innerHTML = `<div class="lk3-card-ic">${LK_KIND_EMOJI[s.kind] || '•'}</div><div class="lk3-card-b">
-      <div class="lk3-card-t">${when}</div><div class="lk3-card-n">${escapeHtml(s.name)}</div>
-      ${s.fixed ? `<div class="lk3-card-d">${s.key === 'wake' ? 'Your day starts here. Change the time above.' : 'Aim for 8–10 hours of sleep. Change the time above.'}</div>`
-        : `${i.detail ? `<div class="lk3-card-d">${escapeHtml(i.detail)}</div>` : ''}${i.notes ? `<div class="lk3-card-d" style="opacity:.8">${escapeHtml(i.notes)}</div>` : ''}
-          <div class="lk3-card-a"><button class="btn ${s.done ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="lkToggle('${i.id}')">${s.done ? '↺ Not done' : '✓ Mark done'}</button>
-          <button class="btn btn-secondary btn-sm" onclick="lkOpenItem('${i.id}')">${s.guessed ? '⏱ Set a time' : '✏️ Edit'}</button></div>`}</div>`;
-}
-function lkDayFallback() {
-  const host = document.getElementById('lk3-host'); if (!host) return;
-  host.classList.add('flat');
-  host.innerHTML = `<div class="lk3-flat">${LK3.data.map(s => `<div class="lk3-flat-row${s.done ? ' done' : ''}"><b>${_lkHM(s.min)}</b><span>${LK_KIND_EMOJI[s.kind] || '•'}</span><div style="flex:1;min-width:0;">${escapeHtml(s.name)}</div>${s.item ? `<button class="btn btn-secondary btn-sm" onclick="lkToggle('${s.item.id}')">${s.done ? '↺' : '✓'}</button>` : ''}</div>`).join('')}</div>`;
+  if (!nowShown) html += nowLine();
+  document.getElementById('lk-body').innerHTML = `<div class="lkd">
+      <div><div class="lkd-bar"><strong>${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</strong><span style="flex:1;"></span>
+        <button class="btn btn-primary btn-sm" onclick="lkdEditBlock('')">+ Add block</button></div>
+        <div class="lkd-line">${html}</div></div>
+      <aside class="lkd-req">${lkdReqHTML()}</aside></div>`;
 }
 
-// ---- all-day trackers (water bottle + food counters) ----
+// ---- timeline actions ----
+function lkdToggle(bid, eid) {
+  const d = lkData(), t = today(), b = _lkdBlock(bid), e = b && b.entries.find(x => x.id === eid); if (!e) return;
+  if (e.ref) { const day = d.log[t] = d.log[t] || {}; if (day[e.ref]) delete day[e.ref]; else day[e.ref] = true; }
+  else { const day = d.dlog[t] = d.dlog[t] || {}; if (day[e.id]) delete day[e.id]; else day[e.id] = true; }
+  save(); renderLooks();
+}
+function lkdAddText(bid, input) {
+  const text = input.value.trim(), b = _lkdBlock(bid); if (!text || !b) return;
+  b.entries.push({ id: uid(), text, created: today() });
+  save(); renderLooks();
+  const again = [...document.querySelectorAll('.lkd-add input')].find(i => i.getAttribute('onkeydown').includes(bid)); if (again) again.focus();
+}
+function lkdRemove(bid, eid) { const b = _lkdBlock(bid); if (!b) return; b.entries = b.entries.filter(e => e.id !== eid); save(); renderLooks(); }
+function lkdPick(bid) {
+  const b = _lkdBlock(bid), d = lkData(); if (!b) return;
+  const have = new Set(b.entries.filter(e => e.ref).map(e => e.ref)), live = d.items.filter(i => !i.removed);
+  document.getElementById('lkd-pick-id').value = bid;
+  document.getElementById('lkd-pick-title').textContent = `Add to ${b.name}`;
+  document.getElementById('lkd-pick-list').innerHTML = LK_SLOTS.map(([slot, title]) => {
+    const list = live.filter(i => i.slot === slot);
+    return list.length ? `<div class="lkd-pick-h">${title}</div>` + list.map(i => `<label class="lkd-pick"><input type="checkbox" value="${i.id}" ${have.has(i.id) ? 'checked' : ''}><span>${escapeHtml(i.name)}</span>${i.detail ? `<small>${escapeHtml(i.detail)}</small>` : ''}</label>`).join('') : '';
+  }).join('') || '<div class="lkd-empty">Your routine is empty. Add items in the My routine tab.</div>';
+  document.getElementById('lkd-pick-modal').classList.add('open');
+}
+function lkdPickSave() {
+  const b = _lkdBlock(document.getElementById('lkd-pick-id').value); if (!b) return;
+  const picked = [...document.querySelectorAll('#lkd-pick-list input:checked')].map(x => x.value), keep = new Set(picked);
+  b.entries = b.entries.filter(e => !e.ref || keep.has(e.ref));
+  picked.forEach(id => { if (!b.entries.some(e => e.ref === id)) b.entries.push({ id: uid(), ref: id }); });
+  save(); closeModal('lkd-pick-modal'); renderLooks();
+}
+function lkdEditBlock(id) {
+  const b = id ? _lkdBlock(id) : null;
+  document.getElementById('lkd-block-id').value = id || '';
+  document.getElementById('lkd-block-title').textContent = b ? 'Edit block' : 'Add a block';
+  document.getElementById('lkd-block-name').value = b ? b.name : '';
+  document.getElementById('lkd-block-icon').value = b ? b.icon : '⭐';
+  document.getElementById('lkd-block-time').value = b ? b.time : _lkdNow().slice(0, 3) + '00';
+  document.getElementById('lkd-block-meal').checked = b ? b.kind === 'meal' : false;
+  document.getElementById('lkd-block-del').style.display = b ? '' : 'none';
+  document.getElementById('lkd-block-modal').classList.add('open');
+  setTimeout(() => document.getElementById('lkd-block-name').focus(), 50);
+}
+function lkdSaveBlock() {
+  const name = document.getElementById('lkd-block-name').value.trim(), time = document.getElementById('lkd-block-time').value;
+  if (!name || !time) { alert('Give the block a name and a time.'); return; }
+  const day = lkDayData(), id = document.getElementById('lkd-block-id').value;
+  const fields = { name, time, icon: document.getElementById('lkd-block-icon').value.trim() || '⭐', kind: document.getElementById('lkd-block-meal').checked ? 'meal' : 'routine' };
+  const b = day.blocks.find(x => x.id === id);
+  if (b) Object.assign(b, fields); else day.blocks.push(Object.assign({ id: uid(), entries: [] }, fields));
+  save(); closeModal('lkd-block-modal'); renderLooks();
+}
+function lkdDeleteBlock() {
+  const day = lkDayData(), id = document.getElementById('lkd-block-id').value, b = day.blocks.find(x => x.id === id); if (!b) return;
+  if (!confirm(`Delete the “${b.name}” block? Your routine items stay in My routine.`)) return;
+  day.blocks = day.blocks.filter(x => x.id !== id);
+  save(); closeModal('lkd-block-modal'); renderLooks();
+}
+
+// ---- daily requirements: water, protein, other amounts, micronutrients ----
+function lkdReqHTML() {
+  const d = lkData(), tl = d.tlog[today()] || {}, tr = d.trackers;
+  const amount = t => { const v = tl[t.id] || 0, pct = Math.min(100, v / t.goal * 100), done = v >= t.goal;
+    const show = n => t.unit === 'ml' ? (n / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' L' : n + (t.unit ? ' ' + escapeHtml(t.unit) : '');
+    const big = t.step * (t.unit === 'g' ? 2.5 : 2);
+    const btn = n => t.unit === 'ml' ? n + ' ml' : show(n);
+    return `<div class="lkd-req-row${done ? ' done' : ''}"><div class="lkd-req-top"><span class="lkd-ic">${escapeHtml(t.icon || '•')}</span><b>${escapeHtml(t.name)}</b><span style="flex:1;"></span><span class="lkd-val">${show(v)} <small>/ ${show(t.goal)}</small></span></div>
+      <div class="lkd-pbar"><i style="width:${pct}%;background:${done ? 'var(--green)' : t.kind === 'water' ? '#38bdf8' : 'var(--l-accent)'};"></i></div>
+      <div class="lkd-btns"><button onclick="lkTrackAdd('${t.id}',${t.step})">+${btn(t.step)}</button>${big !== t.step ? `<button onclick="lkTrackAdd('${t.id}',${big})">+${btn(big)}</button>` : ''}<button onclick="lkTrackAdd('${t.id}',-${t.step})" aria-label="Take off ${t.step}">−</button></div></div>`; };
+  const checks = tr.filter(t => t.kind === 'check');
+  return `<div class="lkd-req-h">Daily requirements</div>${tr.filter(t => t.kind !== 'check').map(amount).join('')}
+    ${checks.length ? `<div class="lkd-req-h" style="margin-top:14px;">Micronutrients <span style="font-weight:600;text-transform:none;letter-spacing:0;">· ${checks.filter(t => tl[t.id]).length}/${checks.length} covered</span></div>
+      ${checks.map(t => `<label class="lkd-micro${tl[t.id] ? ' done' : ''}"><input type="checkbox" ${tl[t.id] ? 'checked' : ''} onchange="lkTrackSet('${t.id}',this.checked)"><span class="lkd-ic">${escapeHtml(t.icon || '•')}</span><div><b>${escapeHtml(t.name)}</b>${t.note ? `<small>${escapeHtml(t.note)}</small>` : ''}</div></label>`).join('')}` : ''}
+    <button class="btn-ghost" style="font-size:12px;margin-top:8px;" onclick="lkOpenTrackers()">⚙️ Edit requirements</button>
+    <div class="lkd-note">Targets are general guidance for teenagers; change them to suit you.</div>`;
+}
 function lkTrackAdd(id, n) {
   const d = lkData(), t = d.trackers.find(x => x.id === id); if (!t) return;
   const day = d.tlog[today()] = d.tlog[today()] || {};
   day[id] = Math.max(0, (day[id] || 0) + n);
   save(); renderLooks();
 }
-function lkDayTrackers() {
-  const el = document.getElementById('lk3-trackers'); if (!el) return;
-  const d = lkData(), tl = d.tlog[today()] || {}, water = d.trackers.find(t => t.kind === 'water');
-  const fmt = (v, t) => t.unit === 'ml' ? `${(v / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} L` : `${v}${t.unit ? ' ' + escapeHtml(t.unit) : ''}`;
-  let h = '<div class="lk3-side-h">All day</div>';
-  if (water) {
-    const v = tl[water.id] || 0, pct = Math.min(100, v / water.goal * 100);
-    h += `<div class="lk3-water"><div class="lk3-bottle" id="lk3-bottle"></div><div class="lk3-water-b">
-      <div class="lk3-big">${fmt(v, water)}<small> / ${fmt(water.goal, water)}</small></div>
-      <div class="lk3-pbar"><i style="width:${pct}%;background:#38bdf8;"></i></div>
-      <div class="lk3-small">${v >= water.goal ? '🎉 Goal reached' : fmt(water.goal - v, water) + ' to go'}</div>
-      <div class="lk3-btns"><button onclick="lkTrackAdd('${water.id}',${water.step})">+${water.step}</button><button onclick="lkTrackAdd('${water.id}',${water.step * 2})">+${water.step * 2}</button><button onclick="lkTrackAdd('${water.id}',-${water.step})" aria-label="Remove ${water.step}">−</button></div></div></div>`;
-  }
-  h += d.trackers.filter(t => t !== water).map(t => {
-    const v = tl[t.id] || 0, done = v >= t.goal;
-    return `<div class="lk3-count${done ? ' done' : ''}"><span class="ic">${escapeHtml(t.icon || '•')}</span><div style="flex:1;min-width:0;"><div class="nm">${escapeHtml(t.name)}</div>
-      <div class="lk3-dots">${Array.from({ length: Math.min(t.goal, 12) }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</div></div>
-      <button onclick="lkTrackAdd('${t.id}',-${t.step})" aria-label="Less">−</button><b>${v}/${t.goal}</b><button onclick="lkTrackAdd('${t.id}',${t.step})" aria-label="More">+</button></div>`;
-  }).join('');
-  h += '<button class="btn-ghost" style="font-size:12px;margin-top:8px;" onclick="lkOpenTrackers()">⚙️ Edit targets</button>';
-  el.innerHTML = h;
-  lk3Bottle();
-}
+function lkTrackSet(id, on) { const d = lkData(), day = d.tlog[today()] = d.tlog[today()] || {}; if (on) day[id] = 1; else delete day[id]; save(); renderLooks(); }
 function lkOpenTrackers() {
-  const rows = lkData().trackers.map(t => _lkTrRow(t)).join('');
-  document.getElementById('lk-tr-rows').innerHTML = rows;
+  document.getElementById('lk-tr-rows').innerHTML = lkData().trackers.map(_lkTrRow).join('');
   document.getElementById('lk-track-modal').classList.add('open');
 }
 function _lkTrRow(t) {
-  t = t || { id: '', kind: 'count', name: '', icon: '🥗', goal: 2, unit: '', step: 1 };
-  return `<div class="lk-tr-row" data-id="${t.id}" data-kind="${t.kind}"><input class="i" value="${escapeHtml(t.icon || '')}" maxlength="4" aria-label="Icon"><input class="n" value="${escapeHtml(t.name)}" placeholder="e.g. Vegetables" aria-label="Name">
-    <input class="g" type="number" min="1" value="${t.goal}" aria-label="Daily target"><input class="u" value="${escapeHtml(t.unit || '')}" placeholder="unit" aria-label="Unit">
-    <input class="s" type="number" min="1" value="${t.step}" aria-label="Step"><button class="btn-ghost" onclick="this.parentElement.remove()" aria-label="Remove">🗑</button></div>`;
+  t = t || { id: '', kind: 'count', name: '', icon: '⭐', goal: 1, unit: '', step: 1, note: '' };
+  const check = t.kind === 'check';
+  return `<div class="lk-tr-row" data-id="${t.id}"><select class="k" aria-label="Type" onchange="this.parentElement.querySelector('.g').placeholder=this.value==='check'?'note, e.g. 15 µg':'target'">
+      <option value="water" ${t.kind === 'water' ? 'selected' : ''}>Water</option><option value="count" ${t.kind === 'count' ? 'selected' : ''}>Amount</option><option value="check" ${check ? 'selected' : ''}>Tick off</option></select>
+    <input class="i" value="${escapeHtml(t.icon || '')}" maxlength="4" aria-label="Icon"><input class="n" value="${escapeHtml(t.name)}" placeholder="Name" aria-label="Name">
+    <input class="g" value="${escapeHtml(check ? t.note || '' : String(t.goal))}" placeholder="${check ? 'note, e.g. 15 µg' : 'target'}" aria-label="Target or note">
+    <input class="u" value="${escapeHtml(t.unit || '')}" placeholder="unit" aria-label="Unit"><input class="s" type="number" min="1" value="${t.step || 1}" aria-label="Step">
+    <button class="btn-ghost" onclick="this.parentElement.remove()" aria-label="Remove">🗑</button></div>`;
 }
 function lkTrackerAddRow() { document.getElementById('lk-tr-rows').insertAdjacentHTML('beforeend', _lkTrRow()); }
 function lkSaveTrackers() {
   const d = lkData(), old = d.trackers;
   d.trackers = [...document.querySelectorAll('#lk-tr-rows .lk-tr-row')].map(r => {
-    const q = c => r.querySelector('.' + c).value.trim(), prev = old.find(t => t.id === r.dataset.id);
-    const unit = q('u'), kind = /^m?l$/i.test(unit) && /water|drink/i.test(q('n')) ? 'water' : r.dataset.kind === 'water' ? 'water' : 'count';
-    return { id: r.dataset.id || uid(), kind, name: q('n'), icon: q('i') || '•', goal: Math.max(1, Number(q('g')) || 1), unit, step: Math.max(1, Number(q('s')) || 1), created: prev ? prev.created : today() };
+    const q = c => r.querySelector('.' + c).value.trim(), prev = old.find(t => t.id === r.dataset.id), kind = q('k');
+    return { id: r.dataset.id || uid(), kind, name: q('n'), icon: q('i') || '•', unit: kind === 'check' ? '' : q('u'), note: kind === 'check' ? q('g') : '',
+      goal: kind === 'check' ? 1 : Math.max(1, Number(q('g')) || 1), step: Math.max(1, Number(q('s')) || 1), created: prev ? prev.created : today() };
   }).filter(t => t.name);
   save(); closeModal('lk-track-modal'); renderLooks();
 }
-
-// ---- three.js setup ----
-function lkDay3D() {
-  if (LK3.failed) return Promise.resolve(false);
-  if (!LK3.loading) LK3.loading = import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')
-    .then(T => { LK3.THREE = T; return lk3Init(); }).catch(() => { LK3.failed = true; return false; });
-  return LK3.loading.then(ok => {
-    if (!ok) return false;
-    const host = document.getElementById('lk3-host'); if (!host) return false;
-    if (LK3.renderer.domElement.parentNode !== host) host.prepend(LK3.renderer.domElement);
-    lk3Resize();
-    return true;
-  });
-}
-function lk3Init() {
-  const T = LK3.THREE;
-  try { LK3.renderer = new T.WebGLRenderer({ antialias: true }); } catch (e) { LK3.failed = true; return false; }
-  const r = LK3.renderer; r.setPixelRatio(Math.min(2, devicePixelRatio)); r.domElement.className = 'lk3-canvas';
-  const S = LK3.scene = new T.Scene();
-  LK3.camera = new T.PerspectiveCamera(55, 1, 0.1, 900);
-  LK3.sky = new T.Mesh(new T.SphereGeometry(500, 32, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new T.Color() }, bottom: { value: new T.Color() } },
-    vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying vec3 vP; void main(){ float h = normalize(vP - cameraPosition).y; gl_FragColor = vec4(mix(bottom, top, clamp(h * 1.8 + 0.08, 0.0, 1.0)), 1.0);\n#include <colorspace_fragment>\n}' }));
-  S.add(LK3.sky);
-  const sp = []; for (let i = 0; i < 700; i++) { const a = Math.random() * Math.PI * 2, e = Math.random() * 0.9 + 0.08; sp.push(Math.cos(a) * Math.cos(e) * 450, Math.sin(e) * 450, Math.sin(a) * Math.cos(e) * 450); }
-  const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
-  LK3.stars = new T.Points(sg, new T.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false, transparent: true, fog: false })); S.add(LK3.stars);
-  LK3.sun = new T.Mesh(new T.SphereGeometry(14, 24, 16), new T.MeshBasicMaterial({ color: '#ffd76a', fog: false })); S.add(LK3.sun);
-  LK3.moon = new T.Mesh(new T.SphereGeometry(9, 24, 16), new T.MeshBasicMaterial({ color: '#e6ecff', fog: false })); S.add(LK3.moon);
-  LK3.hemi = new T.HemisphereLight('#ffffff', '#4d6b3c', 1); S.add(LK3.hemi);
-  LK3.dir = new T.DirectionalLight('#fff4e0', 1.4); S.add(LK3.dir); S.add(LK3.dir.target);
-  LK3.ground = new T.Mesh(new T.PlaneGeometry(3000, 3000), new T.MeshStandardMaterial({ color: '#7fb069', roughness: 1 }));
-  LK3.ground.rotation.x = -Math.PI / 2; S.add(LK3.ground);
-  S.fog = new T.Fog('#cfe8ff', 40, 190);
-  LK3.shared = { dash: new T.BoxGeometry(0.14, 0.02, 1.2), dashM: new T.MeshBasicMaterial({ color: '#f8fafc' }),
-    trunk: new T.CylinderGeometry(0.18, 0.24, 1.2, 6), trunkM: new T.MeshStandardMaterial({ color: '#6b4f3a', flatShading: true }),
-    cone: new T.ConeGeometry(1.3, 3, 7), coneM: ['#2f6b3a', '#3b7d44', '#4a8f4f'].map(c => new T.MeshStandardMaterial({ color: c, flatShading: true })),
-    rock: new T.DodecahedronGeometry(0.6), rockM: new T.MeshStandardMaterial({ color: '#9aa3ad', flatShading: true }) };
-  // interaction: scroll, drag, click a stop
-  const el = r.domElement;
-  el.addEventListener('wheel', e => { e.preventDefault(); LK3.target = Math.max(0, Math.min(LK3.data.length - 1, LK3.target + e.deltaY * 0.0035)); lk3Hint(); }, { passive: false });
-  el.addEventListener('pointerdown', e => { LK3.drag = { x: e.clientX, y: e.clientY, t: LK3.target, moved: false }; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointermove', e => {
-    const d = LK3.drag; if (!d) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
-    if (d.moved) { LK3.target = Math.max(0, Math.min(LK3.data.length - 1, d.t + (-dx - dy) * 0.012)); lk3Hint(); }
-  });
-  el.addEventListener('pointerup', e => {
-    const d = LK3.drag; LK3.drag = null; if (!d || d.moved) return;
-    const rect = el.getBoundingClientRect(), ray = new T.Raycaster();
-    ray.setFromCamera(new T.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1), LK3.camera);
-    const hit = ray.intersectObjects(LK3.stops, true)[0];
-    if (hit) { let o = hit.object; while (o && o.userData.k === undefined) o = o.parent; if (o) lkDayGo(o.userData.k); }
-  });
-  new ResizeObserver(lk3Resize).observe(document.body);
-  return true;
-}
-function lk3Hint() { const h = document.getElementById('lk3-hint'); if (h) h.style.opacity = 0; }
-function lk3Resize() {
-  const host = document.getElementById('lk3-host'); if (!host || !LK3.renderer) return;
-  const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-  LK3.renderer.setSize(w, h); LK3.camera.aspect = w / h; LK3.camera.updateProjectionMatrix();
-}
-function lk3Dispose(o) {
-  o.traverse(x => {
-    if (x.userData.shared) return;
-    if (x.geometry) x.geometry.dispose();
-    if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); }
-  });
-}
-function lk3Label(s) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 176;
-  const g = c.getContext('2d'), r = 34;
-  g.fillStyle = s.done ? 'rgba(220,252,231,0.96)' : 'rgba(255,255,255,0.94)';
-  g.beginPath(); g.moveTo(r, 8); g.arcTo(504, 8, 504, 168, r); g.arcTo(504, 168, 8, 168, r); g.arcTo(8, 168, 8, 8, r); g.arcTo(8, 8, 504, 8, r); g.fill();
-  g.fillStyle = s.done ? '#15803d' : '#475569'; g.font = '600 38px Segoe UI, Arial, sans-serif';
-  g.fillText((s.guessed ? '~' : '') + _lkHM(s.min) + (s.dur ? '  ·  ' + s.dur + ' min' : ''), 34, 66);
-  g.fillStyle = '#0f172a'; g.font = '700 46px Segoe UI, Arial, sans-serif';
-  let name = s.name; const max = s.done ? 380 : 450;
-  while (g.measureText(name).width > max && name.length > 3) name = name.slice(0, -2);
-  if (name !== s.name) name = name.replace(/\s+$/, '') + '…';
-  g.fillText(name, 34, 132);
-  if (s.done) { g.fillStyle = '#16a34a'; g.beginPath(); g.arc(452, 88, 34, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.font = '700 44px Arial'; g.fillText('✓', 434, 104); }
-  const tex = new LK3.THREE.CanvasTexture(c); tex.colorSpace = LK3.THREE.SRGBColorSpace; tex.anisotropy = 4;
-  return tex;
-}
-function lk3Icon(kind) {
-  const T = LK3.THREE, g = new T.Group();
-  const M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55, metalness: 0.05, flatShading: true }, o || {}));
-  const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
-  const B = (w, h, d) => new T.BoxGeometry(w, h, d), C = (a, b, h, s, open) => new T.CylinderGeometry(a, b, h, s || 18, 1, !!open);
-  switch (kind) {
-    case 'bed': add(B(2.2, .35, 1.3), M('#8b5e3c'), 0, .2); add(B(2.1, .3, 1.2), M('#f8fafc'), 0, .5); add(B(.5, .22, 1), M('#bfdbfe'), -.72, .76); add(B(1.35, .14, 1.24), M('#6366f1'), .36, .72); add(B(.16, 1, 1.3), M('#8b5e3c'), -1.1, .5);
-      add(new T.SphereGeometry(.3, 16, 12), M('#fbbf24', { emissive: '#f59e0b', emissiveIntensity: .7 }), .7, 1.8); break;
-    case 'moon': add(B(2.2, .35, 1.3), M('#5b4636'), 0, .2); add(B(2.1, .3, 1.2), M('#e2e8f0'), 0, .5); add(B(.5, .22, 1), M('#c7d2fe'), -.72, .76); add(B(1.4, .14, 1.24), M('#312e81'), .32, .72);
-      add(new T.TorusGeometry(.32, .1, 8, 20, Math.PI * 1.3), M('#fde68a', { emissive: '#facc15', emissiveIntensity: .8 }), .6, 1.9, 0, 0, 0, -.6); break;
-    case 'run': add(B(1.6, .18, .62), M('#f8fafc'), 0, .1); add(B(1, .5, .56), M('#ef4444'), -.25, .43); add(B(.72, .3, .56), M('#ef4444'), .45, .3); add(B(.5, .05, .42), M('#ffffff'), .12, .5); add(B(.06, .06, .5), M('#111827'), .3, .46); break;
-    case 'dumbbell': add(C(.08, .08, 1.9, 10), M('#9ca3af', { metalness: .6 }), 0, .45, 0, 0, 0, Math.PI / 2); [-.72, .72].forEach(x => add(C(.4, .4, .32, 16), M('#1f2937'), x, .45, 0, 0, 0, Math.PI / 2)); break;
-    case 'pill': add(C(.42, .42, 1.05), M('#f59e0b', { transparent: true, opacity: .9 }), 0, .53); add(C(.45, .45, .26), M('#ffffff'), 0, 1.16); add(B(.6, .3, .02), M('#ffffff'), 0, .55, .43);
-      add(new T.CapsuleGeometry(.14, .34, 6, 12), M('#ef4444'), .78, .15, .15, 0, 0, Math.PI / 2); add(new T.CapsuleGeometry(.12, .26, 6, 12), M('#22c55e'), -.75, .13, .1, 0, .5, Math.PI / 2); break;
-    case 'glass': add(C(.52, .42, 1.4, 20, true), M('#e0f2fe', { transparent: true, opacity: .35, side: T.DoubleSide }), 0, .7); add(C(.48, .41, 1, 20), M('#38bdf8', { transparent: true, opacity: .85 }), 0, .52); break;
-    case 'plate': add(C(.95, .75, .12, 28), M('#ffffff'), 0, .08); add(new T.SphereGeometry(.26, 12, 10), M('#ef4444'), -.32, .32, .12); add(B(.42, .22, .3), M('#f59e0b'), .32, .24, -.12); add(new T.ConeGeometry(.22, .42, 8), M('#22c55e'), .02, .36, .4); add(new T.SphereGeometry(.2, 10, 8), M('#fde047'), -.15, .28, -.38); break;
-    case 'tooth': add(B(.16, 1.7, .14), M('#3b82f6'), 0, .9, 0, 0, 0, .3); add(B(.22, .4, .2), M('#e0f2fe'), -.28, 1.7, .06, 0, 0, .3); add(B(.12, .34, .3), M('#ffffff'), -.38, 1.68, .08, 0, 0, .3); break;
-    case 'bottle': add(C(.42, .46, 1.25, 20), M('#fbcfe8'), 0, .63); add(C(.16, .16, .28, 12), M('#ffffff'), 0, 1.38); add(B(.42, .08, .1), M('#ffffff'), .17, 1.5); add(B(.5, .4, .02), M('#ffffff'), 0, .7, .45); break;
-    case 'comb': add(B(1.5, .24, .14), M('#a855f7'), 0, 1); for (let i = 0; i < 9; i++) add(B(.06, .55, .1), M('#a855f7'), -.66 + i * .165, .62); break;
-    case 'phone': add(B(.78, 1.45, .1), M('#111827'), 0, .8, 0, -.2); add(new T.PlaneGeometry(.64, 1.24), M('#334155', { emissive: '#1e293b' }), 0, .81, .06, -.2); add(B(1.3, .1, .06), M('#ef4444', { emissive: '#7f1d1d' }), 0, .85, .16, 0, 0, .8); break;
-    case 'book': add(B(1.25, .14, .9), M('#16a34a'), 0, .1); add(B(1.2, .12, .86), M('#fefce8'), 0, .23); add(B(1.25, .12, .9), M('#2563eb'), 0, .36, 0, 0, .25); add(B(1.1, .1, .8), M('#fefce8'), 0, .47, 0, 0, .25); break;
-    case 'person': add(new T.CapsuleGeometry(.28, .7, 6, 12), M('#f97316'), 0, .8); add(new T.SphereGeometry(.25, 14, 12), M('#fcd34d'), 0, 1.6); add(B(1.6, .14, .14), M('#f97316'), 0, 1.2, 0, 0, 0, .25); break;
-    default: add(new T.OctahedronGeometry(.55), M('#facc15', { emissive: '#a16207', emissiveIntensity: .3 }), 0, .85);
-  }
-  return g;
-}
-// (re)build the road, trees and stops when the day's items change
-function lkDaySync() {
-  const T = LK3.THREE, data = LK3.data;
-  const sig = JSON.stringify(data.map(s => [s.key, s.min, s.name, s.done, s.dur, s.guessed]));
-  if (sig === LK3.sig) return;
-  const first = !LK3.init; LK3.sig = sig; LK3.init = true;
-  if (LK3.world) { LK3.scene.remove(LK3.world); lk3Dispose(LK3.world); }
-  const w = LK3.world = new T.Group(); LK3.scene.add(w);
-  const n = LK3.n = data.length, SP = 11, up = new T.Vector3(0, 1, 0);
-  const pts = []; for (let k = -1; k <= n; k++) pts.push(new T.Vector3(Math.sin(k * 0.8) * 7, 0, -k * SP));
-  const curve = LK3.curve = new T.CatmullRomCurve3(pts);
-  // road
-  const N = Math.max(240, n * 32), pos = [], idx = [];
-  for (let i = 0; i <= N; i++) {
-    const t = i / N, p = curve.getPoint(t), tan = curve.getTangent(t), side = new T.Vector3().crossVectors(tan, up).normalize();
-    pos.push(p.x + side.x * 2.4, 0.03, p.z + side.z * 2.4, p.x - side.x * 2.4, 0.03, p.z - side.z * 2.4);
-    if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    if (i % 5 === 0 && i < N) { const dash = new T.Mesh(LK3.shared.dash, LK3.shared.dashM); dash.userData.shared = true; dash.position.set(p.x, .05, p.z); dash.rotation.y = Math.atan2(tan.x, tan.z); w.add(dash); }
-  }
-  const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals();
-  w.add(new T.Mesh(rg, new T.MeshStandardMaterial({ color: '#4b5563', roughness: .95, side: T.DoubleSide })));
-  // trees and rocks, the same every time
-  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let z = 14; z > -(n + 1) * SP; z -= 3.2) {
-    const k = -z / SP, p = curve.getPoint(Math.max(0, Math.min(1, (k + 1) / (n + 1))));
-    [-1, 1].forEach(s => {
-      if (rnd() < 0.35) return;
-      const x = p.x + s * (7.5 + rnd() * 16), zz = z + (rnd() - .5) * 2.5;
-      if (rnd() < 0.82) {
-        const tree = new T.Group(), sc = .7 + rnd() * .8;
-        const tr = new T.Mesh(LK3.shared.trunk, LK3.shared.trunkM); tr.position.y = .6; tr.userData.shared = true;
-        const cn = new T.Mesh(LK3.shared.cone, LK3.shared.coneM[Math.floor(rnd() * 3)]); cn.position.y = 2.4; cn.userData.shared = true;
-        tree.add(tr, cn); tree.userData.shared = true; tree.position.set(x, 0, zz); tree.scale.setScalar(sc); w.add(tree);
-      } else { const rk = new T.Mesh(LK3.shared.rock, LK3.shared.rockM); rk.userData.shared = true; rk.position.set(x, .2, zz); rk.scale.setScalar(.6 + rnd()); rk.rotation.set(rnd(), rnd(), rnd()); w.add(rk); }
-    });
-  }
-  // stops
-  LK3.stops = data.map((s, k) => {
-    const t = (k + 1) / (n + 1), p = curve.getPoint(t), tan = curve.getTangent(t), side = new T.Vector3().crossVectors(tan, up).normalize(), dir = k % 2 ? -1 : 1;
-    const grp = new T.Group(); grp.position.set(p.x + side.x * 3.9 * dir, 0, p.z + side.z * 3.9 * dir);
-    const ped = new T.Mesh(new T.CylinderGeometry(1.25, 1.35, .3, 28), new T.MeshStandardMaterial({ color: s.done ? '#22c55e' : '#f1f5f9', roughness: .5, emissive: s.done ? '#14532d' : '#000000' }));
-    ped.position.y = .15; grp.add(ped);
-    const icon = lk3Icon(s.kind); icon.position.y = .3; grp.add(icon);
-    const lab = new T.Sprite(new T.SpriteMaterial({ map: lk3Label(s), depthWrite: false })); lab.position.y = 3.3; lab.scale.set(3.9, 1.34, 1); grp.add(lab);
-    grp.userData = { k, icon, lab, ped };
-    w.add(grp); return grp;
-  });
-  // the "now" marker
-  const nowTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#ef4444'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 240, 80, 40) : g.rect(8, 8, 240, 80); g.fill(); g.fillStyle = '#fff'; g.font = '700 44px Segoe UI, Arial'; g.textAlign = 'center'; g.fillText('NOW', 128, 64); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return tx; })();
-  LK3.nowMark = new T.Group();
-  const beam = new T.Mesh(new T.CylinderGeometry(.08, .08, 3, 8), new T.MeshBasicMaterial({ color: '#ef4444' })); beam.position.y = 1.5;
-  const ring = new T.Mesh(new T.RingGeometry(1.3, 1.7, 32), new T.MeshBasicMaterial({ color: '#ef4444', side: T.DoubleSide, transparent: true, opacity: .7 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .06;
-  const tag = new T.Sprite(new T.SpriteMaterial({ map: nowTex, depthWrite: false })); tag.position.y = 3.4; tag.scale.set(1.9, .72, 1);
-  LK3.nowMark.add(beam, ring, tag); w.add(LK3.nowMark);
-  lk3PlaceNow();
-  const slider = document.getElementById('lk3-slider'); if (slider) slider.max = Math.max(0, n - 1);
-  if (first) { LK3.target = lkDayNowPos(); LK3.p = Math.max(0, LK3.target - 1.5); }
-  LK3.target = Math.min(LK3.target, n - 1); LK3.p = Math.min(LK3.p, n - 1);
-  lkDayStrip();
-}
-function _lk3T(q) { return (Math.min(Math.max(q, -0.95), LK3.n - 0.05) + 1) / (LK3.n + 1); }
-function lk3PlaceNow() {
-  if (!LK3.nowMark) return;
-  const q = lkDayNowPos(), m = _lkNowMin(), s = LK3.data;
-  LK3.nowMark.visible = s.length > 1 && m >= s[0].min && m <= s[s.length - 1].min;
-  const p = LK3.curve.getPoint(_lk3T(q)); LK3.nowMark.position.set(p.x, 0, p.z);
-}
-const LK_SKY = [[0, '#070b1f', '#151a38', .12], [300, '#101a45', '#2e2f6b', .2], [390, '#4c5fa8', '#f4a77f', .55], [480, '#6aaef0', '#cfe6ff', .9], [720, '#4c9ff0', '#d8ecff', 1],
-  [1020, '#5aa6ec', '#ffe2bd', .9], [1170, '#47589a', '#f39a68', .6], [1260, '#1b2150', '#59468a', .28], [1440, '#070b1f', '#151a38', .12]];
-function _lk3Sky(min) {
-  const T = LK3.THREE, m = ((min % 1440) + 1440) % 1440;
-  let i = 0; while (i < LK_SKY.length - 2 && LK_SKY[i + 1][0] <= m) i++;
-  const a = LK_SKY[i], b = LK_SKY[i + 1], f = (m - a[0]) / (b[0] - a[0]);
-  return { top: new T.Color(a[1]).lerp(new T.Color(b[1]), f), bottom: new T.Color(a[2]).lerp(new T.Color(b[2]), f), light: a[3] + (b[3] - a[3]) * f };
-}
-
-// ---- animation loop (runs only while the tab is on screen) ----
-function lkDayLoop() {
-  if (LK3.raf) return;
-  const tick = () => {
-    const host = document.getElementById('lk3-host');
-    if (currentPageId !== 'l-looks' || _lkTab !== 'myday' || !host || !LK3.renderer || LK3.renderer.domElement.parentNode !== host) { LK3.raf = 0; return; }
-    LK3.raf = requestAnimationFrame(tick);
-    const T = LK3.THREE, cam = LK3.camera, data = LK3.data, n = data.length;
-    if (!n) return;
-    LK3.p += (LK3.target - LK3.p) * 0.08;
-    if (Math.abs(LK3.target - LK3.p) < 0.0005) LK3.p = LK3.target;
-    const p = LK3.p, a = LK3.curve.getPoint(_lk3T(p - 0.95)), b = LK3.curve.getPoint(_lk3T(p + 0.35));
-    cam.position.set(a.x, 3.6, a.z); cam.lookAt(b.x, 1.2, b.z);
-    // the clock between stops
-    const i = Math.min(n - 1, Math.floor(p)), j = Math.min(n - 1, i + 1), min = data[i].min + (data[j].min - data[i].min) * (p - i);
-    const clock = _lkHM(min);
-    if (clock !== LK3.clock) {
-      LK3.clock = clock;
-      document.getElementById('lk3-clock').textContent = clock;
-      document.getElementById('lk3-part').textContent = _lkPart(min);
-      const slider = document.getElementById('lk3-slider'); if (slider && document.activeElement !== slider) slider.value = p;
-    }
-    // sky, sun, moon, stars
-    const sky = _lk3Sky(min), L = sky.light;
-    LK3.sky.material.uniforms.top.value.copy(sky.top); LK3.sky.material.uniforms.bottom.value.copy(sky.bottom);
-    LK3.sky.position.copy(cam.position); LK3.stars.position.copy(cam.position);
-    LK3.scene.fog.color.copy(sky.bottom);
-    LK3.stars.material.opacity = Math.max(0, 1 - L * 2.2);
-    const ang = (((min % 1440) + 1440) % 1440 - 360) / 720 * Math.PI;
-    LK3.sun.position.set(cam.position.x + Math.cos(ang) * -300, Math.sin(ang) * 220 - 30, cam.position.z - 260);
-    LK3.moon.position.set(cam.position.x + Math.cos(ang) * 300, -Math.sin(ang) * 200 - 10, cam.position.z - 280);
-    LK3.sun.visible = LK3.sun.position.y > -20; LK3.moon.visible = LK3.moon.position.y > -10;
-    LK3.hemi.intensity = 0.35 + L * 1.15; LK3.hemi.color.copy(sky.top).lerp(new T.Color('#ffffff'), .5);
-    LK3.dir.intensity = 0.15 + L * 1.6; LK3.dir.position.set(cam.position.x - 30, 60, cam.position.z + 20); LK3.dir.target.position.copy(cam.position);
-    LK3.ground.material.color.set('#24402c').lerp(new T.Color('#86b86f'), L);
-    // stops bob and turn; the one you're at grows a little
-    const tm = (performance.now() - LK3.t0) / 1000, f = Math.round(p);
-    LK3.stops.forEach((g, k) => {
-      const u = g.userData; u.icon.rotation.y = tm * 0.5 + k; u.icon.position.y = .3 + Math.sin(tm * 2 + k) * .07;
-      const s = k === f ? 1.18 : 1; g.scale.x += (s - g.scale.x) * .12; g.scale.y = g.scale.z = g.scale.x;
-    });
-    if (LK3.b && LK3.b.mesh) { LK3.b.mesh.rotation.y = tm * 0.6; LK3.b.r.render(LK3.b.scene, LK3.b.cam); }
-    lkDayCard();
-    LK3.renderer.render(LK3.scene, cam);
-  };
-  LK3.raf = requestAnimationFrame(tick);
-  // keep the "now" marker and "up next" fresh
-  clearInterval(LK3.nowT);
-  LK3.nowT = setInterval(() => { if (LK3.raf) { lk3PlaceNow(); lkDayUpNext(); } }, 30000);
-  lkDayUpNext();
-}
-function lkDayUpNext() {
-  const el = document.getElementById('lk3-next'); if (!el) return;
-  const m = _lkNowMin(), nx = LK3.data.find(s => s.item && !s.done && s.min >= m - 15);
-  el.innerHTML = nx ? `Up next · <b>${_lkHM(nx.min)}</b> ${escapeHtml(nx.name)}` : LK3.data.some(s => s.item && !s.done) ? '' : '✓ Everything done today';
-}
-
-// ---- 3D water bottle ----
-function lk3Bottle() {
-  const host = document.getElementById('lk3-bottle'), T = LK3.THREE; if (!host) return;
-  if (!T) { if (!LK3.failed) lkDay3D().then(ok => { if (ok) lk3Bottle(); }); return; }
-  const d = lkData(), w = d.trackers.find(t => t.kind === 'water'); if (!w) return;
-  if (!LK3.b) {
-    try {
-      const r = new T.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(110, 170);
-      const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 110 / 170, .1, 50); cam.position.set(0, 1.25, 6.2); cam.lookAt(0, 1.05, 0);
-      scene.add(new T.HemisphereLight('#ffffff', '#9ca3af', 1.4)); const dl = new T.DirectionalLight('#ffffff', 1.2); dl.position.set(3, 4, 5); scene.add(dl);
-      const mesh = new T.Group();
-      const prof = [[0, 0], [.55, 0], [.6, .06], [.6, 1.6], [.52, 1.78], [.3, 1.94], [.3, 2.1]].map(([x, y]) => new T.Vector2(x, y));
-      mesh.add(new T.Mesh(new T.LatheGeometry(prof, 40), new T.MeshStandardMaterial({ color: '#e0f2fe', transparent: true, opacity: .28, roughness: .1, side: T.DoubleSide, depthWrite: false })));
-      const wg = new T.CylinderGeometry(.55, .55, 1.56, 40); wg.translate(0, .78, 0);
-      const water = new T.Mesh(wg, new T.MeshStandardMaterial({ color: '#38bdf8', transparent: true, opacity: .85, roughness: .2 })); water.position.y = .04; mesh.add(water);
-      const cap = new T.Mesh(new T.CylinderGeometry(.33, .33, .3, 24), new T.MeshStandardMaterial({ color: '#0f172a', roughness: .5 })); cap.position.y = 2.22; mesh.add(cap);
-      scene.add(mesh);
-      LK3.b = { r, scene, cam, mesh, water };
-    } catch (e) { return; }
-  }
-  if (LK3.b.r.domElement.parentNode !== host) host.appendChild(LK3.b.r.domElement);
-  const v = (d.tlog[today()] || {})[w.id] || 0;
-  LK3.b.water.scale.y = Math.max(0.001, Math.min(1, v / w.goal));
-  LK3.b.water.material.color.set(v >= w.goal ? '#22c55e' : '#38bdf8');
-  LK3.b.r.render(LK3.b.scene, LK3.b.cam);
-}
-document.addEventListener('keydown', ev => {
-  if (currentPageId !== 'l-looks' || _lkTab !== 'myday' || !LK3.raf) return;
-  if (['input', 'textarea', 'select'].includes((ev.target.tagName || '').toLowerCase()) || document.querySelector('.modal-overlay.open')) return;
-  if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') { ev.preventDefault(); lkDayStep(1); lk3Hint(); }
-  else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') { ev.preventDefault(); lkDayStep(-1); lk3Hint(); }
-});
 
 // ============================================================
 // ESSAY WORKSPACE (two-pane: list on the left, writing on the right)
