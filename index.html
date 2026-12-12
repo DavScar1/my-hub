@@ -864,6 +864,9 @@ a:hover{text-decoration:underline;}
 .cap-swatches button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer;padding:0;}
 .cap-swatches button.on{outline:2.5px solid var(--l-accent);outline-offset:2px;}
 @media(max-width:800px){.cap-hero{grid-template-columns:repeat(2,minmax(0,1fr));}.cap-grid{grid-template-columns:minmax(0,1fr);}.cap-section{padding:12px;}.cap-dots{display:none;}}
+/* Looksmaxxing: Workouts tab */
+.lk-wk-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.lk-wk-head p{margin:0;color:var(--text-secondary);font-size:13.5px;}
 /* Looksmaxxing: My Day timeline */
 .lkd{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start;}
 .lkd-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:15px;}
@@ -1679,9 +1682,6 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 
     <div class="nav-section">Routines</div>
     <button class="nav-item" onclick="showPage('l-looks')"><span class="icon">✨</span>Looksmaxxing</button>
-    <button class="nav-item" onclick="showPage('l-morning')"><span class="icon">🌅</span>Morning</button>
-    <button class="nav-item" onclick="showPage('l-evening')"><span class="icon">🌙</span>Evening</button>
-    <button class="nav-item" onclick="showPage('l-gym')"><span class="icon">💪</span>Gym</button>
     <button class="nav-item" onclick="showPage('l-weekly')"><span class="icon">📆</span>Weekly Habits</button>
 
     <div class="nav-section">Lifestyle</div>
@@ -2605,10 +2605,6 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
       <div class="stat-card"><div class="stat-icon">🛒</div><div class="stat-value" id="today-buy-count">0</div><div class="stat-label">Need to Buy</div><div class="stat-sub">Products low/empty</div></div>
       <div class="stat-card"><div class="stat-icon">👗</div><div class="stat-value" id="today-outfit-count">0</div><div class="stat-label">Saved Outfits</div><div class="stat-sub">In wardrobe</div></div>
     </div>
-    <div class="grid-2" style="margin-bottom:16px;">
-      <div id="today-morning-card" class="today-card"></div>
-      <div id="today-evening-card" class="today-card"></div>
-    </div>
     <div class="grid-2">
       <div id="today-gym-card" class="today-card"></div>
       <div id="today-weekly-card" class="today-card"></div>
@@ -2707,26 +2703,6 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
     <div id="cap-hero"></div>
     <div class="cap-filters" id="cap-filters"></div>
     <div id="cap-body"></div>
-  </div>
-
-  <div class="page" id="page-l-morning">
-    <div class="page-header"><h2>🌅 Morning Routine</h2><p>Steps reset each day automatically.</p></div>
-    <div id="morning-content"></div>
-  </div>
-
-  <!-- Evening -->
-  <div class="page" id="page-l-evening">
-    <div class="page-header"><h2>🌙 Evening Routine</h2><p>Wind down and set yourself up for tomorrow.</p></div>
-    <div id="evening-content"></div>
-  </div>
-
-  <!-- Gym -->
-  <div class="page" id="page-l-gym">
-    <div class="page-header">
-      <div><h2>💪 Workout Planner</h2><p>Plan exercises for each workout day — Upper Body, Legs, Push/Pull and more.</p></div>
-      <button class="btn btn-primary" onclick="openGymDayModal()">+ Add Workout Day</button>
-    </div>
-    <div id="gym-content"></div>
   </div>
 
   <!-- Weekly -->
@@ -4964,9 +4940,6 @@ function renderPage(id) {
   if (id === 'l-goals') renderGoals();
   if (id === 'l-timeline') renderTimeline();
   if (id === 'l-ideas') renderIdeas();
-  if (id === 'l-morning') renderRoutinePage('morning');
-  if (id === 'l-evening') renderRoutinePage('evening');
-  if (id === 'l-gym') renderGymPage();
   if (id === 'l-weekly') renderRoutinePage('weekly');
   if (id === 'l-habits') { renderHabits(); renderNutrition(); }
   if (id === 'l-products') renderProducts();
@@ -8665,12 +8638,17 @@ function renderLooks() {
   const due = _lkTrackedItems().filter(i => ['low', 'empty'].includes(lkStockOf(i))).length;
   const last = _lkLastCheckin();
   const checkDue = !last || (new Date(today() + 'T12:00:00') - new Date(last.date + 'T12:00:00')) / 86400000 >= 7;
-  document.getElementById('lk-tabs').innerHTML = [['myday', '✨ My Day'], ['today', 'Today'], ['plan', 'My routine'], ['checkin', 'Weekly check-in' + (checkDue ? ' •' : '')], ['stock', 'Product stock' + (due ? ` (${due})` : '')]]
+  document.getElementById('lk-tabs').innerHTML = [['myday', '✨ My Day'], ['workout', '💪 Workouts'], ['today', 'Today'], ['plan', 'My routine'], ['checkin', 'Weekly check-in' + (checkDue ? ' •' : '')], ['stock', 'Product stock' + (due ? ` (${due})` : '')]]
     .map(([k, l]) => `<button class="${_lkTab === k ? 'on' : ''}" onclick="lkSetTab('${k}')">${l}</button>`).join('');
   if (_lkTab === 'myday') { lkDayRender(); return; }
+  if (_lkTab === 'workout') {
+    document.getElementById('lk-body').innerHTML = `<div class="lk-wk-head"><p>Plan the exercises for each workout day: Upper Body, Legs, Push/Pull and more.</p><button class="btn btn-primary" onclick="openGymDayModal()">+ Add Workout Day</button></div><div id="gym-content"></div>`;
+    renderGymPage(); return;
+  }
   document.getElementById('lk-body').innerHTML = _lkTab === 'plan' ? _lkPlanHTML() : _lkTab === 'checkin' ? _lkCheckinHTML() : _lkTab === 'stock' ? _lkStockHTML() : _lkTodayHTML();
 }
 function lkSetTab(t) { _lkTab = t; renderLooks(); }
+function lkOpenWorkouts() { _lkTab = 'workout'; setMode('life'); showPage('l-looks'); }
 function lkSetDate(d) { if (d > today() || d < _lkStart()) return; _lkDate = d; _lkTab = 'today'; renderLooks(); }
 function renderLkHero() {
   const sc = _lkScore(today()), pct = sc.total ? Math.round(sc.done / sc.total * 100) : 0;
@@ -9781,17 +9759,18 @@ function renderToday() {
   document.getElementById('today-outfit-count').textContent=DB.outfits.length;
   updateNavBuyBadge(buyCount);
 
-  const routineInfo={morning:{emoji:'🌅',label:'Morning Routine'},evening:{emoji:'🌙',label:'Evening Routine'},gym:{emoji:'💪',label:'Gym Routine'},weekly:{emoji:'📆',label:'Weekly Habits'}};
+  const routineInfo={gym:{emoji:'💪',label:'Gym Routine'},weekly:{emoji:'📆',label:'Weekly Habits'}};
   const cardIds={morning:'today-morning-card',evening:'today-evening-card',gym:'today-gym-card',weekly:'today-weekly-card'};
   Object.entries(routineInfo).forEach(([key,info])=>{
     const steps=DB.routines[key]||[];const done=steps.filter(s=>DB.routineChecks[key+'_'+s.id+'_'+todayStr]).length;const total=steps.length;
     const pct=total?Math.round(done/total*100):0;const el=document.getElementById(cardIds[key]);if(!el)return;
-    if(total===0){el.innerHTML=`<div class="today-routine-header"><div class="today-routine-title">${info.emoji} ${info.label}</div></div><div style="color:var(--text-muted);font-size:13px;">No steps added yet. <button class="btn-ghost" style="font-size:12px;padding:2px 6px;" onclick="showPage('l-${key}')">Set up →</button></div>`;return;}
+    if(total===0){el.innerHTML=`<div class="today-routine-header"><div class="today-routine-title">${info.emoji} ${info.label}</div></div><div style="color:var(--text-muted);font-size:13px;">No steps added yet. <button class="btn-ghost" style="font-size:12px;padding:2px 6px;" onclick="todayOpenRoutine('${key}')">Set up →</button></div>`;return;}
     const checkboxes=steps.slice(0,4).map(s=>{const checked=!!DB.routineChecks[key+'_'+s.id+'_'+todayStr];return`<div class="routine-step ${checked?'done':''}" style="padding:7px 12px;margin-bottom:5px;"><input type="checkbox" ${checked?'checked':''} onchange="toggleStep('${key}','${s.id}',this)"><span class="step-name" style="font-size:13px;">${s.name}</span>${s.duration?`<span class="step-time">${s.duration}`:''}</div>`;}).join('');
-    const more=total>4?`<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">+${total-4} more · <button class="btn-ghost" style="font-size:12px;" onclick="showPage('l-${key}')">See all</button></div>`:'';
+    const more=total>4?`<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">+${total-4} more · <button class="btn-ghost" style="font-size:12px;" onclick="todayOpenRoutine('${key}')">See all</button></div>`:'';
     el.innerHTML=`<div class="today-routine-header"><div class="today-routine-title">${info.emoji} ${info.label}</div><span class="routine-progress-text">${done}/${total} done</span></div><div class="routine-mini-bar"><div class="routine-mini-fill" style="width:${pct}%"></div></div>${checkboxes}${more}`;
   });
 }
+function todayOpenRoutine(key) { if (key === 'gym') lkOpenWorkouts(); else showPage('l-' + key); }
 function calcStreak() {
   if(DB.habits.length===0)return 0;let streak=0;const d=new Date();
   for(let i=0;i<365;i++){const ds=dateStr(d);if(DB.habits.every(h=>DB.habitLog[h.id+'_'+ds])){streak++;d.setDate(d.getDate()-1);}else break;}
