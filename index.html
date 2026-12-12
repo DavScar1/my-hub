@@ -987,6 +987,29 @@ a:hover{text-decoration:underline;}
 .cap-fit-chip small{color:var(--text-muted);font-weight:500;}
 .cap-fit-preview{background:var(--bg);border-radius:var(--radius-lg);padding:8px 12px;min-height:120px;}
 @media(max-width:700px){.cap-fit-build{grid-template-columns:minmax(0,1fr);}}
+.lkp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.lkp-chips{display:flex;gap:6px;flex-wrap:wrap;}
+.lkp-chips button{border:1.5px solid var(--border);background:var(--surface);border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:700;color:var(--text-muted);cursor:pointer;font-family:inherit;}
+.lkp-chips button.on{background:var(--l-accent);border-color:var(--l-accent);color:#fff;}
+.lkp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;}
+.lkp-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;}
+.lkp-card.low,.lkp-card.empty{border-color:#fdba74;}
+.lkp-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+.lkp-top b{font-size:14px;display:block;}
+.lkp-top small{font-size:11.5px;color:var(--text-muted);display:block;}
+.lkp-pct{font-size:22px;font-weight:800;text-align:right;line-height:1;white-space:nowrap;}
+.lkp-pct small{display:block;font-size:10.5px;font-weight:700;margin-top:3px;}
+.lkp-meter{height:10px;border-radius:5px;background:var(--border-light);overflow:hidden;margin:10px 0 8px;}
+.lkp-meter i{display:block;height:100%;border-radius:5px;transition:width .3s;}
+.lkp-range{width:100%;accent-color:var(--l-accent);margin:0;}
+.lkp-sub{font-size:12px;color:var(--text-secondary);}
+.lkp-note{font-size:11.5px;color:var(--text-muted);margin-top:6px;}
+.lkp-btns,.lkp-foot{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:8px;}
+.lkp-btns button,.lkp-foot button,.lkp-foot a{border:1.5px solid var(--border);background:var(--surface);border-radius:99px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--text-secondary);text-decoration:none;}
+.lkp-foot button:hover,.lkp-btns button:hover{border-color:var(--l-accent);color:var(--l-accent);}
+.lkp-buy.on{background:var(--l-accent-light);border-color:var(--l-accent);color:var(--l-accent);}
+.lk-moved{background:var(--l-accent-light);border-radius:var(--radius);padding:10px 14px;font-size:13px;margin-bottom:14px;}
+.lk-moved a{color:var(--l-accent);font-weight:700;cursor:pointer;}
 /* Looksmaxxing */
 .lk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
 .lk-hero{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;background:linear-gradient(135deg,var(--l-accent-light),var(--surface) 60%);border:1px solid var(--border);border-radius:var(--radius-xl);padding:20px 24px;margin-bottom:16px;}
@@ -2875,17 +2898,13 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
   <div class="page" id="page-l-products">
     <div class="page-header"><h2>🧴 Products</h2><p>Track what you have, what's running low, and what to buy next.</p></div>
     <div id="products-buy-alert" style="display:none;background:var(--red-light);border:1px solid #fca5a5;border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:13px;color:var(--red);"></div>
-    <div class="tabs">
-      <button class="tab-btn active" onclick="switchProductTab('skincare',this)">Skincare &amp; Grooming</button>
-      <button class="tab-btn" onclick="switchProductTab('clothes',this)">Clothes Wishlist</button>
-      <button class="tab-btn" onclick="switchProductTab('supps',this)">Supplements</button>
-    </div>
+    <div class="lk-moved">🧴 Skincare, grooming and supplements now live in <a onclick="lkOpenStock()">Looksmaxxing → Product stock</a>, where you can track how much is left of each one.</div>
     <div class="section-header">
-      <h3 id="prod-tab-title">Skincare &amp; Grooming</h3>
+      <h3 id="prod-tab-title">Clothes Wishlist</h3>
       <button class="btn btn-primary" onclick="openAddProduct()">+ Add Product</button>
     </div>
-    <div id="products-skincare-tab"><div id="products-skincare-list"></div></div>
-    <div id="products-clothes-tab" style="display:none;"><div id="products-clothes-list"></div></div>
+    <div id="products-skincare-tab" style="display:none;"><div id="products-skincare-list"></div></div>
+    <div id="products-clothes-tab"><div id="products-clothes-list"></div></div>
     <div id="products-supps-tab" style="display:none;"><div id="products-supps-list"></div></div>
   </div>
 
@@ -4085,6 +4104,43 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
       <button class="btn btn-primary" style="flex:1;" onclick="capFitSave()">Save fit</button>
       <button class="btn btn-secondary" onclick="closeModal('cap-fit-modal')">Cancel</button>
       <button class="btn btn-danger" id="cap-fit-del" onclick="capFitDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="lkp-modal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header"><div class="modal-title" id="lkp-title">Add product</div><button class="modal-close" onclick="closeModal('lkp-modal')">×</button></div>
+    <input type="hidden" id="lkp-id"><input type="hidden" id="lkp-tab0">
+    <div class="form-row">
+      <div class="form-group"><label>Type</label><select id="lkp-tab" onchange="_lkpCats(this.value,'')"><option value="skincare">Skincare &amp; grooming</option><option value="supps">Supplement</option></select></div>
+      <div class="form-group"><label>Category</label><select id="lkp-cat"></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Name</label><input type="text" id="lkp-name" placeholder="e.g. CeraVe Moisturising Cream"></div>
+      <div class="form-group"><label>Brand</label><input type="text" id="lkp-brand" placeholder="Optional"></div>
+    </div>
+    <div class="form-group"><label>Track how much is left by</label><select id="lkp-mode" onchange="lkpMode()"><option value="pct">Rough amount (%)</option><option value="count">Counting (capsules, scoops, uses…)</option></select></div>
+    <div id="lkp-pct-wrap" class="form-group"><label>How much is left: <span id="lkp-pct-val">100%</span></label><input type="range" id="lkp-pct" min="0" max="100" step="5" value="100" oninput="document.getElementById('lkp-pct-val').textContent=this.value+'%'"></div>
+    <div id="lkp-count-wrap" style="display:none;">
+      <div class="form-row">
+        <div class="form-group"><label>Holds when full</label><input type="number" id="lkp-total" min="1" placeholder="60"></div>
+        <div class="form-group"><label>Left now</label><input type="number" id="lkp-left" min="0" step="0.5" placeholder="= full"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Unit</label><input type="text" id="lkp-unit" placeholder="capsules, scoops, tablets"></div>
+        <div class="form-group"><label>Used per day <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(counts down for you)</span></label><input type="number" id="lkp-perday" min="0" step="0.5" placeholder="1"></div>
+      </div>
+    </div>
+    <div class="form-group"><label>Dose / how you use it</label><input type="text" id="lkp-dose" placeholder="e.g. 1 capsule with breakfast, pea-sized amount at night"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Opened / expiry</label><input type="date" id="lkp-expiry"></div>
+      <div class="form-group"><label>Buy link</label><input type="url" id="lkp-link" placeholder="https://…"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="lkProdSave()">Save</button>
+      <button class="btn btn-secondary" onclick="closeModal('lkp-modal')">Cancel</button>
+      <button class="btn btn-danger" id="lkp-del" onclick="lkProdDelete()">Delete</button>
     </div>
   </div>
 </div>
@@ -8826,10 +8882,10 @@ function renderLooks() {
   lkData();
   if (!_lkDate || _lkDate > today()) _lkDate = today();
   renderLkHero();
-  const due = _lkTrackedItems().filter(i => ['low', 'empty'].includes(lkStockOf(i))).length;
+  const due = lkStockLowCount();
   const last = _lkLastCheckin();
   const checkDue = !last || (new Date(today() + 'T12:00:00') - new Date(last.date + 'T12:00:00')) / 86400000 >= 7;
-  document.getElementById('lk-tabs').innerHTML = [['myday', '✨ My Day'], ['workout', '💪 Workouts'], ['today', 'Today'], ['plan', 'My routine'], ['checkin', 'Weekly check-in' + (checkDue ? ' •' : '')], ['stock', 'Product stock' + (due ? ` (${due})` : '')]]
+  document.getElementById('lk-tabs').innerHTML = [['myday', '✨ My Day'], ['workout', '💪 Workouts'], ['today', 'Today'], ['plan', 'My routine'], ['checkin', 'Weekly check-in' + (checkDue ? ' •' : '')], ['stock', '🧴 Product stock' + (due ? ` (${due})` : '')]]
     .map(([k, l]) => `<button class="${_lkTab === k ? 'on' : ''}" onclick="lkSetTab('${k}')">${l}</button>`).join('');
   if (_lkTab === 'myday') { lkDayRender(); return; }
   if (_lkTab === 'workout') {
@@ -8970,6 +9026,8 @@ function lkSaveItem() {
   const fields = { name, slot: document.getElementById('lk-slot').value, cat: document.getElementById('lk-cat').value, detail: document.getElementById('lk-detail').value.trim(), notes: document.getElementById('lk-notes').value.trim(), days: days.length === 7 ? [] : days, track };
   if (id) { const it = d.items.find(x => x.id === id); Object.assign(it, fields); if (track && !it.stock) it.stock = 'full'; }
   else d.items.push(Object.assign({ id: uid(), created: today(), removed: '', stock: track ? 'full' : '' }, fields));
+  const saved = id ? d.items.find(x => x.id === id) : d.items[d.items.length - 1];
+  if (track && saved) _lkLinkOne(saved, true);
   save(); closeModal('lk-item-modal'); renderLooks();
 }
 function lkDeleteItem() {
@@ -8999,16 +9057,142 @@ function lkAddToBuy(id) {
   it.product = { tab: DB.products.supps.includes(p) ? 'supps' : 'skincare', id: p.id };
   save(); updateNavBuyBadge(countNeedToBuy()); renderLooks();
 }
+// ---- product stock: skincare, grooming and supplements, and how much is left of each ----
+const LK_PROD_CATS = {
+  skincare: ['Cleanser', 'Moisturiser', 'SPF', 'Serum', 'Toner', 'Eye cream', 'Acne treatment', 'Lip balm', 'Shampoo', 'Conditioner', 'Hair product', 'Shaving', 'Deodorant', 'Fragrance', 'Body wash', 'Toothpaste', 'Mouthwash', 'Other'],
+  supps: ['Vitamin D', 'Omega-3', 'Creatine', 'Protein', 'Magnesium', 'Zinc', 'Multivitamin', 'Iron', 'Other'],
+};
+let _lkStockFilter = '';
+function _lkProdCat(p, tab) { return tab === 'supps' ? p.suppType || '' : p.cat || ''; }
+// a routine item marked "Track product stock" is linked to the product with the same name;
+// when you tick the box yourself, a product is made for it if there isn't one
+function _lkLinkOne(i, create) {
+  if (_lkProduct(i)) return false;
+  const tab = i.cat === 'food' ? 'supps' : 'skincare';
+  let p = DB.products[tab].find(x => x.name.toLowerCase() === i.name.toLowerCase());
+  if (!p && !create) return false;
+  if (!p) { p = { id: uid(), name: i.name, brand: '', notes: '', stock: i.stock || 'full' }; if (tab === 'supps') { p.dose = i.detail || ''; p.suppType = 'Other'; } else p.cat = 'Other'; DB.products[tab].push(p); }
+  i.product = { tab, id: p.id };
+  return true;
+}
+function _lkLinkTracked() {
+  let ch = false;
+  lkData().items.filter(i => i.track && !i.removed).forEach(i => { if (_lkLinkOne(i, false)) ch = true; });
+  return ch;
+}
+function lkProdLeft(p) {
+  if (p.count && p.count.total) {
+    const c = p.count, days = Math.max(0, Math.floor((new Date(today() + 'T12:00:00') - new Date(c.set + 'T12:00:00')) / 86400000));
+    const left = Math.max(0, Math.round((c.left - days * (c.perDay || 0)) * 10) / 10);
+    return { pct: Math.round(left / c.total * 100), left, total: c.total, unit: c.unit || 'servings', perDay: c.perDay || 0, days: c.perDay ? Math.floor(left / c.perDay) : null };
+  }
+  if (typeof p.left === 'number') return { pct: p.left };
+  return { pct: { full: 100, medium: 50, low: 20, empty: 0 }[p.stock || 'full'] ?? 100 };
+}
+const _lkLevel = pct => pct <= 0 ? 'empty' : pct <= 25 ? 'low' : pct <= 50 ? 'medium' : 'full';
+const _LK_LEVEL = { full: ['Plenty left', '#16a34a'], medium: ['Half used', '#ca8a04'], low: ['Running low', '#ea580c'], empty: ['Empty', '#dc2626'] };
+function _lkSyncStock() {   // keeps the stock level (used by buy-list badges) in step with what's left
+  let ch = _lkLinkTracked();
+  ['skincare', 'supps'].forEach(t => DB.products[t].forEach(p => { const lv = _lkLevel(lkProdLeft(p).pct); if (p.stock !== lv) { p.stock = lv; ch = true; } }));
+  if (ch) { save(); updateNavBuyBadge(countNeedToBuy()); }
+}
+function lkStockLowCount() { return [...DB.products.skincare, ...DB.products.supps].filter(p => lkProdLeft(p).pct <= 25).length; }
 function _lkStockHTML() {
-  const list = _lkTrackedItems().sort((a, b) => ['empty', 'low', 'medium', 'full'].indexOf(lkStockOf(a)) - ['empty', 'low', 'medium', 'full'].indexOf(lkStockOf(b)));
-  if (!list.length) return `<div class="empty-state card"><p>No products tracked yet. Edit an item and tick “Track product stock”.</p></div>`;
-  return `<div class="lk-card">${list.map(i => {
-    const st = lkStockOf(i), p = _lkProduct(i), low = st === 'low' || st === 'empty';
-    return `<div class="lk-plan-row" style="flex-wrap:wrap;"><div class="lk-item-body" style="min-width:180px;"><div class="lk-name">${escapeHtml(i.name)}</div><div class="lk-meta">${_lkChip(i.cat)}</div></div>
-      <div class="lk-seg">${LK_STOCK.map(([k, l, c]) => `<button class="${st === k ? 'on' : ''}" style="${st === k ? 'background:' + c + ';' : ''}" onclick="lkSetStock('${i.id}','${k}')">${l}</button>`).join('')}</div>
-      <div style="width:150px;text-align:right;">${low ? (p ? '<span style="font-size:12px;font-weight:700;color:var(--l-accent);">✓ On buy list</span>' : `<button class="btn btn-primary btn-sm" onclick="lkAddToBuy('${i.id}')">🛒 Add to buy list</button>`) : ''}</div></div>`;
-  }).join('')}</div>
-  <div style="margin-top:12px;"><button class="btn btn-secondary btn-sm" onclick="showPage('l-products')">Open Products &amp; buy list →</button></div>`;
+  _lkSyncStock();
+  const all = [...DB.products.skincare.map(p => ({ p, tab: 'skincare' })), ...DB.products.supps.map(p => ({ p, tab: 'supps' }))].map(x => Object.assign(x, { l: lkProdLeft(x.p) }));
+  const low = all.filter(x => x.l.pct <= 25).length;
+  const list = all.filter(x => !_lkStockFilter || (_lkStockFilter === 'low' ? x.l.pct <= 25 : x.tab === _lkStockFilter)).sort((a, b) => a.l.pct - b.l.pct || a.p.name.localeCompare(b.p.name));
+  const chips = [['', `All (${all.length})`], ['skincare', 'Skincare & grooming'], ['supps', 'Supplements'], ['low', `Running low (${low})`]]
+    .map(([k, l]) => `<button class="${_lkStockFilter === k ? 'on' : ''}" onclick="_lkStockFilter='${k}';renderLooks()">${l}</button>`).join('');
+  const nice = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const card = ({ p, tab, l }) => {
+    const lv = _lkLevel(l.pct), [label, col] = _LK_LEVEL[lv], cat = _lkProdCat(p, tab);
+    const runOut = l.days !== null && l.days !== undefined ? (() => { const d = new Date(); d.setDate(d.getDate() + l.days); return dateStr(d); })() : '';
+    return `<div class="lkp-card ${lv}">
+      <div class="lkp-top"><div style="min-width:0;"><b>${escapeHtml(p.name)}</b><small>${escapeHtml([p.brand, cat, tab === 'supps' ? 'Supplement' : ''].filter(Boolean).join(' · '))}</small></div>
+        <div class="lkp-pct" style="color:${col}">${l.pct}%<small>${label}</small></div></div>
+      <div class="lkp-meter"><i style="width:${Math.max(2, l.pct)}%;background:${col}"></i></div>
+      ${l.total ? `<div class="lkp-sub"><b>${l.left} of ${l.total} ${escapeHtml(l.unit)}</b> left${l.perDay ? ` · ${l.perDay} a day → about ${l.days} day${l.days === 1 ? '' : 's'}${l.days > 0 ? ` (runs out ${nice(runOut)})` : ''}` : ''}</div>
+        <div class="lkp-btns"><button onclick="lkProdCount('${tab}','${p.id}',-1)">−1 used</button><button onclick="lkProdCount('${tab}','${p.id}',1)">+1</button></div>`
+        : `<input type="range" class="lkp-range" min="0" max="100" step="5" value="${l.pct}" aria-label="How much is left of ${escapeHtml(p.name)}" oninput="this.closest('.lkp-card').querySelector('.lkp-pct').firstChild.textContent=this.value+'%'" onchange="lkProdSetPct('${tab}','${p.id}',this.value)">`}
+      ${tab === 'supps' && p.dose ? `<div class="lkp-note">💊 ${escapeHtml(p.dose)}</div>` : ''}
+      <div class="lkp-foot">
+        <button class="lkp-buy${p.buying || p.ordered ? ' on' : ''}" onclick="lkProdBuy('${tab}','${p.id}')">${p.ordered ? '📦 Ordered' : p.buying ? '✓ On buy list' : '🛒 Add to buy list'}</button>
+        ${p.buying || p.ordered ? `<button onclick="lkProdOrdered('${tab}','${p.id}')">${p.ordered ? 'Not ordered' : 'Mark ordered'}</button>` : ''}
+        <span style="flex:1;"></span>
+        <button onclick="lkProdRefill('${tab}','${p.id}')" title="Opened a new one">↻ New one</button>
+        ${/^https?:\/\//.test(p.link || '') ? `<a href="${escapeHtml(p.link)}" target="_blank" rel="noopener" title="Buy link">↗</a>` : ''}
+        <button onclick="lkProdOpen('${tab}','${p.id}')" aria-label="Edit">✏️</button></div></div>`;
+  };
+  return `<div class="lkp-bar"><div class="lkp-chips">${chips}</div><button class="btn btn-primary btn-sm" onclick="lkProdOpen('skincare','')">+ Add product</button></div>
+    ${list.length ? `<div class="lkp-grid">${list.map(card).join('')}</div>` : `<div class="empty-state card"><p>${all.length ? 'Nothing here.' : 'No products yet. Add your skincare, grooming and supplements to track how much is left.'}</p></div>`}`;
+}
+function _lkProdGet(tab, id) { return DB.products[tab].find(p => p.id === id); }
+function _lkProdDone() { _lkSyncStock(); save(); updateNavBuyBadge(countNeedToBuy()); renderLooks(); }
+function lkProdSetPct(tab, id, v) { const p = _lkProdGet(tab, id); if (!p) return; p.left = Number(v); delete p.count; _lkProdDone(); }
+function lkProdCount(tab, id, n) {
+  const p = _lkProdGet(tab, id); if (!p || !p.count) return;
+  const now = lkProdLeft(p).left;
+  p.count.left = Math.max(0, Math.min(p.count.total, now + n)); p.count.set = today(); _lkProdDone();
+}
+function lkProdRefill(tab, id) {
+  const p = _lkProdGet(tab, id); if (!p) return;
+  if (p.count) { p.count.left = p.count.total; p.count.set = today(); } else p.left = 100;
+  p.buying = false; p.ordered = false; p.opened = today(); _lkProdDone();
+}
+function lkProdBuy(tab, id) { const p = _lkProdGet(tab, id); if (!p) return; if (p.buying || p.ordered) { p.buying = false; p.ordered = false; } else p.buying = true; _lkProdDone(); }
+function lkProdOrdered(tab, id) { const p = _lkProdGet(tab, id); if (!p) return; p.ordered = !p.ordered; p.buying = !p.ordered; _lkProdDone(); }
+function lkOpenStock() { _lkTab = 'stock'; setMode('life'); showPage('l-looks'); }
+// add / edit
+function _lkpCats(tab, cur) {
+  const sel = document.getElementById('lkp-cat'), opts = LK_PROD_CATS[tab].slice();
+  if (cur && !opts.includes(cur)) opts.unshift(cur);
+  sel.innerHTML = opts.map(c => `<option>${escapeHtml(c)}</option>`).join(''); if (cur) sel.value = cur;
+}
+function lkpMode() { const count = document.getElementById('lkp-mode').value === 'count'; document.getElementById('lkp-pct-wrap').style.display = count ? 'none' : ''; document.getElementById('lkp-count-wrap').style.display = count ? '' : 'none'; }
+function lkProdOpen(tab, id) {
+  const p = id ? _lkProdGet(tab, id) : null, l = p ? lkProdLeft(p) : null, set = (k, v) => { document.getElementById(k).value = v; };
+  set('lkp-id', id || ''); set('lkp-tab0', tab);
+  document.getElementById('lkp-title').textContent = p ? 'Edit product' : 'Add product';
+  set('lkp-tab', tab); _lkpCats(tab, p ? _lkProdCat(p, tab) : '');
+  set('lkp-name', p ? p.name : ''); set('lkp-brand', p ? p.brand || '' : '');
+  set('lkp-mode', p && p.count ? 'count' : (!p && tab === 'supps' ? 'count' : 'pct'));
+  set('lkp-pct', l ? l.pct : 100); document.getElementById('lkp-pct-val').textContent = (l ? l.pct : 100) + '%';
+  set('lkp-total', p && p.count ? p.count.total : ''); set('lkp-left', l && l.total ? l.left : '');
+  set('lkp-unit', p && p.count ? p.count.unit || '' : ''); set('lkp-perday', p && p.count ? p.count.perDay || '' : '');
+  set('lkp-dose', p ? (tab === 'supps' ? p.dose || '' : p.notes || '') : '');
+  set('lkp-expiry', p ? p.expiry || '' : ''); set('lkp-link', p ? p.link || '' : '');
+  document.getElementById('lkp-del').style.display = p ? '' : 'none';
+  lkpMode();
+  document.getElementById('lkp-modal').classList.add('open');
+  setTimeout(() => document.getElementById('lkp-name').focus(), 50);
+}
+function lkProdSave() {
+  const v = k => document.getElementById(k).value.trim();
+  const name = v('lkp-name'); if (!name) { alert('Give the product a name.'); return; }
+  const tab0 = v('lkp-tab0'), tab = v('lkp-tab'), id = v('lkp-id');
+  let p = id ? _lkProdGet(tab0, id) : null;
+  if (p && tab !== tab0) {   // moved between skincare and supplements
+    DB.products[tab0] = DB.products[tab0].filter(x => x !== p); DB.products[tab].push(p);
+    lkData().items.forEach(i => { if (i.product && i.product.id === p.id) i.product.tab = tab; });
+  }
+  if (!p) { p = { id: uid(), notes: '' }; DB.products[tab].push(p); }
+  Object.assign(p, { name, brand: v('lkp-brand'), expiry: v('lkp-expiry'), link: v('lkp-link') });
+  if (tab === 'supps') { p.suppType = v('lkp-cat'); p.dose = v('lkp-dose'); } else { p.cat = v('lkp-cat'); p.notes = v('lkp-dose'); }
+  if (v('lkp-mode') === 'count') {
+    const total = Math.max(1, Number(v('lkp-total')) || 0);
+    if (!Number(v('lkp-total'))) { alert('Enter how many it holds when full (e.g. 60 capsules).'); return; }
+    const left = v('lkp-left') === '' ? total : Math.max(0, Math.min(total, Number(v('lkp-left'))));
+    p.count = { total, left, unit: v('lkp-unit') || 'servings', perDay: Math.max(0, Number(v('lkp-perday')) || 0), set: today() }; delete p.left;
+  } else { p.left = Number(v('lkp-pct')); delete p.count; }
+  closeModal('lkp-modal'); _lkProdDone();
+}
+function lkProdDelete() {
+  const tab = document.getElementById('lkp-tab0').value, id = document.getElementById('lkp-id').value, p = _lkProdGet(tab, id); if (!p) return;
+  if (!confirm(`Delete ${p.name}?`)) return;
+  DB.products[tab] = DB.products[tab].filter(x => x !== p);
+  lkData().items.forEach(i => { if (i.product && i.product.id === p.id) { delete i.product; i.track = false; } });
+  closeModal('lkp-modal'); _lkProdDone();
 }
 
 // ---- weekly check-in ----
@@ -10957,7 +11141,7 @@ function renderHabits() {
 // ============================================================
 // LIFE — PRODUCTS
 // ============================================================
-let activeProductTab='skincare';
+let activeProductTab='clothes';
 function switchProductTab(tab,el) {
   activeProductTab=tab;
   document.querySelectorAll('#products-skincare-tab,#products-clothes-tab,#products-supps-tab').forEach(d=>d.style.display='none');
