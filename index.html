@@ -957,6 +957,36 @@ a:hover{text-decoration:underline;}
 @media(max-width:1000px){.lkd{grid-template-columns:minmax(0,1fr);}.lkd-req{position:static;}}
 @media(max-width:600px){.lkd-block{grid-template-columns:42px 18px minmax(0,1fr);gap:0 6px;}.lkd-line::before{left:51px;}.lkd-now{margin-left:44px;}
   .lk-tr-head{display:none;}.lk-tr-row{grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--border-light);padding-bottom:8px;}.lk-tr-row .n{grid-column:span 2;}}
+.cap-views{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);margin-bottom:14px;}
+.cap-views button{border:none;background:none;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
+.cap-views button.on{background:var(--l-accent);color:#fff;}
+.cap-filters button:disabled{opacity:.5;cursor:default;}
+.cap-fits{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+.cap-fit{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+.cap-fit-strip{width:16px;display:flex;flex-direction:column;flex-shrink:0;}
+.cap-fit-strip i{flex:1;box-shadow:inset 0 -1px 0 rgba(0,0,0,.08);}
+.cap-fit-b{flex:1;min-width:0;padding:12px 14px;}
+.cap-fit-h{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:14.5px;}
+.cap-fit-occ{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:var(--l-accent-light);color:var(--l-accent);border-radius:99px;padding:2px 8px;}
+.cap-fit-piece{display:flex;align-items:center;gap:10px;padding:5px 0;}
+.cap-fit-piece .sw{width:30px;height:30px;border-radius:8px;flex-shrink:0;border:1px solid rgba(0,0,0,.12);overflow:hidden;}
+.cap-fit-piece .sw img{width:100%;height:100%;object-fit:cover;display:block;}
+.cap-fit-piece b{display:block;font-size:13px;}
+.cap-fit-piece small{display:block;font-size:11.5px;color:var(--text-muted);}
+.cap-fit-notes{font-size:12px;color:var(--text-secondary);background:var(--bg);border-radius:8px;padding:6px 9px;margin-top:6px;}
+.cap-fit-foot{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11.5px;color:var(--text-muted);flex-wrap:wrap;}
+.cap-fit-build{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start;}
+.cap-fit-pick{max-height:46vh;overflow-y:auto;padding-right:4px;}
+.cap-fit-sec{margin-bottom:10px;}
+.cap-fit-sec-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:6px;}
+.cap-fit-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.cap-fit-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--border);background:var(--surface);border-radius:99px;padding:5px 11px 5px 6px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text);font-family:inherit;}
+.cap-fit-chip i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15);}
+.cap-fit-chip.on{border-color:var(--l-accent);background:var(--l-accent-light);}
+.cap-fit-chip.want{border-style:dashed;}
+.cap-fit-chip small{color:var(--text-muted);font-weight:500;}
+.cap-fit-preview{background:var(--bg);border-radius:var(--radius-lg);padding:8px 12px;min-height:120px;}
+@media(max-width:700px){.cap-fit-build{grid-template-columns:minmax(0,1fr);}}
 /* Looksmaxxing */
 .lk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
 .lk-hero{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;background:linear-gradient(135deg,var(--l-accent-light),var(--surface) 60%);border:1px solid var(--border);border-radius:var(--radius-xl);padding:20px 24px;margin-bottom:16px;}
@@ -2724,8 +2754,9 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
   <div class="page" id="page-l-capsule">
     <div class="page-header cap-head">
       <div><h2>🗂️ Capsule Wardrobe</h2><p>The pieces you want in every colour: what you have, and what is still missing.</p></div>
-      <button class="btn btn-primary" onclick="capOpenType()">+ Clothing type</button>
+      <button class="btn btn-primary" id="cap-head-btn" onclick="capOpenType()">+ Clothing type</button>
     </div>
+    <div class="cap-views" id="cap-views"></div>
     <div id="cap-hero"></div>
     <div class="cap-filters" id="cap-filters"></div>
     <div id="cap-body"></div>
@@ -4028,6 +4059,32 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
       <button class="btn btn-primary" style="flex:1;" onclick="lkdSaveBlock()">Save</button>
       <button class="btn btn-secondary" onclick="closeModal('lkd-block-modal')">Cancel</button>
       <button class="btn btn-danger" id="lkd-block-del" onclick="lkdDeleteBlock()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="cap-fit-modal">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-header">
+      <div class="modal-title" id="cap-fit-title">New fit</div>
+      <button class="modal-close" onclick="closeModal('cap-fit-modal')">×</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Name</label><input type="text" id="cap-fit-name" placeholder="e.g. Navy hoodie + light jeans"></div>
+      <div class="form-group" style="max-width:200px;"><label>Occasion</label><select id="cap-fit-occ"></select></div>
+    </div>
+    <div class="cap-fit-build">
+      <div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;text-transform:none;font-weight:500;margin-bottom:6px;"><input type="checkbox" id="cap-fit-want" style="width:auto;margin:0;" onchange="capFitWantToggle(this.checked)"> Also show pieces I still want</label>
+        <div id="cap-fit-pick" class="cap-fit-pick"></div>
+      </div>
+      <div><div class="cap-fit-sec-h">This fit</div><div id="cap-fit-preview" class="cap-fit-preview"></div></div>
+    </div>
+    <div class="form-group" style="margin-top:12px;"><label>Notes</label><input type="text" id="cap-fit-notes" placeholder="Tucked in, sleeves rolled, which watch…"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="capFitSave()">Save fit</button>
+      <button class="btn btn-secondary" onclick="closeModal('cap-fit-modal')">Cancel</button>
+      <button class="btn btn-danger" id="cap-fit-del" onclick="capFitDelete()">Delete</button>
     </div>
   </div>
 </div>
@@ -8331,7 +8388,7 @@ const CAP_STARTER = [
   ['Jackets', '🧥', 'jacket', [['Black puffer', '#1c1c1e'], ['Blue denim', '#52759f'], ['Navy bomber', '#1d2945'], ['Brown leather', '#5c3b26'], ['Green rain', '#44573d']]],
   ['Accessories', '⌚', '', [['Black belt', '#1c1c1e'], ['Brown belt', '#6f4e37'], ['Watch', '#b9bec5'], ['Cap', '#1d2945'], ['Beanie', '#2a2a2d'], ['Scarf', '#8d9095'], ['Sunglasses', '#232326'], ['Socks', '#f7f7f4']]],
 ];
-let _capFilter = 'all', _capClosed = {};
+let _capFilter = 'all', _capClosed = {}, _capView = 'pieces', _capFitOcc = '', _capFitWant = false, _capFitDraft = null;
 
 function capData() {
   if (!DB.capsule) {
@@ -8386,6 +8443,13 @@ function capOwnedFromProduct(productId) {
 // ---- rendering ----
 function renderCapsule() {
   if (!document.getElementById('cap-body')) return;
+  const nFits = (capData().fits || []).length;
+  document.getElementById('cap-views').innerHTML = [['pieces', '👕 Pieces'], ['fits', `🧍 Fits${nFits ? ' (' + nFits + ')' : ''}`]]
+    .map(([k, l]) => `<button class="${_capView === k ? 'on' : ''}" onclick="capSetView('${k}')">${l}</button>`).join('');
+  const hb = document.getElementById('cap-head-btn');
+  hb.textContent = _capView === 'fits' ? '+ New fit' : '+ Clothing type';
+  hb.setAttribute('onclick', _capView === 'fits' ? 'capFitOpen()' : 'capOpenType()');
+  if (_capView === 'fits') { renderCapFits(); return; }
   const cats = capData().cats;
   const colours = cats.flatMap(c => c.pieces.map(p => ({ c, p })));
   const items = colours.flatMap(x => x.p.items.map(it => ({ c: x.c, p: x.p, it })));
@@ -8522,6 +8586,107 @@ function capDeleteColour() {
   f.p.items.forEach(it => _capSetNext(f.cat, f.p, it, false));
   f.cat.pieces = f.cat.pieces.filter(x => x.id !== f.p.id);
   closeModal('cap-colour-modal'); _capDone();
+}
+
+// ---- Fits: outfits made only from pieces in the capsule ----
+const CAP_OCCASIONS = ['Casual', 'School', 'Going out', 'Smart', 'Sport'];
+function _capLayer(cat) {   // top-to-bottom order when a fit is shown
+  const n = (cat.name + ' ' + (cat.word || '')).toLowerCase();
+  return /jacket|coat|puffer|blazer/.test(n) ? 0 : /hoodie|cardigan|sweater|jumper|knit/.test(n) ? 1 : /t-?shirt|shirt|top|polo|tee/.test(n) ? 2
+    : /jean|trouser|chino|short|jogger|pant|bottom/.test(n) ? 3 : /shoe|trainer|boot|sneaker/.test(n) ? 4 : /accessor|watch|belt|cap|hat/.test(n) ? 5 : 6;
+}
+function _capFitPieces(fit) {
+  return fit.items.map(_capFindItem).filter(Boolean).sort((a, b) => _capLayer(a.cat) - _capLayer(b.cat));
+}
+function _capPieceHTML(f) {
+  const photo = _capUrl(f.it.photo);
+  return `<div class="cap-fit-piece"><span class="sw" style="background:${_capColor(f.p.color)}">${photo ? `<img src="${escapeHtml(photo)}" alt="" onerror="this.remove()">` : ''}</span>
+    <div><b>${escapeHtml(_capFullName(f.cat, f.p))}</b><small>${escapeHtml(_capDesign(f.p, f.it))}${f.it.status !== 'have' ? ' · still to buy' : ''}</small></div></div>`;
+}
+function capSetView(v) { _capView = v; renderCapsule(); }
+function capFitFilter(o) { _capFitOcc = o; renderCapsule(); }
+function renderCapFits() {
+  ['cap-hero', 'cap-filters'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+  const d = capData(), fits = d.fits || [], owned = d.cats.flatMap(c => c.pieces.flatMap(p => p.items.filter(i => i.status === 'have'))).length;
+  const list = fits.filter(f => !_capFitOcc || f.occasion === _capFitOcc), t = today();
+  const ago = ds => { const n = Math.round((new Date(t + 'T12:00:00') - new Date(ds + 'T12:00:00')) / 86400000); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
+  document.getElementById('cap-filters').innerHTML = fits.length ? ['', ...CAP_OCCASIONS].map(o => `<button class="${_capFitOcc === o ? 'on' : ''}" onclick="capFitFilter('${o}')">${o || 'All fits'}</button>`).join('')
+    + `<span style="flex:1;"></span><button onclick="capFitShuffle()" ${owned ? '' : 'disabled'}>🎲 Shuffle a fit</button>` : '';
+  if (!owned) { document.getElementById('cap-body').innerHTML = `<div class="empty-state card"><p>Fits are built from pieces you own. Go to <b>Pieces</b> and tick the designs you have first.</p></div>`; return; }
+  if (!fits.length) {
+    document.getElementById('cap-body').innerHTML = `<div class="empty-state card"><p style="margin-bottom:12px;">No fits yet. Put one together from the pieces you own.</p><button class="btn btn-primary" onclick="capFitOpen()">+ New fit</button> <button class="btn btn-secondary" onclick="capFitShuffle()">🎲 Shuffle a fit</button></div>`;
+    return;
+  }
+  document.getElementById('cap-body').innerHTML = `<div class="cap-fits">${list.map(f => {
+    const pieces = _capFitPieces(f), worn = f.worn || [];
+    return `<div class="cap-fit">
+      <div class="cap-fit-strip">${pieces.map(x => `<i style="background:${_capColor(x.p.color)}"></i>`).join('')}</div>
+      <div class="cap-fit-b"><div class="cap-fit-h"><b>${escapeHtml(f.name)}</b>${f.occasion ? `<span class="cap-fit-occ">${escapeHtml(f.occasion)}</span>` : ''}</div>
+        ${pieces.map(_capPieceHTML).join('') || '<div class="cap-empty">The pieces in this fit were removed.</div>'}
+        ${f.notes ? `<div class="cap-fit-notes">${escapeHtml(f.notes)}</div>` : ''}
+        <div class="cap-fit-foot"><span>${worn.length ? `Worn ${worn.length}× · last ${ago(worn[worn.length - 1])}` : 'Not worn yet'}</span><span style="flex:1;"></span>
+          <button class="btn btn-secondary btn-sm" onclick="capFitWore('${f.id}')">${worn.includes(t) ? '✓ Wore today' : 'Wore it today'}</button>
+          <button class="btn btn-secondary btn-sm" onclick="capFitOpen('${f.id}')" aria-label="Edit fit">✏️</button></div></div></div>`;
+  }).join('') || '<div class="cap-empty">No fits for this occasion yet.</div>'}</div>`;
+}
+function capFitWore(id) {
+  const f = (capData().fits || []).find(x => x.id === id), t = today(); if (!f) return;
+  f.worn = f.worn || [];
+  if (f.worn.includes(t)) f.worn = f.worn.filter(x => x !== t); else f.worn.push(t);
+  save(); renderCapsule();
+}
+// builder
+function capFitOpen(id, preset) {
+  const f = id ? (capData().fits || []).find(x => x.id === id) : null;
+  _capFitDraft = { id: id || '', items: new Set(preset || (f ? f.items : [])) };
+  document.getElementById('cap-fit-title').textContent = f ? 'Edit fit' : 'New fit';
+  document.getElementById('cap-fit-name').value = f ? f.name : '';
+  document.getElementById('cap-fit-occ').innerHTML = ['', ...CAP_OCCASIONS].map(o => `<option value="${o}">${o || 'Any occasion'}</option>`).join('');
+  document.getElementById('cap-fit-occ').value = f ? f.occasion || '' : '';
+  document.getElementById('cap-fit-notes').value = f ? f.notes || '' : '';
+  document.getElementById('cap-fit-del').style.display = f ? '' : 'none';
+  _capFitWant = [...(_capFitDraft.items)].some(i => { const x = _capFindItem(i); return x && x.it.status !== 'have'; });
+  capFitPicker();
+  document.getElementById('cap-fit-modal').classList.add('open');
+}
+function capFitPicker() {
+  const d = capData(), sel = _capFitDraft.items;
+  document.getElementById('cap-fit-want').checked = _capFitWant;
+  const cats = [...d.cats].sort((a, b) => _capLayer(a) - _capLayer(b));
+  document.getElementById('cap-fit-pick').innerHTML = cats.map(c => {
+    const opts = c.pieces.flatMap(p => p.items.filter(it => it.status === 'have' || _capFitWant || sel.has(it.id)).map(it => ({ p, it })));
+    if (!opts.length) return '';
+    return `<div class="cap-fit-sec"><div class="cap-fit-sec-h">${escapeHtml(c.icon || '')} ${escapeHtml(c.name)}</div><div class="cap-fit-chips">${opts.map(({ p, it }) =>
+      `<button type="button" class="cap-fit-chip${sel.has(it.id) ? ' on' : ''}${it.status !== 'have' ? ' want' : ''}" onclick="capFitToggle('${it.id}')"><i style="background:${_capColor(p.color)}"></i>${escapeHtml(p.name)}${p.items.length > 1 || it.design ? ' · ' + escapeHtml(_capDesign(p, it)) : ''}${it.status !== 'have' ? ' <small>(want)</small>' : ''}</button>`).join('')}</div></div>`;
+  }).join('') || '<div class="cap-empty">Nothing owned yet.</div>';
+  const chosen = [...sel].map(_capFindItem).filter(Boolean).sort((a, b) => _capLayer(a.cat) - _capLayer(b.cat));
+  document.getElementById('cap-fit-preview').innerHTML = chosen.length ? chosen.map(_capPieceHTML).join('') : '<div class="cap-empty">Tap pieces to build the fit.</div>';
+}
+function capFitToggle(id) { const s = _capFitDraft.items; if (s.has(id)) s.delete(id); else s.add(id); capFitPicker(); }
+function capFitWantToggle(on) { _capFitWant = on; capFitPicker(); }
+function capFitSave() {
+  const items = [..._capFitDraft.items].filter(i => _capFindItem(i));
+  if (!items.length) { alert('Pick at least one piece.'); return; }
+  const d = capData(); if (!d.fits) d.fits = [];
+  const name = document.getElementById('cap-fit-name').value.trim() || `Fit ${d.fits.length + 1}`;
+  const fields = { name, items, occasion: document.getElementById('cap-fit-occ').value, notes: document.getElementById('cap-fit-notes').value.trim() };
+  const f = d.fits.find(x => x.id === _capFitDraft.id);
+  if (f) Object.assign(f, fields); else d.fits.unshift(Object.assign({ id: uid(), created: today(), worn: [] }, fields));
+  _capView = 'fits'; save(); closeModal('cap-fit-modal'); renderCapsule();
+}
+function capFitDelete() {
+  const d = capData(), f = (d.fits || []).find(x => x.id === _capFitDraft.id); if (!f) return;
+  if (!confirm(`Delete the fit “${f.name}”? The clothes stay in your capsule.`)) return;
+  d.fits = d.fits.filter(x => x.id !== f.id); save(); closeModal('cap-fit-modal'); renderCapsule();
+}
+// a random fit from what you own: a top (sometimes layered), bottoms, shoes, sometimes a jacket
+function capFitShuffle() {
+  const owned = capData().cats.map(c => ({ c, items: c.pieces.flatMap(p => p.items.filter(i => i.status === 'have')) })).filter(x => x.items.length);
+  const pick = layer => { const pool = owned.filter(x => _capLayer(x.c) === layer).flatMap(x => x.items); return pool.length ? pool[Math.floor(Math.random() * pool.length)].id : null; };
+  const ids = [pick(2) || pick(1), Math.random() < 0.45 ? pick(1) : null, pick(3), pick(4), Math.random() < 0.4 ? pick(0) : null].filter(Boolean);
+  if (!ids.length) { alert('Mark a few pieces you own first.'); return; }
+  capFitOpen('', [...new Set(ids)]);
+  document.getElementById('cap-fit-title').textContent = '🎲 Shuffled fit: change anything, then save';
 }
 
 // ---- clothing types ----
