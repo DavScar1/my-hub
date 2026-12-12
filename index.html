@@ -881,6 +881,11 @@ a:hover{text-decoration:underline;}
 .lkd-cnt{font-size:12px;font-weight:700;color:var(--text-muted);}
 .lkd-block.all .lkd-cnt{color:var(--green);}
 .lkd-row{display:flex;align-items:flex-start;gap:10px;padding:7px 2px;border-bottom:1px solid var(--border-light);}
+.lkd-grip{cursor:grab;color:var(--text-muted);font-size:15px;line-height:1;padding:2px 2px 0;touch-action:none;user-select:none;opacity:.5;}
+.lkd-row:hover .lkd-grip{opacity:1;}
+.lkd-dragging{background:var(--l-accent-light);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15);position:relative;z-index:2;}
+.lkd-dragging .lkd-grip{cursor:grabbing;opacity:1;}
+.lkd-rows{min-height:8px;}
 .lkd-row input{width:18px;height:18px;margin:2px 0 0;flex-shrink:0;accent-color:var(--l-accent);cursor:pointer;}
 .lkd-row-b{flex:1;min-width:0;font-size:13.5px;cursor:pointer;}
 .lkd-row-b small{display:block;font-size:11.5px;color:var(--text-muted);}
@@ -8941,11 +8946,11 @@ function lkDayRender() {
       <div class="lkd-card">
         <div class="lkd-head"><span class="lkd-ic">${escapeHtml(b.icon || '•')}</span><b>${escapeHtml(b.name)}</b>${rows.length ? `<span class="lkd-cnt">${done}/${rows.length}</span>` : ''}<span style="flex:1;"></span>
           <button class="btn-ghost" onclick="lkdEditBlock('${b.id}')" title="Edit block" aria-label="Edit block">✏️</button></div>
-        ${rows.map(e => { const name = e.ref ? items[e.ref].name : e.text, sub = e.ref ? items[e.ref].detail : '';
-          return `<div class="lkd-row${isDone(e) ? ' done' : ''}"><input type="checkbox" ${isDone(e) ? 'checked' : ''} onchange="lkdToggle('${b.id}','${e.id}')" aria-label="${escapeHtml(name)}">
+        <div class="lkd-rows" data-bid="${b.id}">${rows.map(e => { const name = e.ref ? items[e.ref].name : e.text, sub = e.ref ? items[e.ref].detail : '';
+          return `<div class="lkd-row${isDone(e) ? ' done' : ''}" data-eid="${e.id}"><span class="lkd-grip" onpointerdown="lkdGrip(event)" title="Drag to reorder" aria-label="Drag to reorder">⠿</span><input type="checkbox" ${isDone(e) ? 'checked' : ''} onchange="lkdToggle('${b.id}','${e.id}')" aria-label="${escapeHtml(name)}">
             <div class="lkd-row-b" onclick="lkdToggle('${b.id}','${e.id}')"><div>${escapeHtml(name)}${e.ref ? '<span class="lkd-tag">routine</span>' : ''}</div>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</div>
             <button class="btn-ghost lkd-x" onclick="lkdRemove('${b.id}','${e.id}')" title="Remove from this block" aria-label="Remove">×</button></div>`; }).join('')
-          || `<div class="lkd-empty">${b.kind === 'meal' ? 'What are you eating? Add it below.' : 'Nothing here yet.'}</div>`}
+          || `<div class="lkd-empty">${b.kind === 'meal' ? 'What are you eating? Add it below.' : 'Nothing here yet.'}</div>`}</div>
         <div class="lkd-add"><input type="text" placeholder="${b.kind === 'meal' ? 'Add food, e.g. chicken, rice, broccoli' : 'Add something new…'}" onkeydown="if(event.key==='Enter')lkdAddText('${b.id}',this)">
           <button class="btn btn-secondary btn-sm" onclick="lkdAddText('${b.id}',this.previousElementSibling)">Add</button>
           <button class="btn btn-secondary btn-sm" onclick="lkdPick('${b.id}')">+ From routine</button></div>
@@ -9017,6 +9022,53 @@ function lkdDeleteBlock() {
   if (!confirm(`Delete the “${b.name}” block? Your routine items stay in My routine.`)) return;
   day.blocks = day.blocks.filter(x => x.id !== id);
   save(); closeModal('lkd-block-modal'); renderLooks();
+}
+
+// ---- drag the ⠿ handle to reorder items, or move them to another block ----
+let _lkdDrag = null;
+function lkdGrip(ev) {
+  if (ev.button > 0) return;
+  ev.preventDefault();
+  const row = ev.target.closest('.lkd-row');
+  _lkdDrag = { row, from: row.parentElement.dataset.bid, moved: false };
+  row.classList.add('lkd-dragging');
+  document.addEventListener('pointermove', lkdGripMove);
+  document.addEventListener('pointerup', lkdGripEnd, { once: true });
+  document.addEventListener('pointercancel', lkdGripEnd, { once: true });
+}
+function lkdGripMove(ev) {
+  const d = _lkdDrag; if (!d) return;
+  ev.preventDefault();
+  if (ev.clientY < 70) scrollBy(0, -14); else if (ev.clientY > innerHeight - 70) scrollBy(0, 14);
+  const under = document.elementFromPoint(ev.clientX, ev.clientY);
+  const target = under && under.closest('.lkd-row'), list = under && (under.closest('.lkd-rows') || (under.closest('.lkd-card') || {}).querySelector?.('.lkd-rows'));
+  if (target && target !== d.row && target.parentElement.classList.contains('lkd-rows')) {
+    const r = target.getBoundingClientRect();
+    target.parentElement.insertBefore(d.row, ev.clientY < r.top + r.height / 2 ? target : target.nextSibling);
+    d.moved = true;
+  } else if (list && !target && list !== d.row.parentElement) {
+    list.appendChild(d.row); d.moved = true;
+  }
+}
+function lkdGripEnd() {
+  const d = _lkdDrag; _lkdDrag = null;
+  document.removeEventListener('pointermove', lkdGripMove);
+  if (!d) return;
+  d.row.classList.remove('lkd-dragging');
+  if (!d.moved) return;
+  const day = lkDayData(), all = day.blocks.flatMap(b => b.entries), byId = Object.fromEntries(all.map(e => [e.id, e]));
+  const to = d.row.parentElement.dataset.bid, eid = d.row.dataset.eid, moving = byId[eid];
+  const dest = day.blocks.find(b => b.id === to);
+  // the same routine item can only be in a block once
+  if (to !== d.from && moving.ref && dest.entries.some(e => e.ref === moving.ref)) { renderLooks(); return; }
+  [d.from, to].forEach(bid => {
+    const b = day.blocks.find(x => x.id === bid), list = document.querySelector(`.lkd-rows[data-bid="${bid}"]`); if (!b || !list) return;
+    const shown = [...list.querySelectorAll('.lkd-row')].map(r => byId[r.dataset.eid]).filter(Boolean);
+    const shownIds = new Set(shown.map(e => e.id));
+    // items hidden today (e.g. not scheduled on this weekday) keep their place after the visible ones
+    b.entries = shown.concat(b.entries.filter(e => !shownIds.has(e.id) && e.id !== eid));
+  });
+  save(); renderLooks();
 }
 
 // ---- daily requirements: water, protein, other amounts, micronutrients ----
