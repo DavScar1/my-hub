@@ -19,7 +19,7 @@
 <p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=9"></script>
+<script src="bz-calc.js?v=10"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -240,6 +240,37 @@ run('deadlines', () => {
   eq('days left', d[0].daysLeft, 322);
   eq('before 31 Oct the same year is used', C.nextDeadlines([{ id: 'x', md: '10-31', label: 'L {prev}' }], '2026-10-01')[0].label, 'L 2025');
   eq('on the day it shows 0 days', C.nextDeadlines([{ id: 'x', md: '10-31' }], '2026-10-31')[0].daysLeft, 0);
+});
+
+// ---------------------------------------------------------------
+group('Tax set-aside estimate (2026 rates)');
+run('tax estimate', () => {
+  const T = C.withDefaults(null).tax;
+  // €30,000 profit, no other income. Worked by hand:
+  // income tax 30,000 × 20% = 6,000 − 4,000 credits = 2,000
+  // USC 12,012 × 0.5% = 60.06 + 16,688 × 2% = 333.76 + 1,300 × 3% = 39 → 432.82
+  // PRSI 30,000 × 4.2375% = 1,271.25
+  const e = C.taxEstimate(3000000, T);
+  eq('income tax €2,000', e.incomeTax, 200000);
+  eq('USC €432.82', e.usc, 43282);
+  eq('PRSI €1,271.25', e.prsi, 127125);
+  eq('total €3,704.07', e.total, 370407);
+  // €60,000: income tax 44,000×20% + 16,000×40% = 8,800 + 6,400 − 4,000 = 11,200
+  eq('higher rate above €44,000: €11,200', C.taxEstimate(6000000, T).incomeTax, 1120000);
+  eq('USC: nothing at €13,000', C.uscOn(1300000, T), 0);
+  eq('USC: all of it once over €13,000 (€13,000.01)', C.uscOn(1300001, T) > 6000, true);
+  eq('USC 8% band above €70,044: €80,000', C.uscOn(8000000, T), Math.round(1201200 * 0.005 + 1668800 * 0.02 + 4134400 * 0.03 + 995600 * 0.08));
+  eq('USC surcharge 3% over €100,000', C.uscOn(11000000, T) - C.uscOn(10000000, T), 110000);
+  eq('PRSI: none under €5,000', C.prsiOn(499999, T), 0);
+  eq('PRSI: €650 minimum at €5,000', C.prsiOn(500000, T), 65000);
+  eq('small profit: credits cover income tax', C.taxEstimate(800000, T).incomeTax, 0);
+  eq('no profit, no tax', C.taxEstimate(-50000, T).total, 0);
+  // With €20,000 other income, the business profit is taxed on top of it.
+  const withJob = C.taxEstimate(3000000, Object.assign({}, T, { otherIncomeC: 2000000 }));
+  eq('on top of €20,000 other income: 50,000 tax − 20,000 tax', withJob.incomeTax, (Math.round(4400000 * 0.2 + 600000 * 0.4) - 400000) - 0);
+  eq('marginal rate at €30,000: 20% + 3% + 4.2375%', C.marginalRate(3000000, T), 27.24);
+  eq('no arrays inside arrays (Firestore can\'t store them)', JSON.stringify(T).includes('[['), false);
+  eq('an edited rate is used', C.taxEstimate(3000000, Object.assign({}, T, { prsiRate: 4 })).prsi, 120000);
 });
 
 // ---------------------------------------------------------------

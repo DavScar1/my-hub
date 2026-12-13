@@ -19,6 +19,11 @@ const DEFAULT_SETTINGS = () => ({
   soleTraderStart: '2026-09-27',
   // VAT registration threshold for goods and the EU-wide threshold for cross-border sales to consumers (cents).
   thresholds: { vatGoodsC: 8500000, euDistanceC: 1000000, warnPct: 75, alertPct: 90 },
+  // Irish tax for a single self-employed person, 2026 (Revenue tax relief charts + USC rates, gov.ie Class S).
+  // Money in cents, rates in %. An ESTIMATE only: no other reliefs, pension, capital allowances or losses.
+  tax: { year: 2026, bandC: 4400000, lowRate: 20, highRate: 40, creditsC: 400000,
+    uscExemptC: 1300000, uscBands: [{ w: 1201200, r: 0.5 }, { w: 1668800, r: 2 }, { w: 4134400, r: 3 }], uscTopRate: 8, uscSurchargeOverC: 10000000, uscSurchargeRate: 3,
+    prsiRate: 4.2375, prsiMinIncomeC: 500000, prsiMinC: 65000, otherIncomeC: 0, includePartnership: false, setAsideC: 0 },
   // Yearly deadlines: month-day. {prev} = the year before the deadline, {year} = the deadline's year.
   deadlines: [
     { id: 'f11', label: 'Form 11 for {prev} + preliminary tax for {year}', md: '10-31', note: 'File and pay by 31 October (paper or ROS without the extension).' },
@@ -32,6 +37,7 @@ function withDefaults(saved) {
   const out = Object.assign({}, d, s);
   out.partnership = Object.assign({}, d.partnership, s.partnership || {});
   out.thresholds = Object.assign({}, d.thresholds, s.thresholds || {});
+  out.tax = Object.assign({}, d.tax, s.tax || {});
   if (!Array.isArray(s.deadlines)) out.deadlines = d.deadlines;
   return out;
 }
@@ -342,6 +348,33 @@ function nextDeadlines(deadlines, todayStr) {
   }).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+// ---------- tax set-aside estimate (cents) ----------
+function incomeTaxOn(incomeC, t) {
+  const inc = Math.max(0, incomeC), low = Math.min(inc, t.bandC);
+  return Math.max(0, Math.round(low * t.lowRate / 100 + (inc - low) * t.highRate / 100) - t.creditsC);
+}
+function uscOn(incomeC, t) {
+  const inc = Math.max(0, incomeC);
+  if (inc <= t.uscExemptC) return 0;                 // at or below the exemption limit: no USC at all
+  let left = inc, due = 0;
+  for (const b of t.uscBands) { const part = Math.min(left, b.w); due += part * b.r / 100; left -= part; }   // bands are {w, r}: Firestore can't store arrays inside arrays
+  due += left * t.uscTopRate / 100;
+  if (inc > t.uscSurchargeOverC) due += (inc - t.uscSurchargeOverC) * t.uscSurchargeRate / 100;
+  return Math.round(due);
+}
+function prsiOn(profitC, t) {
+  if (profitC < t.prsiMinIncomeC) return 0;
+  return Math.max(t.prsiMinC, Math.round(profitC * t.prsiRate / 100));
+}
+// Extra tax caused by business profit on top of any other income (whose own tax is assumed to be paid already).
+function taxEstimate(profitC, taxSettings) {
+  const t = Object.assign({}, DEFAULT_SETTINGS().tax, taxSettings || {}), p = Math.max(0, Math.round(profitC || 0)), o = Math.max(0, Math.round(t.otherIncomeC || 0));
+  const incomeTax = incomeTaxOn(o + p, t) - incomeTaxOn(o, t), usc = uscOn(o + p, t) - uscOn(o, t), prsi = prsiOn(p, t), total = incomeTax + usc + prsi;
+  return { profit: p, incomeTax, usc, prsi, total, effective: p ? total / p * 100 : 0 };
+}
+// Tax on the next €100 of profit.
+function marginalRate(profitC, taxSettings) { return (taxEstimate(profitC + 10000, taxSettings).total - taxEstimate(profitC, taxSettings).total) / 100; }
+
 // ---------- edit history ----------
 // What changed between two saved copies of the business data (both in the saved, cents form).
 // Lists of records with ids are compared record by record:
@@ -414,7 +447,8 @@ function canPurge(trashEntry, todayStr) {
 const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, myShareFor, checkPeriods, shareMismatches, addDays,
   MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge,
   cents, saleFigures, periodPL, periodRanges, landedCost, orderLines,
-  EU_COUNTRIES, isEuCrossBorderB2C, thresholdStatus, thresholdLevel, nextDeadlines, daysBetween };
+  EU_COUNTRIES, isEuCrossBorderB2C, thresholdStatus, thresholdLevel, nextDeadlines, daysBetween,
+  incomeTaxOn, uscOn, prsiOn, taxEstimate, marginalRate };
 root.BzCalc = BzCalc;
 if (typeof module !== 'undefined' && module.exports) module.exports = BzCalc;
 })(typeof window !== 'undefined' ? window : globalThis);

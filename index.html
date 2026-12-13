@@ -1442,6 +1442,14 @@ a:hover{text-decoration:underline;}
 .rcpt-add input{position:absolute;inset:0;opacity:0;cursor:pointer;}
 .rcpt-status{font-size:12px;color:var(--text-secondary);margin-left:8px;}
 .rcpt-link{text-decoration:none;font-size:15px;}
+.tax-est{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:rgba(245,158,11,.15);color:#b45309;padding:2px 7px;border-radius:99px;margin-left:6px;vertical-align:middle;}
+.tax-big{font-size:28px;font-weight:800;margin:8px 0 10px;font-family:'JetBrains Mono',ui-monospace,monospace;}
+.tax-big span{display:block;font-size:12px;font-weight:500;color:var(--text-muted);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter',sans-serif;}
+.tax-rows > div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--border);}
+.tax-rows span{color:var(--text-secondary);}
+.tax-tip{font-size:12.5px;margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(22,163,74,.08);}
+.tax-tip.bad{background:rgba(220,38,38,.08);}
+.tx-check{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin:4px 0 12px;text-transform:none;font-weight:500;}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1752,7 +1760,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 }
 
 </style>
-<script src="bz-calc.js?v=9"></script>
+<script src="bz-calc.js?v=10"></script>
 </head>
 <body>
 
@@ -18182,6 +18190,7 @@ function renderTaxReport() {
   h += `<h4>${d.invs.length ? 6 : 5}. Thresholds &amp; things to check</h4><ul>
     <li><strong>VAT:</strong> sales turnover in ${year} is ${m(V.cur / 100)}, which is ${V.pct.toFixed(1)}% of the ${m(V.limit / 100)} goods registration threshold (${TS.prevYear}: ${m(V.prev / 100)}, ${V.prevPct.toFixed(1)}%). ${V.level === 'over' ? '<strong>Over it in this or the previous year. You must register for VAT.</strong>' : V.level !== 'ok' ? '<strong>Getting close.</strong> Registration is triggered by going over it in the current or previous calendar year.' : 'No VAT registration needed yet.'}</li>
     <li><strong>EU sales to consumers:</strong> ${m(EU.cur / 100)} in ${year} to private buyers in other EU countries, ${EU.pct.toFixed(1)}% of the ${m(EU.limit / 100)} EU-wide threshold.${EU.level === 'over' ? ' <strong>Over it: VAT is due in the buyers\' countries (One Stop Shop).</strong>' : ''}${TS.noCountry ? ` ${TS.noCountry} sale${TS.noCountry === 1 ? '' : 's'} have no buyer country recorded and are counted as Ireland.` : ''}</li>
+    ${(() => { const X = taxSetAside(year); return X.R.sole ? `<li><strong>Tax estimate:</strong> on ${m(X.profit / 100)} ${X.t.includePartnership ? 'profit (sole trader + your partnership share)' : 'sole-trader profit'}, about ${m(X.est.total / 100)} (income tax ${m(X.est.incomeTax / 100)}, USC ${m(X.est.usc / 100)}, PRSI ${m(X.est.prsi / 100)}), using ${X.t.year} rates. An estimate only.</li>` : ''; })()}
     <li><strong>Register as self-employed:</strong> Revenue says to register for self-assessment if your net income is above €5,000. Net profit for ${year} is ${m(t.net)} (${m(t.mine)} your share).</li>
     <li><strong>Filing:</strong> the sole-trader return is Form 11, filed through ROS. The deadline is ${mdText(f11 && f11.md) || '31 October'}${ros ? `, usually extended to about ${mdText(ros.md)} for ROS filers` : ''}. Check the exact date on revenue.ie. Preliminary tax is due at the same time.</li>
     <li><strong>Records:</strong> keep sales records, receipts, invoices and bank statements for at least 6 years.</li>
@@ -18471,7 +18480,8 @@ function renderThresholdCard() {
     <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">Tax deadlines <a href="#" class="thr-edit" onclick="showPage('b-settings');return false;">Edit</a></div>
     ${dl.length ? dl.map(d => `<div class="dl-row ${d.daysLeft <= 30 ? 'soon' : ''}"><div class="dl-date"><b>${d.date.slice(8)}</b>${new Date(d.date + 'T12:00:00').toLocaleString('en-IE', { month: 'short' })} ${d.date.slice(0, 4)}</div>
       <div><strong>${escapeHtml(d.label)}</strong><div class="dl-note">${escapeHtml(d.note || '')}</div></div><div class="dl-left">${d.daysLeft === 0 ? 'Today' : d.daysLeft + ' days'}</div></div>`).join('') : '<p class="bzset-note">No deadlines set.</p>'}
-  </div>`;
+  </div>
+  ${taxCardHTML()}`;
 }
 function thresholdsCardHTML() {
   const st = bzSettings(), t = st.thresholds;
@@ -18606,6 +18616,93 @@ function receiptCellHTML(rec) {
     : '<span style="color:var(--text-muted);">—</span>';
 }
 
+// -------- Tax set-aside estimate (sole-trader period) --------
+function taxSetAside(year) {
+  const st = bzSettings(), t = st.tax, y = String(year || todayISO().slice(0, 4));
+  const PL = BzCalc.periodPL(BZ.sales, BZ.expenses, st, y), R = BzCalc.periodRanges(st, y);
+  const profit = PL.sole.mine + (t.includePartnership ? PL.partnership.mine : 0);
+  const est = BzCalc.taxEstimate(profit, t);
+  const today = todayISO(), from = R.sole && R.sole.from, to = R.sole ? (R.sole.to < today ? R.sole.to : today) : null;
+  const months = from && to >= from ? Math.max(1, (BzCalc.daysBetween(from, to) + 1) / 30.44) : 0;
+  return { y, st, t, PL, R, profit, est, months, monthly: months ? est.total / months : 0, marginal: BzCalc.marginalRate(profit, t) };
+}
+function taxCardHTML() {
+  const X = taxSetAside(), m = c => fmtMoney(c / 100), t = X.t;
+  if (!X.R.sole) return `<div class="card thr-card"><div class="card-title">Tax to set aside <span class="tax-est">estimate</span></div>
+    <p class="bzset-note">No sole-trader trading in ${X.y} (it starts ${fmtDate(X.st.soleTraderStart)}).</p></div>`;
+  const short = X.est.total - (t.setAsideC || 0);
+  return `<div class="card thr-card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>Tax to set aside <span class="tax-est">estimate</span></span><a href="#" class="thr-edit" onclick="showPage('b-settings');return false;">Edit</a></div>
+    <div class="tax-big">${m(X.est.total)}<span>for ${X.y} so far</span></div>
+    <div class="tax-rows">
+      <div><span>${t.includePartnership ? `Your profit in ${X.y} (sole trader + partnership share)` : `Sole-trader profit (${fmtDate(X.R.sole.from)} on)`}</span><b>${m(X.profit)}</b></div>
+      <div><span>Income tax (after ${m(t.creditsC)} credits)</span><b>${m(X.est.incomeTax)}</b></div>
+      <div><span>USC</span><b>${m(X.est.usc)}</b></div>
+      <div><span>PRSI (Class S)</span><b>${m(X.est.prsi)}</b></div>
+    </div>
+    <div class="tax-tip">💡 Set aside about <strong>${m(X.monthly)} a month</strong>, or <strong>${X.marginal.toFixed(0)}%</strong> of each extra € of profit.</div>
+    ${t.setAsideC ? `<div class="tax-tip ${short > 0 ? 'bad' : ''}">Already put aside ${m(t.setAsideC)}: ${short > 0 ? `<strong>${m(short)} short</strong>` : 'enough so far ✓'}</div>` : ''}
+    <div class="thr-note">Estimate using ${t.year} rates for a single person, with no other reliefs.${Number(t.year) !== Number(X.y) ? ` <strong style="color:#dc2626;">These rates are for ${t.year}; update them for ${X.y} in Business Settings.</strong>` : ''}${t.otherIncomeC ? ` Includes the effect of ${m(t.otherIncomeC)} other income.` : ''} Your accountant works out the actual bill.</div>
+  </div>`;
+}
+function taxSettingsCardHTML() {
+  const t = bzSettings().tax, e = c => (c / 100);
+  const f = (id, label, val, step) => `<div class="form-group"><label>${label}</label><input type="number" id="${id}" step="${step || 'any'}" value="${val}"></div>`;
+  return `<div class="card" style="margin-bottom:20px;">
+    <div class="card-title">Tax set-aside estimate</div>
+    <p class="bzset-note" style="margin-bottom:12px;">Used for the Dashboard's "Tax to set aside" figure for the sole-trader period. Defaults are the 2026 rates for a single person (Revenue tax relief charts and USC rates; gov.ie PRSI Class S). Update them each January.</p>
+    <div class="bzset-grid">
+      <div class="bzset-box">
+        <h4>Income tax</h4>
+        <div class="form-row">${f('tx-year', 'Rates are for year', t.year, 1)}${f('tx-band', 'Standard rate band (€)', e(t.bandC), 1)}</div>
+        <div class="form-row">${f('tx-low', 'Standard rate (%)', t.lowRate)}${f('tx-high', 'Higher rate (%)', t.highRate)}</div>
+        ${f('tx-credits', 'Tax credits (€) — personal + earned income', e(t.creditsC), 1)}
+        <h4 style="margin-top:12px;">PRSI (Class S)</h4>
+        <div class="form-row">${f('tx-prsi', 'Rate (%)', t.prsiRate)}${f('tx-prsimin', 'Minimum (€)', e(t.prsiMinC), 1)}</div>
+        ${f('tx-prsifloor', 'No PRSI if profit is under (€)', e(t.prsiMinIncomeC), 1)}
+      </div>
+      <div class="bzset-box">
+        <h4>USC</h4>
+        ${f('tx-uscex', 'No USC if income is at or under (€)', e(t.uscExemptC), 1)}
+        ${t.uscBands.map((b, i) => `<div class="form-row">${f('tx-uscw' + i, `Band ${i + 1}: next (€)`, e(b.w), 1)}${f('tx-uscr' + i, 'at (%)', b.r)}</div>`).join('')}
+        <div class="form-row">${f('tx-usctop', 'Rest at (%)', t.uscTopRate)}${f('tx-uscsr', 'Surcharge (%)', t.uscSurchargeRate)}</div>
+        ${f('tx-uscso', 'Surcharge on self-employed income over (€)', e(t.uscSurchargeOverC), 1)}
+      </div>
+      <div class="bzset-box">
+        <h4>Your situation</h4>
+        ${f('tx-other', 'Other taxable income this year (€), e.g. a job', e(t.otherIncomeC || 0), 1)}
+        <label class="tx-check"><input type="checkbox" id="tx-incp" ${t.includePartnership ? 'checked' : ''}> Include my share of partnership profit (it's taxable income for you too)</label>
+        ${f('tx-aside', 'Money already put aside for tax (€)', e(t.setAsideC || 0), 0.01)}
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap;">
+      <button class="btn btn-secondary" onclick="resetTaxRates()">Reset rates to 2026 defaults</button>
+      <button class="btn btn-primary" onclick="saveBizTax()">Save tax settings</button>
+    </div>
+  </div>`;
+}
+function saveBizTax() {
+  const n = id => Number(document.getElementById(id).value), c = id => Math.round(n(id) * 100);
+  const old = bzSettings().tax;
+  const t = { year: n('tx-year'), bandC: c('tx-band'), lowRate: n('tx-low'), highRate: n('tx-high'), creditsC: c('tx-credits'),
+    uscExemptC: c('tx-uscex'), uscBands: old.uscBands.map((_, i) => ({ w: c('tx-uscw' + i), r: n('tx-uscr' + i) })), uscTopRate: n('tx-usctop'),
+    uscSurchargeOverC: c('tx-uscso'), uscSurchargeRate: n('tx-uscsr'), prsiRate: n('tx-prsi'), prsiMinIncomeC: c('tx-prsifloor'), prsiMinC: c('tx-prsimin'),
+    otherIncomeC: c('tx-other'), includePartnership: document.getElementById('tx-incp').checked, setAsideC: c('tx-aside') };
+  const rates = [t.lowRate, t.highRate, t.uscTopRate, t.uscSurchargeRate, t.prsiRate].concat(t.uscBands.map(b => b.r));
+  if (rates.some(r => !(r >= 0 && r <= 100)) || [t.bandC, t.creditsC, t.uscExemptC, t.otherIncomeC, t.setAsideC].some(v => !(v >= 0)) || !(t.year >= 2000)) { alert('Check the figures: rates must be between 0 and 100 and amounts can\'t be negative.'); return; }
+  rawStore().settings = Object.assign({}, rawStore().settings || {}, { tax: t });
+  logActivity(`Tax estimate settings saved (${t.year} rates)`);
+  save();
+  if (typeof showToast === 'function') showToast('Saved');
+}
+function resetTaxRates() {
+  if (!confirm('Put the income tax, USC and PRSI rates back to the 2026 defaults? Your other income and money put aside stay as they are.')) return;
+  const keep = bzSettings().tax, d = BzCalc.withDefaults(null).tax;
+  rawStore().settings = Object.assign({}, rawStore().settings || {}, { tax: { otherIncomeC: keep.otherIncomeC, includePartnership: keep.includePartnership, setAsideC: keep.setAsideC } });
+  logActivity(`Tax estimate rates reset to ${d.year} defaults`);
+  save();
+}
+
 // -------- Business Settings: periods + checking sales against them --------
 const PERIOD_LABEL = { partnership: 'Partnership', sole: 'Sole trader', before: 'Before the partnership', gap: 'Between periods', none: 'No date' };
 function pctText(f) { return Math.round(f * 1000) / 10 + '%'; }
@@ -18683,6 +18780,7 @@ function renderSettingsPage() {
     ${reviewed.length ? `<p class="bzset-note" style="margin-top:12px;">${reviewed.length} sale${reviewed.length === 1 ? '' : 's'} you chose to keep as they are. <a href="#" onclick="unreviewShares();return false;">Check them again</a></p>` : ''}
   </div>
   ${thresholdsCardHTML()}
+  ${taxSettingsCardHTML()}
   ${recordsCardHTML()}`;
 }
 function recordsCardHTML() {
@@ -18783,7 +18881,7 @@ Object.assign(window, {
   renderBizCashFlow: renderCashFlow, renderBizCalendar: renderCalendar, renderBizAnalytics: renderAnalytics,
   renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage, renderBizExpenses: renderExpensesPage,
   renderExpensesPage, openExpenseModal, saveExpense, deleteExpense, expPeriodHint, orderLandedPreview, saleOrderLinkCost,
-  buyerRemember, addDeadlineRow, saveBizThresholds, receiptPick, receiptUnlink, viewReceipt,
+  buyerRemember, addDeadlineRow, saveBizThresholds, receiptPick, receiptUnlink, viewReceipt, saveBizTax, resetTaxRates,
   saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,
