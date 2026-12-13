@@ -1366,6 +1366,12 @@ a:hover{text-decoration:underline;}
   .gc-title{order:9;flex:1 0 100%;width:auto;margin:2px 0 0 4px;font-size:16px;}
   .gc-viewsel{margin-left:auto;}
 }
+#sync-problem{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;width:min(640px,calc(100vw - 24px));background:#7f1d1d;color:#fff;border-radius:14px;padding:12px 16px;font-size:13.5px;line-height:1.5;box-shadow:0 8px 30px rgba(0,0,0,.35);}
+#sync-problem b{display:block;font-size:14.5px;margin-bottom:2px;}
+#sync-problem .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+#sync-problem button{border:none;border-radius:99px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;}
+#sync-problem button.main{background:#fff;color:#7f1d1d;}
+#sync-problem button.alt{background:rgba(255,255,255,.18);color:#fff;}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -4696,6 +4702,11 @@ const DB = {
 };
 
 function ensureDBDefaults() {
+  // The first version of the training plan used lists inside lists, which the cloud database can't store.
+  if (DB.gymPlan) {
+    if (Array.isArray(DB.gymPlan.weeks) && Array.isArray(DB.gymPlan.weeks[0])) DB.gymPlan.weeks = DB.gymPlan.weeks.map(days => ({ days }));
+    if (Array.isArray(DB.gymPlan.rules) && Array.isArray(DB.gymPlan.rules[0])) DB.gymPlan.rules = DB.gymPlan.rules.map(([k, v]) => ({ k, v }));
+  }
   // Ensure life sub-objects exist
   if (!DB.routines) DB.routines = { morning:[], evening:[], gym:[], weekly:[] };
   ['morning','evening','gym','weekly'].forEach(r => { if (!DB.routines[r]) DB.routines[r] = []; });
@@ -4795,7 +4806,12 @@ function ensureDBDefaults() {
 
 function load() {
   const cSaved = localStorage.getItem('myHubCollegeDB');
-  if (cSaved) { try { const p = JSON.parse(cSaved); Object.assign(DB, p); } catch(e) {} }
+  if (cSaved) { try {
+    const p = JSON.parse(cSaved);
+    // A training plan saved in the first format means this device's later changes never reached the cloud.
+    window._localUnsynced = !!(p.gymPlan && Array.isArray((p.gymPlan.weeks || [])[0]));
+    Object.assign(DB, p);
+  } catch(e) {} }
   ensureDBDefaults();
 }
 
@@ -4818,6 +4834,25 @@ function renderAll() {
   else { clearInterval(_timerInterval); _timerInterval = null; const bar = document.getElementById('timer-bar'); if (bar) bar.style.display = 'none'; }
 }
 
+// Firestore rejects a list that directly contains another list; returns where the first one is.
+window.findUnsyncable = function(o, path) {
+  path = path || 'DB';
+  if (Array.isArray(o)) {
+    for (let i = 0; i < o.length; i++) {
+      if (Array.isArray(o[i])) return path + '[' + i + ']';
+      const r = window.findUnsyncable(o[i], path + '[' + i + ']'); if (r) return r;
+    }
+  } else if (o && typeof o === 'object') {
+    for (const k of Object.keys(o)) { const r = window.findUnsyncable(o[k], path + '.' + k); if (r) return r; }
+  }
+  return '';
+};
+window.showSyncProblem = function(html) {
+  let el = document.getElementById('sync-problem');
+  if (!html) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'sync-problem'; document.body.appendChild(el); }
+  el.innerHTML = html;
+};
 window.getDBSnapshot = function() {
   return JSON.parse(JSON.stringify(DB));
 };
@@ -11485,24 +11520,24 @@ function gymEnsurePlan() {
   DB.gymDays = add.concat(DB.gymDays);
   DB.gymPlan = {
     anchor: _gymMonday(today()),
-    weeks: [['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Upper A', 'Lower A', 'Rest'], ['Upper B', 'Lower B', 'Upper A', 'Lower A', 'Upper B', 'Lower B', 'Rest']],
+    weeks: [{ days: ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Upper A', 'Lower A', 'Rest'] }, { days: ['Upper B', 'Lower B', 'Upper A', 'Lower A', 'Upper B', 'Lower B', 'Rest'] }],
     cardio: { days: [0, 2, 4], time: '04:30', text: '25 min easy, at a pace you can talk at: bike, incline walk or jog' },
-    rules: [['🏠 Equipment', 'Dumbbells 3–15 kg each, pull-up bar, chair or sofa, floor. No bench.'],
-      ['⏱ Sessions', 'Max 40 min: 3 min warm-up + about 35 min of work.'],
-      ['🔁 Format', 'Supersets: do A1, go straight into A2, rest 60–90s, repeat. Straight sets: rest 60s between sets.'],
-      ['🎯 Effort', 'Stop every set 1–2 reps short of failure.'],
-      ['🔥 Warm-up', '3 min every session: arm circles, bodyweight squats, a few push-ups, dead hang.']],
+    rules: [{ k: '🏠 Equipment', v: 'Dumbbells 3–15 kg each, pull-up bar, chair or sofa, floor. No bench.' },
+      { k: '⏱ Sessions', v: 'Max 40 min: 3 min warm-up + about 35 min of work.' },
+      { k: '🔁 Format', v: 'Supersets: do A1, go straight into A2, rest 60–90s, repeat. Straight sets: rest 60s between sets.' },
+      { k: '🎯 Effort', v: 'Stop every set 1–2 reps short of failure.' },
+      { k: '🔥 Warm-up', v: '3 min every session: arm circles, bodyweight squats, a few push-ups, dead hang.' }],
   };
   save();
 }
 function gymWeekIdx(ds) { const p = DB.gymPlan; if (!p) return 0; const w = Math.round((new Date(_gymMonday(ds) + 'T12:00:00') - new Date(p.anchor + 'T12:00:00')) / 604800000); return ((w % 2) + 2) % 2; }
-function gymTodayName() { const p = DB.gymPlan; if (!p) return ''; return p.weeks[gymWeekIdx(today())][(new Date().getDay() + 6) % 7]; }
+function gymTodayName() { const p = DB.gymPlan; if (!p) return ''; return p.weeks[gymWeekIdx(today())].days[(new Date().getDay() + 6) % 7]; }
 function gymTodayId() { const n = gymTodayName(), d = n && DB.gymDays.find(x => x.name === n); return d ? d.id : ''; }
 function gymSwitchWeek() { const d = new Date(DB.gymPlan.anchor + 'T12:00:00'); d.setDate(d.getDate() + 7); DB.gymPlan.anchor = dateStr(d); save(); renderGymPlan(); renderGymPage(); }
 function gymGoToday() { const el = document.getElementById('gym-day-' + gymTodayId()); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function renderGymPlan() {
   const el = document.getElementById('gym-plan'), p = DB.gymPlan; if (!el || !p) return;
-  const wk = gymWeekIdx(today()), dow = (new Date().getDay() + 6) % 7, name = p.weeks[wk][dow], cardio = p.cardio.days.includes(dow);
+  const wk = gymWeekIdx(today()), dow = (new Date().getDay() + 6) % 7, name = p.weeks[wk].days[dow], cardio = p.cardio.days.includes(dow);
   const dayLabel = new Date().toLocaleDateString(undefined, { weekday: 'long' });
   el.innerHTML = `<div class="card gym-plan">
     <div class="gym-plan-head"><div><div class="gym-plan-title">📋 My training plan</div><div class="gym-plan-sub">Week ${wk + 1} of 2 · alternates every Monday</div></div>
@@ -11513,9 +11548,9 @@ function renderGymPlan() {
       ${name !== 'Rest' && gymTodayId() ? '<button class="btn btn-primary btn-sm" onclick="gymGoToday()">Go to today\'s workout ↓</button>' : ''}
     </div>
     <div class="gym-sched"><table><thead><tr><th></th>${GYM_DOW.map((d, i) => `<th class="${i === dow ? 'now' : ''}">${d}</th>`).join('')}</tr></thead><tbody>
-      ${p.weeks.map((w, wi) => `<tr class="${wi === wk ? 'cur' : ''}"><th>Week ${wi + 1}</th>${w.map((n, i) => `<td class="${wi === wk && i === dow ? 'now' : ''}${n === 'Rest' ? ' rest' : ''}">${escapeHtml(n)}${p.cardio.days.includes(i) ? '<small>+ cardio</small>' : ''}</td>`).join('')}</tr>`).join('')}
+      ${p.weeks.map((w, wi) => `<tr class="${wi === wk ? 'cur' : ''}"><th>Week ${wi + 1}</th>${w.days.map((n, i) => `<td class="${wi === wk && i === dow ? 'now' : ''}${n === 'Rest' ? ' rest' : ''}">${escapeHtml(n)}${p.cardio.days.includes(i) ? '<small>+ cardio</small>' : ''}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>
-    <details class="gym-rules"><summary>How to train</summary>${p.rules.map(([k, v]) => `<div><b>${k}</b><span>${escapeHtml(v)}</span></div>`).join('')}
+    <details class="gym-rules"><summary>How to train</summary>${p.rules.map(({ k, v }) => `<div><b>${k}</b><span>${escapeHtml(v)}</span></div>`).join('')}
       <div><b>🏃 Morning cardio</b><span>${p.cardio.days.map(i => GYM_DOW[i]).join(', ')} at ${p.cardio.time}. ${escapeHtml(p.cardio.text)}.</span></div></details>
   </div>`;
 }
@@ -17985,17 +18020,35 @@ onAuthStateChanged(auth, async (user) => {
     if (!snap.exists()) {
       // First login on this account — migrate this device's local data to the cloud
       await setDoc(ref, window.getDBSnapshot());
+      markSynced();
       setStatus('Synced ✓');
     } else {
-      _applyingRemote = true;
-      window.applyRemoteUpdate(snap.data());
-      _applyingRemote = false;
+      const remote = snap.data(), local = window.getDBSnapshot();
+      const lt = local._savedAt || 0, rt = remote._savedAt || 0;
+      // Did this device make changes that never reached the cloud? (The sync marker is new; without it,
+      // the tell-tale sign is the training plan, whose first version could never be uploaded.)
+      const marker = Number(localStorage.getItem('myHubSyncedAt') || 0);
+      const unsynced = window._localUnsynced || (marker ? lt > marker + 1000 : !!(local.gymPlan && !remote.gymPlan));
+      if (unsynced && lt > rt) {
+        await setDoc(ref, local);            // this device has the newest data: put it in the cloud
+        markSynced(local._savedAt);
+      } else {
+        if (unsynced) {                       // the cloud is newer, but keep this device's unsaved copy
+          try { localStorage.setItem('myHubUnsyncedCopy', JSON.stringify(local)); } catch (e) {}
+        }
+        _applyingRemote = true;
+        window.applyRemoteUpdate(remote);
+        _applyingRemote = false;
+        markSynced(remote._savedAt);
+      }
       setStatus('Synced ✓');
     }
   } catch (e) {
     console.error('Initial sync failed:', e);
     setStatus('Sync error — using local data');
+    window.showSyncProblem(`<b>⚠️ Couldn't connect to your cloud save</b>${escapeHtml(e.message || String(e))}<br>Changes are kept on this device for now.`);
   }
+  offerUnsyncedCopy();
 
   // Real-time listener — picks up changes made on other devices
   _unsubscribe = onSnapshot(ref, (docSnap) => {
@@ -18008,6 +18061,38 @@ onAuthStateChanged(auth, async (user) => {
   });
 });
 
+function markSynced(t) {
+  try { localStorage.setItem('myHubSyncedAt', String(t || (window.getDBSnapshot()._savedAt || Date.now()))); } catch (e) {}
+}
+// A copy of this device's changes that never reached the cloud, kept when the cloud copy was newer.
+function offerUnsyncedCopy() {
+  let copy = null;
+  try { copy = JSON.parse(localStorage.getItem('myHubUnsyncedCopy') || 'null'); } catch (e) {}
+  if (!copy) return;
+  const when = copy._savedAt ? new Date(copy._savedAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'earlier';
+  window.showSyncProblem(`<b>⚠️ Found changes that never reached the cloud</b>This device has a version of My Hub from <b style="display:inline;font-size:inherit;">${when}</b> that wasn't saved to the cloud. The cloud has a newer version from another device.<br>Restoring brings back this device's version and replaces the cloud one (anything added since on the other device is replaced).
+    <div class="row"><button class="main" onclick="restoreUnsyncedCopy()">Restore this device's version</button><button class="alt" onclick="downloadUnsyncedCopy()">Download it as a file</button><button class="alt" onclick="discardUnsyncedCopy()">Keep the cloud version</button></div>`);
+}
+window.restoreUnsyncedCopy = function() {
+  let copy = null;
+  try { copy = JSON.parse(localStorage.getItem('myHubUnsyncedCopy') || 'null'); } catch (e) {}
+  if (!copy) return;
+  if (!confirm('Replace what is in the cloud now with this device\'s version?')) return;
+  Object.keys(DB).forEach(k => delete DB[k]); Object.assign(DB, copy); ensureDBDefaults();
+  localStorage.removeItem('myHubUnsyncedCopy');
+  window.showSyncProblem('');
+  save(); renderAll();
+};
+window.downloadUnsyncedCopy = function() {
+  const data = localStorage.getItem('myHubUnsyncedCopy'); if (!data) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = 'my-hub-unsynced-copy.json'; document.body.appendChild(a); a.click(); a.remove();
+};
+window.discardUnsyncedCopy = function() {
+  if (!confirm('Throw away this device\'s unsaved version? Download it first if you might want it.')) return;
+  localStorage.removeItem('myHubUnsyncedCopy'); window.showSyncProblem('');
+};
+
 // Called by the main app's save() — debounced push to Firestore
 window.cloudSync = function() {
   if (!_uid || _applyingRemote) return;
@@ -18015,11 +18100,20 @@ window.cloudSync = function() {
   clearTimeout(_syncTimer);
   _syncTimer = setTimeout(() => {
     const snapshot = window.getDBSnapshot(); // always use latest at write time
+    const bad = window.findUnsyncable(snapshot), size = JSON.stringify(snapshot).length;
+    if (bad || size > 1000000) {
+      const why = bad ? 'part of your data is in a format the cloud cannot store (' + bad + ')' : 'your data has grown past the cloud\'s 1 MB limit for one save';
+      console.error('Cloud sync blocked:', why);
+      setStatus('Sync error — saved locally');
+      window.showSyncProblem('<b>⚠️ Your changes are NOT being saved to the cloud</b>' + why + '. They are kept on this device only, so don\'t edit My Hub on another device until this is fixed.');
+      return;
+    }
     setDoc(doc(db, 'users', _uid), snapshot)
-      .then(() => setStatus('Synced ✓'))
+      .then(() => { setStatus('Synced ✓'); markSynced(snapshot._savedAt); if (!localStorage.getItem('myHubUnsyncedCopy')) window.showSyncProblem(''); })
       .catch(e => {
         console.error('Cloud sync failed:', e);
         setStatus('Sync error — saved locally');
+        window.showSyncProblem('<b>⚠️ Your changes are NOT being saved to the cloud</b>' + escapeHtml(e.message || String(e)) + '<br>They are kept on this device only, so don\'t edit My Hub on another device until this is fixed.<div class="row"><button class="main" onclick="cloudSync()">Try again</button></div>');
       });
   }, 1200);
 };
