@@ -1380,6 +1380,22 @@ a:hover{text-decoration:underline;}
 #sync-problem button{border:none;border-radius:99px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;}
 #sync-problem button.main{background:#fff;color:#7f1d1d;}
 #sync-problem button.alt{background:rgba(255,255,255,.18);color:#fff;}
+.bzset-alert{display:flex;align-items:center;gap:12px;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 16px;margin-bottom:18px;cursor:pointer;font-size:13px;}
+.bzset-alert>div{flex:1;display:flex;flex-direction:column;gap:2px;}.bzset-alert span{color:var(--text-secondary);}
+.bzset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+.bzset-box{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--surface);}
+.bzset-box h4{margin:0 0 10px;font-size:14px;}
+.bzset-note{font-size:12.5px;color:var(--text-secondary);margin:0;}
+.bzset-msg{margin-top:12px;padding:9px 12px;border-radius:8px;font-size:13px;}
+.bzset-msg.error{background:#fee2e2;color:#991b1b;}.bzset-msg.warn{background:#eff6ff;color:#1e40af;}
+.bzset-timeline{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px;}
+.bzset-timeline .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle;}
+.dot.partnership{background:#8b5cf6;}.dot.sole{background:#16a34a;}.dot.other{background:#9ca3af;}
+.bzset-table{width:100%;border-collapse:collapse;font-size:13px;}
+.bzset-table th,.bzset-table td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle;}
+.bzset-table .num{text-align:right;white-space:nowrap;}
+.bzset-per{font-size:11px;color:var(--text-muted);}
+.bzset-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1821,6 +1837,8 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
     <button class="nav-item" onclick="exportBackup()"><span class="icon">⬇️</span>Export Backup</button>
     <button class="nav-item" onclick="openTrashModal()"><span class="icon">🗑️</span>Recently Deleted</button>
     <button class="nav-item" onclick="openActivityModal()"><span class="icon">📜</span>Activity Log</button>
+    <button class="nav-item" onclick="showPage('b-settings')"><span class="icon">⚙️</span>Business Settings
+      <span class="nbadge" id="nav-biz-settings-badge" style="display:none;"></span></button>
   </div>
 
   <div class="sidebar-footer">
@@ -3178,6 +3196,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
   <!-- Business (ported from the old Pokémon Resell Hub) -->
 <div class="page bz" id="page-b-dashboard">
       <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Dashboard</h2><p>Your business at a glance — revenue, profit, stock and upcoming orders.</p></div><button class="btn btn-primary no-print" onclick="openTaxReport()">🧾 Tax Report</button></div>
+      <div id="dash-period-alert"></div>
       <div class="grid-4" style="margin-bottom:20px;">
         <div class="stat-card"><div class="stat-value" id="stat-revenue">€0</div><div class="stat-label">Total Revenue</div><div class="stat-sub">All time</div></div>
         <div class="stat-card"><div class="stat-value" id="stat-profit">€0</div><div class="stat-label">Your Profit</div><div class="stat-sub">All time · your share</div></div>
@@ -3375,6 +3394,16 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
       <div class="kpi-grid" id="investor-kpi-grid" style="margin-bottom:20px;"></div>
 
       <div class="cf-cards-grid" id="investor-list"></div>
+    </div>
+
+<div class="page bz" id="page-b-settings">
+      <div class="section-header" style="margin-bottom:18px;">
+        <div>
+          <h2>⚙️ Business Settings</h2>
+          <p style="color:var(--text-secondary);margin-top:4px;font-size:13px;">Dates and figures the reports use. Changing them never edits your sales; anything that no longer matches is listed for you to review.</p>
+        </div>
+      </div>
+      <div id="bzset-content"></div>
     </div>
 
 </main>
@@ -5139,6 +5168,7 @@ function renderPage(id) {
   if (id === 'b-analytics') renderBizAnalytics();
   if (id === 'b-cashflow') renderBizCashFlow();
   if (id === 'b-investors') renderBizInvestors();
+  if (id === 'b-settings') renderBizSettings();
   if (id === 'c-commonapp') renderCommonApp();
 }
 
@@ -15548,6 +15578,7 @@ setInterval(initDateGreeting,60000);
   </div>
 </div>
 
+<script src="bz-calc.js?v=1"></script>
 <script>
 // ============================================================
 // BUSINESS — ported from the old Pokémon Resell Hub.
@@ -15556,7 +15587,7 @@ setInterval(initDateGreeting,60000);
 // ============================================================
 (function () {
 const BZ_DEFAULTS = () => ({ sales: [], inventory: [], orders: [], deals: [], channels: [], investments: [], buyers: [],
-  trash: [], activityLog: [], balanceBaseline: null, balanceBaselineDate: null });
+  trash: [], activityLog: [], balanceBaseline: null, balanceBaselineDate: null, settings: {} });
 function rawStore() { if (!DB.bz) DB.bz = BZ_DEFAULTS(); return DB.bz; }
 function ensureStore() {
   const d = BZ_DEFAULTS(), s = rawStore();
@@ -15567,6 +15598,9 @@ const BZ = new Proxy({}, {
   get: (t, k) => rawStore()[k],
   set: (t, k, v) => { rawStore()[k] = v; return true; },
 });
+// Business periods etc., with defaults filled in (see bz-calc.js).
+function bzSettings() { return BzCalc.withDefaults(rawStore().settings); }
+function shareForDate(date) { return BzCalc.myShareFor(date, bzSettings()); }
 
 // Records entered in My Hub's previous (simpler) Business section are converted once into the new shape.
 function migrateLegacy() {
@@ -15603,9 +15637,7 @@ function bzEnsure() {
 
 // Brings records over from an old-hub backup (the JSON "Export Backup" file). Anything already imported is
 // replaced only if it came from the legacy conversion above; records you've edited since are left alone.
-// Every imported sale is from the 50/50 period, so it counts at profitShare 0.5.
-// The 50/50 profit split ended on this date: sales dated on/after it are fully mine (profitShare 1).
-const SPLIT_ENDS = '2026-10-25';
+// Imported sales without a stored share get the share of their date's period (Business Settings).
 function importOldHub(p, opts) {
   opts = opts || {};
   const s = rawStore();
@@ -15621,7 +15653,7 @@ function importOldHub(p, opts) {
       if (existing && !existing._legacy && !opts.overwrite) return;
       s[k] = s[k].filter(x => x.id !== rec.id && !(bare && x.id === bare && x._legacy));
       const copy = clone(rec);
-      if (k === 'sales') copy.profitShare = (existing && existing.profitShare != null) ? existing.profitShare : (copy.profitShare !== undefined ? copy.profitShare : (copy.date >= SPLIT_ENDS ? 1 : 0.5));
+      if (k === 'sales') copy.profitShare = (existing && existing.profitShare != null) ? existing.profitShare : (copy.profitShare !== undefined ? copy.profitShare : shareForDate(copy.date));
       s[k].push(copy); added++;
     });
     counts[k] = added;
@@ -15706,11 +15738,13 @@ function renderCurrentPage() {
     case 'b-calendar': renderCalendar(); break;
     case 'b-analytics': renderAnalytics(); break;
     case 'b-investors': renderInvestorsPage(); break;
+    case 'b-settings': renderSettingsPage(); break;
   }
 }
 
 // Sidebar badges: low-stock items and supplier orders arriving soon.
 function updateBizBadges() {
+  updateSettingsBadge();
   const lowBadge = document.getElementById('nav-biz-low-badge');
   if (lowBadge) {
     const low = BZ.inventory.filter(i => i.qty > 0 && i.qty <= i.threshold).length;
@@ -15924,6 +15958,8 @@ function renderDashboard(){
   document.getElementById('stat-inv-sub').textContent = BZ.inventory.length + ' items';
   document.getElementById('stat-upcoming').textContent = in30;
   renderFulfilmentsCard();
+  renderPeriodAlert();
+  updateSettingsBadge();
 
   const recent = [...BZ.sales].sort((a,b) => b.date.localeCompare(a.date)).slice(0,6);
   document.getElementById('dash-recent-sales').innerHTML = recent.length ? recent.map(s => `
@@ -16174,7 +16210,7 @@ function saveSale(){
   } else {
     data.id = uid();
     data.loggedBy = currentUserEmail();
-    data.profitShare = 1;
+    data.profitShare = shareForDate(data.date);
     if (dealId) {
       // Converted from an already-agreed, already-paid deal — no need to wait on confirmation.
       data.cashStatus = 'received';
@@ -16378,7 +16414,7 @@ function saveMultiSale(){
       price, cost: r.cost,
       fee: feePerItem, shipping: shippingPerItem, notes,
       orderId: orderId || '', orderItemId: orderItemId || '',
-      groupId, __order: idx, loggedBy: currentUserEmail(), cashStatus, cashInDate, profitShare: 1, ...fulfil.fields,
+      groupId, __order: idx, loggedBy: currentUserEmail(), cashStatus, cashInDate, profitShare: shareForDate(date), ...fulfil.fields,
     };
     if (!data.orderId) {
       const match = findAvailableOrderItem(r.item, r.qty, date);
@@ -17959,12 +17995,131 @@ function bzCalendarItems() {
 }
 
 
+// -------- Business Settings: periods + checking sales against them --------
+const PERIOD_LABEL = { partnership: 'Partnership', sole: 'Sole trader', before: 'Before the partnership', gap: 'Between periods', none: 'No date' };
+function pctText(f) { return Math.round(f * 1000) / 10 + '%'; }
+function partnerName() { return bzSettings().partnership.partner || 'your partner'; }
+
+function renderPeriodAlert() {
+  const el = document.getElementById('dash-period-alert');
+  if (!el) return;
+  const n = BzCalc.shareMismatches(BZ.sales, bzSettings()).length, probs = BzCalc.checkPeriods(bzSettings()).filter(p => p.level === 'error');
+  if (!n && !probs.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="bzset-alert" onclick="showPage('b-settings')">⚠️ <div><strong>${probs.length ? 'Your business periods need fixing' : `${n} sale${n === 1 ? '' : 's'} don't match your business periods`}</strong>
+    <span>${probs.length ? escapeHtml(probs[0].msg) : 'Their profit share differs from the period their date falls in. Nothing has been changed.'}</span></div><button class="btn btn-secondary btn-sm">Review</button></div>`;
+}
+function updateSettingsBadge() {
+  const b = document.getElementById('nav-biz-settings-badge');
+  if (!b) return;
+  const n = BzCalc.shareMismatches(BZ.sales, bzSettings()).length + BzCalc.checkPeriods(bzSettings()).filter(p => p.level === 'error').length;
+  b.textContent = n; b.style.display = n ? '' : 'none';
+}
+
+function renderSettingsPage() {
+  const el = document.getElementById('bzset-content');
+  if (!el) return;
+  const st = bzSettings(), p = st.partnership, probs = BzCalc.checkPeriods(st);
+  const mine = Number(p.mySharePct), theirs = 100 - mine;
+  const counts = { partnership: 0, sole: 0, before: 0, gap: 0, none: 0 };
+  BZ.sales.forEach(x => { counts[BzCalc.periodOf(x.date, st)]++; });
+  const mism = BzCalc.shareMismatches(BZ.sales, st).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const reviewed = BZ.sales.filter(x => x.shareReviewed);
+  el.innerHTML = `
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-title">Business periods</div>
+    <div class="bzset-grid">
+      <div class="bzset-box">
+        <h4>🤝 Partnership</h4>
+        <div class="form-row">
+          <div class="form-group"><label>Start date</label><input type="date" id="bzset-p-start" value="${p.start || ''}"></div>
+          <div class="form-group"><label>End date (last day)</label><input type="date" id="bzset-p-end" value="${p.end || ''}"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Partner's name</label><input type="text" id="bzset-p-name" value="${escapeHtml(p.partner || '')}" placeholder="e.g. first name"></div>
+          <div class="form-group"><label>Your share of profit (%)</label><input type="number" id="bzset-p-pct" min="0" max="100" step="1" value="${mine}"></div>
+        </div>
+      </div>
+      <div class="bzset-box">
+        <h4>🧑‍💼 Sole trader</h4>
+        <div class="form-group"><label>Start date (as registered with Revenue)</label><input type="date" id="bzset-sole" value="${st.soleTraderStart || ''}"></div>
+        <p class="bzset-note">From this date every sale's profit is 100% yours.</p>
+      </div>
+    </div>
+    ${probs.map(x => `<div class="bzset-msg ${x.level}">${x.level === 'error' ? '⛔' : 'ℹ️'} ${escapeHtml(x.msg)}</div>`).join('')}
+    <div class="bzset-timeline">
+      <div><span class="dot partnership"></span><strong>${fmtDate(p.start)} – ${fmtDate(p.end)}</strong> · Partnership · you ${mine}% / ${escapeHtml(p.partner || 'partner')} ${theirs}% · ${counts.partnership} sale${counts.partnership === 1 ? '' : 's'}</div>
+      <div><span class="dot sole"></span><strong>From ${fmtDate(st.soleTraderStart)}</strong> · Sole trader · 100% yours · ${counts.sole} sale${counts.sole === 1 ? '' : 's'}</div>
+      ${counts.before ? `<div><span class="dot other"></span>${counts.before} sale${counts.before === 1 ? '' : 's'} dated before the partnership started</div>` : ''}
+      ${counts.gap ? `<div><span class="dot other"></span>${counts.gap} sale${counts.gap === 1 ? '' : 's'} dated between the two periods</div>` : ''}
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px;"><button class="btn btn-primary" onclick="saveBizPeriods()">Save periods</button></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Sales vs. periods</div>
+    <p class="bzset-note" style="margin-bottom:12px;">Each sale stores the profit share it was logged with. Until now the hub ended the 50/50 split on <strong>25/10/2026</strong>, but you registered as a sole trader from <strong>27/09/2026</strong>, so sales in between may still be at 50%. Pick for each one; nothing changes unless you click.</p>
+    ${mism.length ? `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <strong>${mism.length} sale${mism.length === 1 ? '' : 's'} to review</strong>
+        <button class="btn btn-secondary btn-sm" onclick="fixAllShares()">Use the period's share for all ${mism.length}</button>
+      </div>
+      <div class="table-wrap"><table class="bzset-table"><thead><tr><th>Date</th><th>Item</th><th class="num">Profit</th><th>Stored share</th><th>Period says</th><th></th></tr></thead><tbody>
+      ${mism.map(x => { const want = shareForDate(x.date), per = BzCalc.periodOf(x.date, st); return `<tr>
+        <td>${fmtDate(x.date)}</td><td>${escapeHtml(x.item || '')}${x.qty > 1 ? ' × ' + x.qty : ''}</td><td class="num">${fmtMoney(saleProfit(x))}</td>
+        <td>${pctText(saleShare(x))}</td><td>${pctText(want)} <span class="bzset-per">${PERIOD_LABEL[per]}</span></td>
+        <td class="bzset-acts"><button class="btn btn-primary btn-sm" onclick="setSaleShare('${x.id}')">Use ${pctText(want)}</button><button class="btn btn-secondary btn-sm" onclick="keepSaleShare('${x.id}')">Keep ${pctText(saleShare(x))}</button></td></tr>`; }).join('')}
+      </tbody></table></div>` : `<div class="empty-state" style="padding:18px;"><p>✅ Every sale's profit share matches its period.</p></div>`}
+    ${reviewed.length ? `<p class="bzset-note" style="margin-top:12px;">${reviewed.length} sale${reviewed.length === 1 ? '' : 's'} you chose to keep as they are. <a href="#" onclick="unreviewShares();return false;">Check them again</a></p>` : ''}
+  </div>`;
+}
+
+function saveBizPeriods() {
+  const v = id => document.getElementById(id).value;
+  const next = Object.assign({}, rawStore().settings || {}, {
+    partnership: { start: v('bzset-p-start'), end: v('bzset-p-end'), partner: v('bzset-p-name').trim(), mySharePct: Number(v('bzset-p-pct')) },
+    soleTraderStart: v('bzset-sole'),
+  });
+  const errs = BzCalc.checkPeriods(next).filter(x => x.level === 'error');
+  if (errs.length) { alert(errs.map(x => x.msg).join('\n')); return; }
+  const before = JSON.stringify(bzSettings());
+  rawStore().settings = next;
+  if (JSON.stringify(bzSettings()) !== before) logActivity(`Business periods: partnership ${fmtDate(next.partnership.start)}–${fmtDate(next.partnership.end)} (you ${next.partnership.mySharePct}%), sole trader from ${fmtDate(next.soleTraderStart)}`);
+  save();
+  if (typeof showToast === 'function') showToast('Periods saved');
+}
+function setSaleShare(id) {
+  const x = BZ.sales.find(s => s.id === id); if (!x) return;
+  const from = saleShare(x), to = shareForDate(x.date);
+  x.profitShare = to; delete x.shareReviewed;
+  logActivity(`Profit share for ${x.item} (${fmtDate(x.date)}): ${pctText(from)} → ${pctText(to)}`);
+  save();
+}
+function keepSaleShare(id) {
+  const x = BZ.sales.find(s => s.id === id); if (!x) return;
+  x.shareReviewed = true;
+  logActivity(`Kept profit share ${pctText(saleShare(x))} for ${x.item} (${fmtDate(x.date)})`);
+  save();
+}
+function fixAllShares() {
+  const list = BzCalc.shareMismatches(BZ.sales, bzSettings());
+  if (!list.length || !confirm(`Set ${list.length} sale${list.length === 1 ? '' : 's'} to the profit share of the period they fall in? You can undo this.`)) return;
+  list.forEach(x => { x.profitShare = shareForDate(x.date); });
+  logActivity(`Profit share set from business periods for ${list.length} sale${list.length === 1 ? '' : 's'}`);
+  save();
+}
+function unreviewShares() {
+  BZ.sales.forEach(x => { delete x.shareReviewed; });
+  logActivity('Cleared "keep as is" on profit shares');
+  save();
+}
+
 // -------- expose what the HTML calls --------
 Object.assign(window, {
   addMultiSaleItemRow, addOrderItemRow, changeCalMonth, clearBalanceBaseline, computeMultiSalePreview, computeRefundPreview, computeSalePreview, deleteChannel, deleteInventoryItem, deleteInvestment, deleteOrder, deleteSale, deleteSaleGroup, markOrderArrived, markOrderPlaced, markSaleCashPending, markSaleCashReceived, markSaleShipped, onMultiSaleItemNameInput, openBalanceModal, openChannelModal, openInventoryModal, openInvestmentModal, openInvestorReportModal, openMultiSaleModal, openOrderModal, openRefundModal, openSaleModal, permanentlyDelete, removeMultiSaleItemRow, removeOrderItemRow, renderAnalytics, restoreFromTrash, saveBalanceBaseline, saveChannel, saveInventoryItem, saveInvestment, saveMultiSale, saveOrder, saveRefund, saveSale, setInvCatFilter, syncSaleItemFromInventory, toggleCfCompleted, toggleInvestmentPaid, toggleSaleGroup, undoRefund,
   renderBizDashboard: renderDashboard, renderBizSales: renderSales, renderBizInventory: renderInventory,
   renderBizCashFlow: renderCashFlow, renderBizCalendar: renderCalendar, renderBizAnalytics: renderAnalytics,
-  renderBizInvestors: renderInvestorsPage,
+  renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage,
+  saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges,
   bzImportOldHub: importOldHub,
