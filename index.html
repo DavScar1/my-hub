@@ -1402,6 +1402,9 @@ a:hover{text-decoration:underline;}
 .hist-changes{margin:0 0 10px 18px;padding:0 0 0 12px;font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;}
 .hist-older{margin:14px 0 2px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);}
 .bzset-rules{background:#111827;color:#e5e7eb;padding:10px 12px;border-radius:8px;font-size:11px;overflow-x:auto;white-space:pre;margin:8px 0;}
+.exp-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.exp-bar select{width:auto;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;background:var(--bg);}
+.exp-badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap;}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1832,6 +1835,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
     <button class="nav-item" onclick="showPage('b-cashflow')">
       <span class="icon">💸</span>Cash Flow
     </button>
+    <button class="nav-item" onclick="showPage('b-expenses')"><span class="icon">🧾</span>Expenses</button>
     <button class="nav-item" onclick="showPage('b-calendar')">
       <span class="icon">🗓️</span>Supplier Calendar
       <span class="nbadge" id="nav-biz-order-badge" style="display:none;"></span>
@@ -3338,7 +3342,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
           <div class="an-section-title" style="margin:0;">🗓️ Monthly Summary</div>
           <input type="month" id="month-picker" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;background:var(--bg);" onchange="renderAnalytics()">
         </div>
-        <div id="month-summary" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;"></div>
+        <div id="month-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;"></div>
       </div>
 
       <div class="kpi-grid" id="kpi-grid" style="margin-bottom:20px;grid-template-columns:repeat(4,1fr);"></div>
@@ -3352,7 +3356,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
             <input type="date" id="an-range-end" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;background:var(--bg);" onchange="renderAnalytics()">
           </div>
         </div>
-        <div id="an-range-summary" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;"></div>
+        <div id="an-range-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;"></div>
       </div>
 
       <div class="card hud-panel" style="margin-bottom:20px;">
@@ -3385,6 +3389,11 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
         </div>
       </div>
 
+      <div class="card" style="margin-bottom:20px;">
+        <div class="an-section-title">🧾 Expenses by category</div>
+        <div id="an-expenses"></div>
+      </div>
+
       <div class="card">
         <div class="an-section-title">🏦 Inventory Intelligence</div>
         <div id="an-inventory-intel"></div>
@@ -3403,6 +3412,17 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
       <div class="kpi-grid" id="investor-kpi-grid" style="margin-bottom:20px;"></div>
 
       <div class="cf-cards-grid" id="investor-list"></div>
+    </div>
+
+<div class="page bz" id="page-b-expenses">
+      <div class="section-header" style="margin-bottom:18px;">
+        <div>
+          <h2>🧾 Expenses</h2>
+          <p style="color:var(--text-secondary);margin-top:4px;font-size:13px;">Business costs other than stock, platform fees and postage on sales: supplies, card show tables, travel, subscriptions and so on. They go into the Tax Report and Analytics.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openExpenseModal()">+ Add expense</button>
+      </div>
+      <div id="exp-content"></div>
     </div>
 
 <div class="page bz" id="page-b-settings">
@@ -5214,6 +5234,7 @@ function renderPage(id) {
   if (id === 'b-cashflow') renderBizCashFlow();
   if (id === 'b-investors') renderBizInvestors();
   if (id === 'b-settings') renderBizSettings();
+  if (id === 'b-expenses') renderBizExpenses();
   if (id === 'c-commonapp') renderCommonApp();
 }
 
@@ -15601,6 +15622,28 @@ setInterval(initDateGreeting,60000);
   </div>
 </div>
 
+<div class="modal-overlay bz" id="expense-modal">
+  <div class="modal" style="max-width:520px;">
+    <h3 id="exp-modal-title">Add expense</h3>
+    <input type="hidden" id="exp-id">
+    <div class="form-row">
+      <div class="form-group"><label>Date</label><input type="date" id="exp-date" oninput="expPeriodHint()"></div>
+      <div class="form-group"><label>Amount (€)</label><input type="number" id="exp-amount" step="0.01" min="0" placeholder="0.00"></div>
+    </div>
+    <div class="form-group"><label>Category</label><select id="exp-category"></select></div>
+    <div class="form-group"><label>Description</label><input type="text" id="exp-desc" placeholder="e.g. 200 toploaders, table at Dublin card show"></div>
+    <div class="form-group"><label>Paid from</label><input type="text" id="exp-paidfrom" list="exp-paidfrom-list" placeholder="e.g. Business account, Personal card, Cash">
+      <datalist id="exp-paidfrom-list"></datalist></div>
+    <div class="form-group"><label>Notes <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label><input type="text" id="exp-notes"></div>
+    <div id="exp-receipt-slot"></div>
+    <div id="exp-period-hint" class="bzset-note" style="margin-top:4px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('expense-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExpense()">Save</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay bz" id="trash-modal">
   <div class="modal" style="max-width:560px;">
     <h3>Recently Deleted</h3>
@@ -15631,7 +15674,7 @@ setInterval(initDateGreeting,60000);
 // Everything is inside one closure; only the handlers the HTML calls are exposed on window.
 // ============================================================
 (function () {
-const BZ_DEFAULTS = () => ({ sales: [], inventory: [], orders: [], deals: [], channels: [], investments: [], buyers: [],
+const BZ_DEFAULTS = () => ({ sales: [], inventory: [], orders: [], deals: [], channels: [], investments: [], buyers: [], expenses: [],
   trash: [], activityLog: [], balanceBaseline: null, balanceBaselineDate: null, settings: {} });
 function rawStore() { if (!DB.bz) DB.bz = BZ_DEFAULTS(); return DB.bz; }
 function ensureStore() {
@@ -15804,6 +15847,7 @@ function renderCurrentPage() {
     case 'b-analytics': renderAnalytics(); break;
     case 'b-investors': renderInvestorsPage(); break;
     case 'b-settings': renderSettingsPage(); break;
+    case 'b-expenses': renderExpensesPage(); break;
   }
 }
 
@@ -15932,7 +15976,7 @@ function logActivity(action){
   if (BZ.activityLog.length > 300) BZ.activityLog.length = 300;
 }
 
-const TRASH_LABELS = { sales:'Sale', inventory:'Inventory', deals:'Deal', channels:'Channel',
+const TRASH_LABELS = { sales:'Sale', inventory:'Inventory', deals:'Deal', channels:'Channel', expenses:'Expense',
   priceRefs:'Price Ref', notes:'Note', pocketEntries:'Pocket', events:'Event',
   investments:'Investment', orders:'Order', buyers:'Buyer', tasks:'Task' };
 
@@ -17749,10 +17793,12 @@ function renderAnalytics(){
   const mRevenue = monthSales.reduce((a,s) => a + saleRevenue(s), 0);
   const mCost = monthSales.reduce((a,s) => a + saleCostTotal(s), 0);
   const mProfit = monthSales.reduce((a,s) => a + saleMyProfit(s), 0);
+  const mExp = expensesBetween(month + '-01', month + '-31');
   document.getElementById('month-summary').innerHTML = `
     <div class="stat-card"><div class="stat-value">${fmtMoney(mRevenue)}</div><div class="stat-label">Revenue</div></div>
     <div class="stat-card"><div class="stat-value">${fmtMoney(mCost)}</div><div class="stat-label">Cost + Fees</div></div>
-    <div class="stat-card"><div class="stat-value" style="color:${mProfit>=0?'#16a34a':'#dc2626'};">${fmtMoney(mProfit)}</div><div class="stat-label">Your Profit</div></div>
+    <div class="stat-card"><div class="stat-value">${fmtMoney(mExp.total)}</div><div class="stat-label">Expenses</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:${mProfit - mExp.mine>=0?'#16a34a':'#dc2626'};">${fmtMoney(mProfit - mExp.mine)}</div><div class="stat-label">Your Profit</div><div class="stat-sub">after expenses · ${fmtMoney(mProfit)} before</div></div>
     <div class="stat-card"><div class="stat-value">${monthSales.length}</div><div class="stat-label">Sales</div></div>`;
 
   const totalRevenue = BZ.sales.reduce((a,s) => a + saleRevenue(s), 0);
@@ -17775,11 +17821,19 @@ function renderAnalytics(){
   const rangeSales = BZ.sales.filter(s => s.date >= rangeStartEl.value && s.date <= rangeEndEl.value);
   const rangeRevenue = rangeSales.reduce((a,s) => a + saleRevenue(s), 0);
   const rangeCost = rangeSales.reduce((a,s) => a + saleCostTotal(s), 0);
-  const rangeProfit = rangeSales.reduce((a,s) => a + saleMyProfit(s), 0);
+  const rangeExp = expensesBetween(rangeStartEl.value, rangeEndEl.value);
+  const rangeProfit = rangeSales.reduce((a,s) => a + saleMyProfit(s), 0) - rangeExp.mine;
   document.getElementById('an-range-summary').innerHTML = `
-    <div class="stat-card"><div class="stat-value" style="color:${rangeProfit>=0?'#16a34a':'#dc2626'};">${fmtMoney(rangeProfit)}</div><div class="stat-label">Your Profit in Range</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:${rangeProfit>=0?'#16a34a':'#dc2626'};">${fmtMoney(rangeProfit)}</div><div class="stat-label">Your Profit in Range</div><div class="stat-sub">after ${fmtMoney(rangeExp.total)} expenses</div></div>
     <div class="stat-card"><div class="stat-value">${fmtMoney(rangeRevenue)}</div><div class="stat-label">Revenue in Range</div></div>
     <div class="stat-card"><div class="stat-value">${rangeSales.length}</div><div class="stat-label">Orders in Range</div></div>`;
+
+  // Expenses by category, per year
+  const expYears = [...new Set((BZ.expenses || []).map(e => (e.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+  document.getElementById('an-expenses').innerHTML = expYears.length ? `<table class="tbl"><thead><tr><th>Category</th>${expYears.map(y => `<th style="text-align:right;">${y}</th>`).join('')}</tr></thead><tbody>
+    ${EXP_CATS.filter(([k]) => (BZ.expenses || []).some(e => (e.category || 'other') === k)).map(([k]) => `<tr><td>${EXP_LABEL[k]}</td>${expYears.map(y => `<td style="text-align:right;">${fmtMoney((BZ.expenses || []).filter(e => (e.category || 'other') === k && (e.date || '').startsWith(y)).reduce((a, e) => a + num(e.amount), 0))}</td>`).join('')}</tr>`).join('')}
+    <tr><td style="font-weight:800;">Total</td>${expYears.map(y => `<td style="text-align:right;font-weight:800;">${fmtMoney((BZ.expenses || []).filter(e => (e.date || '').startsWith(y)).reduce((a, e) => a + num(e.amount), 0))}</td>`).join('')}</tr>
+  </tbody></table>` : `<div class="empty-state"><p>No expenses logged yet. <a href="#" onclick="showPage('b-expenses');return false;">Add one</a></p></div>`;
 
   // Revenue by product
   const byProduct = {};
@@ -18011,10 +18065,14 @@ function renderTaxReport() {
     <li><strong>Filing:</strong> the sole-trader return is Form 11, filed through ROS. The deadline is 31 October, usually extended to mid-November for ROS filers. Check the exact date on revenue.ie. Preliminary tax is due at the same time.</li>
     <li><strong>Records:</strong> keep sales records, receipts, invoices and bank statements for at least 6 years.</li>
   </ul>
-  <h4>Not tracked in My Hub</h4>
-  <div class="note">These expenses may be claimable but aren't in the figures above. Gather receipts for them: packaging and postage supplies bought in bulk, card sleeves and toploaders, storage, grading fees, the business share of phone and internet, travel to deliver or meet buyers, equipment (e.g. scales, label printer), and accountant fees. Capital allowances for equipment are separate.</div>`;
+  <h4>Expenses not logged yet?</h4>
+  <div class="note">Expenses in the Expenses page are included above. These may also be claimable if you haven't logged them: Gather receipts for them: packaging and postage supplies bought in bulk, card sleeves and toploaders, storage, grading fees, the business share of phone and internet, travel to deliver or meet buyers, equipment (e.g. scales, label printer), and accountant fees. Capital allowances for equipment are separate.</div>`;
 
-  h += `<h4>Appendix: every sale in ${year} (${d.rows.length} lines)</h4><div class="tbl-wrap"><table style="font-size:11.5px;"><thead><tr><th>Date</th><th>Platform</th><th>Item</th><th class="num">Qty</th><th class="num">Sold</th><th class="num">Refund</th><th class="num">Cost</th><th class="num">Fees</th><th class="num">Ship</th><th class="num">Net</th><th class="num">Share</th></tr></thead><tbody>
+  const yExp = (BZ.expenses || []).filter(e => (e.date || '').slice(0, 4) === year).sort((a, b) => a.date.localeCompare(b.date));
+  if (yExp.length) h += `<h4>Appendix A: expenses in ${year} (${yExp.length})</h4><div class="tbl-wrap"><table style="font-size:11.5px;"><thead><tr><th>Date</th><th>Period</th><th>Category</th><th>Description</th><th>Paid from</th><th>Receipt</th><th class="num">Amount</th></tr></thead><tbody>
+    ${yExp.map(e => `<tr><td>${fmtDate(e.date)}</td><td>${({ partnership: 'Partnership', sole: 'Sole trader' })[BzCalc.periodOf(e.date, bzSettings())] || 'Other'}</td><td>${EXP_LABEL[e.category] || EXP_LABEL.other}</td><td>${escapeHtml(e.description || '')}</td><td>${escapeHtml(e.paidFrom || '')}</td><td>${(e.receipts || []).length ? '✓' : '—'}</td><td class="num">${m(num(e.amount))}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="6">Total</td><td class="num">${m(yExp.reduce((a, e) => a + num(e.amount), 0))}</td></tr></tbody></table></div>`;
+  h += `<h4>Appendix${yExp.length ? ' B' : ''}: every sale in ${year} (${d.rows.length} lines)</h4><div class="tbl-wrap"><table style="font-size:11.5px;"><thead><tr><th>Date</th><th>Platform</th><th>Item</th><th class="num">Qty</th><th class="num">Sold</th><th class="num">Refund</th><th class="num">Cost</th><th class="num">Fees</th><th class="num">Ship</th><th class="num">Net</th><th class="num">Share</th></tr></thead><tbody>
     ${d.rows.map(r => `<tr><td>${fmtDate(r.s.date)}</td><td>${escapeHtml(r.s.platform || '')}</td><td>${escapeHtml(r.s.item)}</td><td class="num">${r.s.qty}</td><td class="num">${m(r.gross)}</td><td class="num">${r.refund ? m(-r.refund) : ''}</td><td class="num">${m(r.cogs)}</td><td class="num">${m(r.fee)}</td><td class="num">${m(r.ship + r.retShip)}</td><td class="num">${m(r.net)}</td><td class="num">${Math.round(r.share * 100)}%</td></tr>`).join('') || '<tr><td colspan="11" style="color:#9ca3af;">No sales.</td></tr>'}
   </tbody></table></div>
   <p class="sub" style="margin-top:18px;">This report summarises your own records to help you prepare your return. It is not tax advice. Have your accountant or Revenue confirm the treatment of anything unusual.</p>`;
@@ -18135,6 +18193,114 @@ function bzCalendarItems() {
   return items;
 }
 
+
+// -------- Expenses --------
+const EXP_CATS = [['supplies', 'Supplies', '📦'], ['tables', 'Card show tables', '🎪'], ['travel', 'Travel', '🚗'], ['software', 'Software & subscriptions', '💻'],
+  ['phone', 'Phone / internet (business share)', '📱'], ['bank', 'Bank fees', '🏦'], ['other', 'Other', '🧾']];
+const EXP_LABEL = Object.fromEntries(EXP_CATS.map(([k, l, i]) => [k, i + ' ' + l]));
+let _expYear = '', _expCat = '';
+// Your share of an expense: the partnership split during the partnership, otherwise all of it.
+function expenseMine(e) { const st = bzSettings(); return num(e.amount) * (BzCalc.periodOf(e.date, st) === 'partnership' ? Number(st.partnership.mySharePct) / 100 : 1); }
+function periodBadge(date) {
+  const p = BzCalc.periodOf(date, bzSettings());
+  const t = { partnership: ['Partnership', '#8b5cf6'], sole: ['Sole trader', '#16a34a'] }[p] || ['Other', '#9ca3af'];
+  return `<span class="exp-badge" style="--c:${t[1]};">${t[0]}</span>`;
+}
+function renderExpensesPage() {
+  const el = document.getElementById('exp-content'); if (!el) return;
+  const all = (BZ.expenses || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const years = [...new Set(all.map(e => (e.date || '').slice(0, 4)).filter(Boolean).concat([todayISO().slice(0, 4)]))].sort().reverse();
+  if (!_expYear || !years.includes(_expYear)) _expYear = years[0];
+  const yearList = all.filter(e => (e.date || '').slice(0, 4) === _expYear);
+  const list = yearList.filter(e => !_expCat || e.category === _expCat);
+  const total = yearList.reduce((a, e) => a + num(e.amount), 0), mine = yearList.reduce((a, e) => a + expenseMine(e), 0);
+  const byCat = {}; yearList.forEach(e => { byCat[e.category || 'other'] = (byCat[e.category || 'other'] || 0) + num(e.amount); });
+  const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+  el.innerHTML = `
+    <div class="exp-bar">
+      <select onchange="_expYear=this.value;renderExpensesPage()">${years.map(y => `<option value="${y}"${y === _expYear ? ' selected' : ''}>${y}</option>`).join('')}</select>
+      <select onchange="_expCat=this.value;renderExpensesPage()"><option value="">All categories</option>${EXP_CATS.map(([k, l]) => `<option value="${k}"${k === _expCat ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    </div>
+    <div class="grid-4" style="margin-bottom:20px;">
+      <div class="stat-card"><div class="stat-value">${fmtMoney(total)}</div><div class="stat-label">Expenses ${_expYear}</div><div class="stat-sub">${yearList.length} item${yearList.length === 1 ? '' : 's'}</div></div>
+      <div class="stat-card"><div class="stat-value">${fmtMoney(mine)}</div><div class="stat-label">Your share</div><div class="stat-sub">Partnership costs split</div></div>
+      <div class="stat-card"><div class="stat-value">${top ? fmtMoney(top[1]) : '—'}</div><div class="stat-label">Biggest category</div><div class="stat-sub">${top ? EXP_LABEL[top[0]] : 'None yet'}</div></div>
+      <div class="stat-card"><div class="stat-value">${yearList.filter(e => !(e.receipts && e.receipts.length)).length}</div><div class="stat-label">Without a receipt</div><div class="stat-sub">Keep receipts 6 years</div></div>
+    </div>
+    <div class="card">
+      ${list.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid from</th><th>Period</th><th>Receipt</th><th style="text-align:right;">Amount</th><th></th></tr></thead><tbody>
+        ${list.map(e => `<tr>
+          <td>${fmtDate(e.date)}</td><td>${EXP_LABEL[e.category] || EXP_LABEL.other}</td>
+          <td>${escapeHtml(e.description || '')}${e.notes ? `<div style="color:var(--text-muted);font-size:11px;">${escapeHtml(e.notes)}</div>` : ''}</td>
+          <td>${escapeHtml(e.paidFrom || '')}</td><td>${periodBadge(e.date)}</td>
+          <td>${typeof receiptCellHTML === 'function' ? receiptCellHTML(e) : ''}</td>
+          <td style="text-align:right;font-weight:700;">${fmtMoney(num(e.amount))}</td>
+          <td style="white-space:nowrap;"><button class="icon-btn" title="Edit" onclick="openExpenseModal('${e.id}')">✏️</button><button class="icon-btn" title="Delete" onclick="deleteExpense('${e.id}')">🗑️</button></td>
+        </tr>`).join('')}
+        <tr><td colspan="6" style="font-weight:800;">Total</td><td style="text-align:right;font-weight:800;">${fmtMoney(list.reduce((a, e) => a + num(e.amount), 0))}</td><td></td></tr>
+      </tbody></table></div>` : `<div class="empty-state"><p>No expenses${_expCat ? ' in this category' : ''} for ${_expYear}.</p><button class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add expense</button></div>`}
+    </div>`;
+}
+function openExpenseModal(id) {
+  const e = id ? (BZ.expenses || []).find(x => x.id === id) : null;
+  document.getElementById('exp-modal-title').textContent = e ? 'Edit expense' : 'Add expense';
+  document.getElementById('exp-id').value = e ? e.id : '';
+  document.getElementById('exp-date').value = e ? e.date : todayISO();
+  document.getElementById('exp-amount').value = e ? num(e.amount).toFixed(2) : '';
+  document.getElementById('exp-category').innerHTML = EXP_CATS.map(([k, l, i]) => `<option value="${k}">${i} ${l}</option>`).join('');
+  document.getElementById('exp-category').value = e ? (e.category || 'other') : 'supplies';
+  document.getElementById('exp-desc').value = e ? (e.description || '') : '';
+  document.getElementById('exp-paidfrom').value = e ? (e.paidFrom || '') : '';
+  document.getElementById('exp-notes').value = e ? (e.notes || '') : '';
+  const used = [...new Set((BZ.expenses || []).map(x => x.paidFrom).filter(Boolean).concat(['Business account', 'Personal card', 'Cash', 'PayPal']))];
+  document.getElementById('exp-paidfrom-list').innerHTML = used.map(v => `<option value="${escapeHtml(v)}">`).join('');
+  if (typeof receiptSlotRender === 'function') receiptSlotRender('exp', e);
+  expPeriodHint();
+  openModalEl('expense-modal');
+}
+function expPeriodHint() {
+  const d = document.getElementById('exp-date').value, st = bzSettings(), p = BzCalc.periodOf(d, st);
+  document.getElementById('exp-period-hint').innerHTML = !d ? '' : p === 'partnership'
+    ? `Partnership period: split ${Number(st.partnership.mySharePct)}/${100 - Number(st.partnership.mySharePct)} with ${escapeHtml(st.partnership.partner || 'your partner')}.`
+    : p === 'sole' ? 'Sole trader period: 100% yours.' : 'Outside both business periods.';
+}
+function saveExpense() {
+  const id = document.getElementById('exp-id').value;
+  const amount = Math.round(num(document.getElementById('exp-amount').value) * 100) / 100;
+  const data = {
+    date: document.getElementById('exp-date').value,
+    category: document.getElementById('exp-category').value,
+    amount,
+    description: document.getElementById('exp-desc').value.trim(),
+    paidFrom: document.getElementById('exp-paidfrom').value.trim(),
+    notes: document.getElementById('exp-notes').value.trim(),
+  };
+  if (!data.date) { alert('Pick the date of the expense.'); return; }
+  if (!(amount > 0)) { alert('Enter the amount.'); return; }
+  if (!data.description) { alert('Add a short description, e.g. what you bought.'); return; }
+  if (typeof receiptSlotRead === 'function') { const r = receiptSlotRead('exp'); if (r.error) { alert(r.error); return; } data.receipts = r.receipts; }
+  BZ.expenses = BZ.expenses || [];
+  if (id) {
+    const e = BZ.expenses.find(x => x.id === id); if (!e) return;
+    Object.assign(e, data);
+    logActivity(`Edited expense: ${data.description} — ${fmtMoney(amount)}`);
+  } else {
+    BZ.expenses.push(Object.assign({ id: uid(), loggedBy: currentUserEmail() }, data));
+    logActivity(`Added expense: ${data.description} — ${fmtMoney(amount)}`);
+  }
+  closeModal('expense-modal');
+  save();
+}
+function deleteExpense(id) {
+  const e = (BZ.expenses || []).find(x => x.id === id); if (!e) return;
+  if (!confirm('Delete this expense? You can restore it from Recently Deleted.')) return;
+  softDelete('expenses', id, `${e.description} — ${fmtMoney(num(e.amount))} (${fmtDate(e.date)})`);
+}
+// For Analytics: expenses between two dates (inclusive), total and your share.
+function expensesBetween(from, to) {
+  const l = (BZ.expenses || []).filter(e => e.date >= from && e.date <= to);
+  return { total: l.reduce((a, e) => a + num(e.amount), 0), mine: l.reduce((a, e) => a + expenseMine(e), 0), list: l };
+}
 
 // -------- Business Settings: periods + checking sales against them --------
 const PERIOD_LABEL = { partnership: 'Partnership', sole: 'Sole trader', before: 'Before the partnership', gap: 'Between periods', none: 'No date' };
@@ -18310,7 +18476,8 @@ Object.assign(window, {
   addMultiSaleItemRow, addOrderItemRow, changeCalMonth, clearBalanceBaseline, computeMultiSalePreview, computeRefundPreview, computeSalePreview, deleteChannel, deleteInventoryItem, deleteInvestment, deleteOrder, deleteSale, deleteSaleGroup, markOrderArrived, markOrderPlaced, markSaleCashPending, markSaleCashReceived, markSaleShipped, onMultiSaleItemNameInput, openBalanceModal, openChannelModal, openInventoryModal, openInvestmentModal, openInvestorReportModal, openMultiSaleModal, openOrderModal, openRefundModal, openSaleModal, permanentlyDelete, removeMultiSaleItemRow, removeOrderItemRow, renderAnalytics, restoreFromTrash, saveBalanceBaseline, saveChannel, saveInventoryItem, saveInvestment, saveMultiSale, saveOrder, saveRefund, saveSale, setInvCatFilter, syncSaleItemFromInventory, toggleCfCompleted, toggleInvestmentPaid, toggleSaleGroup, undoRefund,
   renderBizDashboard: renderDashboard, renderBizSales: renderSales, renderBizInventory: renderInventory,
   renderBizCashFlow: renderCashFlow, renderBizCalendar: renderCalendar, renderBizAnalytics: renderAnalytics,
-  renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage,
+  renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage, renderBizExpenses: renderExpensesPage,
+  renderExpensesPage, openExpenseModal, saveExpense, deleteExpense, expPeriodHint,
   saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,
