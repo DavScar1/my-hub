@@ -1387,7 +1387,7 @@ a:hover{text-decoration:underline;}
 .bzset-box h4{margin:0 0 10px;font-size:14px;}
 .bzset-note{font-size:12.5px;color:var(--text-secondary);margin:0;}
 .bzset-msg{margin-top:12px;padding:9px 12px;border-radius:8px;font-size:13px;}
-.bzset-msg.error{background:#fee2e2;color:#991b1b;}.bzset-msg.warn{background:#eff6ff;color:#1e40af;}
+.bzset-msg.error{background:#fee2e2;color:#991b1b;}.bzset-msg.ok{background:#dcfce7;color:#166534;}.bzset-msg.warn{background:#eff6ff;color:#1e40af;}
 .bzset-timeline{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px;}
 .bzset-timeline .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle;}
 .dot.partnership{background:#8b5cf6;}.dot.sole{background:#16a34a;}.dot.other{background:#9ca3af;}
@@ -1704,6 +1704,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 }
 
 </style>
+<script src="bz-calc.js?v=3"></script>
 </head>
 <body>
 
@@ -4842,10 +4843,33 @@ function ensureDBDefaults() {
   }
 }
 
+// Business money is saved as whole cents (bz-calc.js) and used as euros in the app.
+window.dbToStored = function(db) {
+  if (db.bz && window.BzCalc && !db.bz._moneyChecked) bzMoneyFirstCheck(db.bz);
+  const out = JSON.parse(JSON.stringify(db));
+  if (out.bz && window.BzCalc) out.bz = BzCalc.storeMoney(out.bz);
+  return out;
+};
+window.dbFromStored = function(data) {
+  if (data && data.bz && window.BzCalc) data.bz = BzCalc.loadMoney(data.bz);
+  return data;
+};
+// The first time business data is saved in cents: check what that changes and keep a copy from before.
+function bzMoneyFirstCheck(bz) {
+  const hasData = ['sales', 'orders', 'inventory', 'investments'].some(k => (bz[k] || []).length);
+  if (!hasData) return;
+  try {
+    if (!localStorage.getItem('myHubBzEuroBackup')) localStorage.setItem('myHubBzEuroBackup', JSON.stringify({ at: new Date().toISOString(), bz }));
+  } catch (e) {}
+  const r = BzCalc.moneyCheck(bz);
+  bz._moneyChecked = { at: new Date().toISOString(), lines: r.lines, changed: r.changed, worstTotalDiffC: r.worstTotalDiffC,
+    diffs: Object.keys(r.totals).filter(k => r.totals[k].beforeC !== r.totals[k].afterC).map(k => ({ field: k, beforeC: r.totals[k].beforeC, afterC: r.totals[k].afterC })) };
+}
+
 function load() {
   const cSaved = localStorage.getItem('myHubCollegeDB');
   if (cSaved) { try {
-    const p = JSON.parse(cSaved);
+    const p = window.dbFromStored(JSON.parse(cSaved));
     // A training plan saved in the first format means this device's later changes never reached the cloud.
     window._localUnsynced = !!(p.gymPlan && Array.isArray((p.gymPlan.weeks || [])[0]));
     Object.assign(DB, p);
@@ -4855,7 +4879,7 @@ function load() {
 
 function save() {
   DB._savedAt = Date.now();
-  localStorage.setItem('myHubCollegeDB', JSON.stringify(DB));
+  localStorage.setItem('myHubCollegeDB', JSON.stringify(window.dbToStored(DB)));
   if (window.cloudSync) window.cloudSync();
 }
 
@@ -4892,7 +4916,7 @@ window.showSyncProblem = function(html) {
   el.innerHTML = html;
 };
 window.getDBSnapshot = function() {
-  return JSON.parse(JSON.stringify(DB));
+  return window.dbToStored(DB);
 };
 
 window.applyRemoteUpdate = function(data) {
@@ -4900,9 +4924,9 @@ window.applyRemoteUpdate = function(data) {
   const remoteTime = data._savedAt || 0;
   if (localTime > remoteTime + 3000) return; // local is newer — don't overwrite
   Object.keys(DB).forEach(k => delete DB[k]);
-  Object.assign(DB, data);
+  Object.assign(DB, window.dbFromStored(JSON.parse(JSON.stringify(data))));
   ensureDBDefaults();
-  localStorage.setItem('myHubCollegeDB', JSON.stringify(DB));
+  localStorage.setItem('myHubCollegeDB', JSON.stringify(window.dbToStored(DB)));
   renderAll();
 };
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
@@ -15578,7 +15602,6 @@ setInterval(initDateGreeting,60000);
   </div>
 </div>
 
-<script src="bz-calc.js?v=1"></script>
 <script>
 // ============================================================
 // BUSINESS — ported from the old Pokémon Resell Hub.
@@ -18070,7 +18093,31 @@ function renderSettingsPage() {
         <td class="bzset-acts"><button class="btn btn-primary btn-sm" onclick="setSaleShare('${x.id}')">Use ${pctText(want)}</button><button class="btn btn-secondary btn-sm" onclick="keepSaleShare('${x.id}')">Keep ${pctText(saleShare(x))}</button></td></tr>`; }).join('')}
       </tbody></table></div>` : `<div class="empty-state" style="padding:18px;"><p>✅ Every sale's profit share matches its period.</p></div>`}
     ${reviewed.length ? `<p class="bzset-note" style="margin-top:12px;">${reviewed.length} sale${reviewed.length === 1 ? '' : 's'} you chose to keep as they are. <a href="#" onclick="unreviewShares();return false;">Check them again</a></p>` : ''}
+  </div>
+  ${recordsCardHTML()}`;
+}
+function recordsCardHTML() {
+  const mc = rawStore()._moneyChecked;
+  let backup = null; try { backup = JSON.parse(localStorage.getItem('myHubBzEuroBackup') || 'null'); } catch (e) {}
+  const label = { 'sales.price': 'Sales revenue', 'sales.cost': 'Cost of sales', 'sales.fee': 'Platform fees', 'sales.shipping': 'Shipping', 'sales.refundAmount': 'Refunds',
+    'sales.refundShippingCost': 'Return shipping', 'orders.cost': 'Supplier orders', 'orders.items.cost': 'Supplier order lines', 'inventory.cost': 'Inventory unit costs',
+    'investments.amount': 'Investments', 'pocketEntries.amount': 'Pocket entries', 'priceRefs.cost': 'Price references' };
+  const m = c => fmtMoney(c / 100);
+  return `<div class="card" style="margin-top:20px;">
+    <div class="card-title">Records</div>
+    <p class="bzset-note">Amounts are saved as whole cents. A sale is saved as its line total (what you actually received), so a price like €69.0265 × 20 is kept as exactly €1,380.53. Amounts split across one multi-item sale, and costs split across one supplier order line, are rounded so their totals stay exact.</p>
+    ${mc ? `<div class="bzset-msg ${mc.diffs && mc.diffs.length ? 'warn' : 'ok'}" style="margin-top:12px;">
+      ${mc.diffs && mc.diffs.length ? `Checked ${mc.lines} amounts on ${fmtDate((mc.at || '').slice(0, 10))}. ${mc.changed} had fractions of a cent and were rounded; these totals moved:
+        <ul style="margin:6px 0 0 18px;padding:0;">${mc.diffs.map(d => `<li>${label[d.field] || d.field}: ${m(d.beforeC)} → ${m(d.afterC)} (${d.afterC - d.beforeC > 0 ? '+' : ''}${m(d.afterC - d.beforeC)})</li>`).join('')}</ul>`
+      : `✅ Checked ${mc.lines} amounts on ${fmtDate((mc.at || '').slice(0, 10))}: every total is the same to the cent.`}
+    </div>` : ''}
+    ${backup ? `<p class="bzset-note" style="margin-top:10px;">A copy of your business data from before the switch to cents (${fmtDate((backup.at || '').slice(0, 10))}) is kept on this device. <a href="#" onclick="downloadEuroBackup();return false;">Download it</a></p>` : ''}
   </div>`;
+}
+function downloadEuroBackup() {
+  const data = localStorage.getItem('myHubBzEuroBackup'); if (!data) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = 'business-before-cents.json'; document.body.appendChild(a); a.click(); a.remove();
 }
 
 function saveBizPeriods() {
@@ -18119,7 +18166,7 @@ Object.assign(window, {
   renderBizDashboard: renderDashboard, renderBizSales: renderSales, renderBizInventory: renderInventory,
   renderBizCashFlow: renderCashFlow, renderBizCalendar: renderCalendar, renderBizAnalytics: renderAnalytics,
   renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage,
-  saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings,
+  saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges,
   bzImportOldHub: importOldHub,
@@ -18303,7 +18350,7 @@ window.restoreUnsyncedCopy = function() {
   try { copy = JSON.parse(localStorage.getItem('myHubUnsyncedCopy') || 'null'); } catch (e) {}
   if (!copy) return;
   if (!confirm('Replace what is in the cloud now with this device\'s version?')) return;
-  Object.keys(DB).forEach(k => delete DB[k]); Object.assign(DB, copy); ensureDBDefaults();
+  Object.keys(DB).forEach(k => delete DB[k]); Object.assign(DB, window.dbFromStored(copy)); ensureDBDefaults();
   localStorage.removeItem('myHubUnsyncedCopy');
   window.showSyncProblem('');
   save(); renderAll();

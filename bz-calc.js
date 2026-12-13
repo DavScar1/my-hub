@@ -78,7 +78,163 @@ function shareMismatches(sales, settings) {
   });
 }
 
-const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, myShareFor, checkPeriods, shareMismatches, addDays };
+// ---------- storing money as whole cents ----------
+// In the app, amounts stay in euros (unit prices can have fractions of a cent, e.g. €100 for 3 units).
+// When saved (browser storage and cloud) every amount is whole cents:
+//  - "line" fields are stored as the line total (qty × unit) in cents, e.g. price → priceTotalC,
+//    because the line total is the money that actually changed hands;
+//  - "plain" fields are stored as cents, e.g. fee → feeC;
+//  - amounts split across one multi-item sale are rounded so the sale's total stays exact.
+// If a record has both the euro field and the cents field (edited by an older copy of the app),
+// the euro field wins because it's the newer one.
+const MONEY_SPEC = {
+  // cost is rounded across the sales that used the same supplier order line; everything else across one multi-item sale
+  sales: { line: ['price', 'cost'], plain: ['fee', 'shipping', 'refundAmount', 'refundShippingCost'],
+    group: r => r.groupId, groupBy: { cost: r => r.orderId ? 'order:' + r.orderId + '|' + (r.orderItemId || '') : '' } },
+  orders: { line: ['cost'], plain: ['duty', 'importVat', 'courier'], items: { line: ['cost'] } },
+  inventory: { plain: ['cost'] },
+  investments: { plain: ['amount'] },
+  pocketEntries: { plain: ['amount'] },
+  priceRefs: { plain: ['cost'] },
+  payouts: { plain: ['amount'] },
+  expenses: { plain: ['amount'] },
+};
+const MONEY_SCALARS = ['balanceBaseline', 'taxAccountBalance'];
+
+function hasMoney(v) { return v !== undefined && v !== null && v !== '' && typeof v !== 'boolean' && isFinite(Number(v)); }
+function fix6(v) { return Number(Number(v).toFixed(6)); }
+function lineQty(r) { const q = Number(r.qty); return q > 0 ? q : 0; }
+// Exact value in cents (may have fractions) for one field of one record.
+function exactCents(r, f, isLine) { const q = lineQty(r); return fix6((isLine && q ? q * Number(r[f]) : Number(r[f])) * 100); }
+
+// Round a list of cent amounts to whole cents so their sum is the rounded sum (largest remainder).
+function roundKeepingTotal(vals) {
+  const v = vals.map(fix6);
+  const target = Math.round(fix6(v.reduce((a, b) => a + b, 0)));
+  const out = v.map(Math.floor);
+  let left = target - out.reduce((a, b) => a + b, 0);
+  const order = v.map((x, i) => [x - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let k = 0; left > 0 && k < order.length; k++, left--) out[order[k][1]]++;
+  return out;
+}
+
+function encRecord(r, spec, exact) {
+  if (!r || typeof r !== 'object') return r;
+  const c = Object.assign({}, r);
+  (spec.line || []).forEach(f => {
+    if (!hasMoney(r[f])) return;
+    const cents = exact && exact[f] != null ? exact[f] : Math.round(exactCents(r, f, true));
+    if (lineQty(r)) { c[f + 'TotalC'] = cents; delete c[f + 'C']; } else { c[f + 'C'] = cents; delete c[f + 'TotalC']; }
+    delete c[f];
+  });
+  (spec.plain || []).forEach(f => {
+    if (!hasMoney(r[f])) return;
+    c[f + 'C'] = exact && exact[f] != null ? exact[f] : Math.round(exactCents(r, f, false));
+    delete c[f];
+  });
+  if (spec.items && Array.isArray(r.items)) c.items = r.items.map(it => encRecord(it, spec.items));
+  return c;
+}
+function decRecord(r, spec) {
+  if (!r || typeof r !== 'object') return r;
+  const c = Object.assign({}, r);
+  (spec.line || []).forEach(f => {
+    if (c[f] === undefined) {
+      const q = lineQty(c);
+      if (c[f + 'TotalC'] != null) c[f] = q ? c[f + 'TotalC'] / 100 / q : c[f + 'TotalC'] / 100;
+      else if (c[f + 'C'] != null) c[f] = c[f + 'C'] / 100;
+    }
+    delete c[f + 'TotalC']; delete c[f + 'C'];
+  });
+  (spec.plain || []).forEach(f => {
+    if (c[f] === undefined && c[f + 'C'] != null) c[f] = c[f + 'C'] / 100;
+    delete c[f + 'C'];
+  });
+  if (spec.items && Array.isArray(c.items)) c.items = c.items.map(it => decRecord(it, spec.items));
+  return c;
+}
+function encList(list, spec) {
+  if (!Array.isArray(list)) return list;
+  const exact = list.map(() => null);
+  if (spec.group) {
+    [['line', spec.line || []], ['plain', spec.plain || []]].forEach(([kind, fields]) => fields.forEach(f => {
+      const keyOf = (spec.groupBy && spec.groupBy[f]) || spec.group, groups = {};
+      list.forEach((r, i) => { const g = r && hasMoney(r[f]) && keyOf(r); if (g) (groups[g] = groups[g] || []).push(i); });
+      Object.values(groups).forEach(rows => {
+        if (rows.length < 2) return;
+        const ints = roundKeepingTotal(rows.map(i => exactCents(list[i], f, kind === 'line')));
+        rows.forEach((i, k) => { exact[i] = exact[i] || {}; exact[i][f] = ints[k]; });
+      });
+    }));
+  }
+  return list.map((r, i) => encRecord(r, spec, exact[i]));
+}
+
+// Business data (DB.bz) → the form that gets saved. Returns a copy; the original isn't changed.
+function storeMoney(bz) {
+  if (!bz || typeof bz !== 'object') return bz;
+  const out = JSON.parse(JSON.stringify(bz));
+  Object.keys(MONEY_SPEC).forEach(k => { if (Array.isArray(out[k])) out[k] = encList(out[k], MONEY_SPEC[k]); });
+  if (Array.isArray(out.trash)) {
+    const bySpec = {};
+    out.trash.forEach((t, i) => { if (t && MONEY_SPEC[t.collection]) (bySpec[t.collection] = bySpec[t.collection] || []).push(i); });
+    Object.keys(bySpec).forEach(k => {
+      const enc = encList(bySpec[k].map(i => out.trash[i].item), MONEY_SPEC[k]);
+      bySpec[k].forEach((i, n) => { out.trash[i] = Object.assign({}, out.trash[i], { item: enc[n] }); });
+    });
+  }
+  MONEY_SCALARS.forEach(k => { if (hasMoney(out[k])) { out[k + 'C'] = Math.round(fix6(Number(out[k]) * 100)); delete out[k]; } });
+  if (out.pocket && typeof out.pocket === 'object') Object.keys(out.pocket).forEach(k => {
+    if (/^opening/.test(k) && typeof out.pocket[k] === 'number') { out.pocket[k + 'C'] = Math.round(fix6(out.pocket[k] * 100)); delete out.pocket[k]; }
+  });
+  out._money = 'cents';
+  return out;
+}
+// Saved form → euros for the app. Returns a copy.
+function loadMoney(bz) {
+  if (!bz || typeof bz !== 'object') return bz;
+  const out = JSON.parse(JSON.stringify(bz));
+  Object.keys(MONEY_SPEC).forEach(k => { if (Array.isArray(out[k])) out[k] = out[k].map(r => decRecord(r, MONEY_SPEC[k])); });
+  if (Array.isArray(out.trash)) out.trash = out.trash.map(t => (t && MONEY_SPEC[t.collection]) ? Object.assign({}, t, { item: decRecord(t.item, MONEY_SPEC[t.collection]) }) : t);
+  MONEY_SCALARS.forEach(k => { if (out[k] === undefined && out[k + 'C'] != null) out[k] = out[k + 'C'] / 100; delete out[k + 'C']; });
+  if (out.pocket && typeof out.pocket === 'object') Object.keys(out.pocket).forEach(k => {
+    const m = /^(opening.*)C$/.exec(k);
+    if (m) { if (out.pocket[m[1]] === undefined) out.pocket[m[1]] = out.pocket[k] / 100; delete out.pocket[k]; }
+  });
+  delete out._money;
+  return out;
+}
+
+// How much storing in cents changes each total. Compares the euro data with the same data after
+// saving and loading. Returns per-field totals in cents and the biggest change to any one line.
+function moneyCheck(bz) {
+  const after = loadMoney(storeMoney(bz));
+  const fields = {};
+  let lines = 0, changed = 0, maxLine = 0;
+  const add = (key, a, b) => {
+    const t = fields[key] = fields[key] || { before: 0, after: 0 };
+    t.before += a; t.after += b; lines++;
+    const d = Math.abs(a - b); if (d > 1e-6) changed++; if (d > maxLine) maxLine = d;
+  };
+  const walk = (k, spec, A, B) => (A || []).forEach((r, i) => {
+    const s = B[i] || {};
+    (spec.line || []).forEach(f => { if (hasMoney(r[f])) add(k + '.' + f, exactCents(r, f, true), exactCents(s, f, true)); });
+    (spec.plain || []).forEach(f => { if (hasMoney(r[f])) add(k + '.' + f, exactCents(r, f, false), exactCents(s, f, false)); });
+    if (spec.items) walk(k + '.items', spec.items, r.items, s.items || []);
+  });
+  Object.keys(MONEY_SPEC).forEach(k => walk(k, MONEY_SPEC[k], bz[k], after[k] || []));
+  const totals = {};
+  let worst = 0;
+  Object.keys(fields).forEach(k => {
+    const b = Math.round(fix6(fields[k].before)), a = Math.round(fix6(fields[k].after));
+    totals[k] = { beforeC: b, afterC: a };
+    worst = Math.max(worst, Math.abs(a - b));
+  });
+  return { lines, changed, maxLineDiffC: fix6(maxLine), worstTotalDiffC: worst, totals };
+}
+
+const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, myShareFor, checkPeriods, shareMismatches, addDays,
+  MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck };
 root.BzCalc = BzCalc;
 if (typeof module !== 'undefined' && module.exports) module.exports = BzCalc;
 })(typeof window !== 'undefined' ? window : globalThis);

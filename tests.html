@@ -19,7 +19,7 @@
 <p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=1"></script>
+<script src="bz-calc.js?v=3"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -32,6 +32,8 @@ function eq(name, got, want) {
   out.appendChild(d);
   ok ? pass++ : fail++;
 }
+// Same data, ignoring the order of fields inside objects.
+function canon(v) { return JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x); }
 function run(name, fn) { try { fn(); } catch (e) { eq(name + ' (threw: ' + e.message + ')', false, true); } }
 const C = window.BzCalc;
 
@@ -46,6 +48,74 @@ run('cents', () => {
   eq('rubbish becomes 0', C.toCents('abc'), 0);
   eq('negative refund −€3.33 is −333', C.toCents(-3.33), -333);
   eq('5714 cents back to €57.14', C.fromCents(5714), 57.14);
+});
+
+// ---------------------------------------------------------------
+group('Saving money as whole cents');
+run('rounding a split keeps the total', () => {
+  eq('€10 fee over 3 items → 334 + 333 + 333', C.roundKeepingTotal([333.3333333, 333.3333333, 333.3333333]), [334, 333, 333]);
+  eq('already whole cents stay the same', C.roundKeepingTotal([5714, 100, 1]), [5714, 100, 1]);
+  eq('€0.10 over 3 → 4 + 3 + 3', C.roundKeepingTotal([3.3333333, 3.3333333, 3.3333333]), [4, 3, 3]);
+});
+run('sales store line totals in cents', () => {
+  const bz = { sales: [{ id: 's1', qty: 20, price: 69.02653315670537, cost: 36.36142857142857, fee: 0, shipping: 10.666666666666666 }] };
+  const st = C.storeMoney(bz).sales[0];
+  eq('20 × €69.0265… is stored as 138053 cents', st.priceTotalC, 138053);
+  eq('20 × €36.3614… cost is stored as 72723 cents', st.costTotalC, 72723);
+  eq('fee €0 stored as 0', st.feeC, 0);
+  eq('shipping €10.666… stored as 1067', st.shippingC, 1067);
+  eq('no euro fields left in the saved form', ['price', 'cost', 'fee', 'shipping'].filter(f => f in st), []);
+  const back = C.loadMoney(C.storeMoney(bz)).sales[0];
+  eq('loading gives the line total back: €1380.53', Math.round(back.qty * back.price * 100), 138053);
+  eq('the original object is not changed', bz.sales[0].price, 69.02653315670537);
+});
+run('a multi-item sale keeps its exact total', () => {
+  const g = (id, price) => ({ id, groupId: 'G', qty: 1, price, cost: 10, fee: 10 / 3, shipping: 2 / 3 });
+  const bz = { sales: [g('a', 33.335), g('b', 33.335), g('c', 33.33)] };
+  const st = C.storeMoney(bz).sales;
+  eq('fee €10 split 3 ways sums to 1000 cents', st.reduce((a, s) => a + s.feeC, 0), 1000);
+  eq('shipping €2 split 3 ways sums to 200 cents', st.reduce((a, s) => a + s.shippingC, 0), 200);
+  eq('revenue €100.00 split 3 ways sums to 10000 cents', st.reduce((a, s) => a + s.priceTotalC, 0), 10000);
+  eq('moneyCheck finds no total changed', C.moneyCheck(bz).worstTotalDiffC, 0);
+});
+run('saving twice changes nothing', () => {
+  const bz = { sales: [{ id: 'a', groupId: 'G', qty: 3, price: 112.786, cost: 36.36142857142857, fee: 13.145, shipping: 0 }, { id: 'b', groupId: 'G', qty: 3, price: 95.786, cost: 20, fee: 13.145, shipping: 0 }],
+    orders: [{ id: 'o', items: [{ id: 'i', qty: 6, cost: 21.5 }] }], inventory: [{ id: 'v', qty: 4, cost: 12.5 }], balanceBaseline: 1234.56 };
+  const once = C.storeMoney(bz), twice = C.storeMoney(C.loadMoney(once));
+  eq('second save is identical to the first', JSON.stringify(twice), JSON.stringify(once));
+});
+run('other records', () => {
+  const bz = { orders: [{ id: 'o', qty: 2, cost: 50, items: [{ id: 'i', qty: 6, cost: 21.5 }, { id: 'j', qty: 0, cost: 3.2 }] }],
+    inventory: [{ id: 'v', qty: 4, cost: 12.5 }], investments: [{ id: 'x', amount: 500, profitCutPercent: 0.4 }],
+    pocketEntries: [{ id: 'p', amount: -20.5 }], balanceBaseline: 1234.56, taxAccountBalance: null, taxRate: 0.2,
+    pocket: { openingA: 10.1, openingDate: '2026-02-01' }, channels: [{ id: 'c', feePercent: 13 }],
+    trash: [{ id: 't', collection: 'sales', item: { id: 'd', qty: 2, price: 7.5, cost: 1 } }, { id: 'u', collection: 'notes', item: { id: 'n', text: 'x' } }] };
+  const st = C.storeMoney(bz);
+  eq('order line: 6 × €21.50 = 12900', st.orders[0].items[0].costTotalC, 12900);
+  eq('order line with 0 units keeps the unit cost: 320', st.orders[0].items[1].costC, 320);
+  eq('old single-line order: 2 × €50 = 10000', st.orders[0].costTotalC, 10000);
+  eq('inventory unit cost €12.50 = 1250', st.inventory[0].costC, 1250);
+  eq('investment €500 = 50000', st.investments[0].amountC, 50000);
+  eq('profit cut % is not money and stays 0.4', st.investments[0].profitCutPercent, 0.4);
+  eq('pocket entry −€20.50 = −2050', st.pocketEntries[0].amountC, -2050);
+  eq('starting balance €1234.56 = 123456', st.balanceBaselineC, 123456);
+  eq('an empty tax balance stays empty', st.taxAccountBalance, null);
+  eq('tax rate is not money', st.taxRate, 0.2);
+  eq('pocket opening €10.10 = 1010', st.pocket.openingAC, 1010);
+  eq('pocket date untouched', st.pocket.openingDate, '2026-02-01');
+  eq('channel fee % untouched', st.channels[0].feePercent, 13);
+  eq('a deleted sale in Recently Deleted is converted: 1500', st.trash[0].item.priceTotalC, 1500);
+  eq('a deleted note is untouched', st.trash[1].item.text, 'x');
+  const back = C.loadMoney(st);
+  eq('everything loads back to the same euros', canon(back), canon(bz));
+});
+run('older copies of the app', () => {
+  const saved = { sales: [{ id: 'a', qty: 2, priceTotalC: 2000, costTotalC: 1000, feeC: 100 }] };
+  const edited = JSON.parse(JSON.stringify(saved)); edited.sales[0].price = 12.5; edited.sales[0].qty = 2;
+  eq('a price typed into an older copy (euros) wins over the stale cents', C.loadMoney(edited).sales[0].price, 12.5);
+  eq('untouched fields still come from cents: cost €5/unit', C.loadMoney(edited).sales[0].cost, 5);
+  eq('data saved before this change (euros) loads as it is', JSON.stringify(C.loadMoney({ sales: [{ id: 'a', qty: 1, price: 9.99 }] })), JSON.stringify({ sales: [{ id: 'a', qty: 1, price: 9.99 }] }));
+  eq('blank amounts are left alone', C.storeMoney({ sales: [{ id: 'a', qty: 1, price: 5, refundAmount: '' }] }).sales[0].refundAmount, '');
 });
 
 // ---------------------------------------------------------------
