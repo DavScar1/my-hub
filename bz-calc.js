@@ -233,8 +233,77 @@ function moneyCheck(bz) {
   return { lines, changed, maxLineDiffC: fix6(maxLine), worstTotalDiffC: worst, totals };
 }
 
+// ---------- edit history ----------
+// What changed between two saved copies of the business data (both in the saved, cents form).
+// Lists of records with ids are compared record by record:
+//   { c: collection, id, op: 'add', rec }      a new record (all of it)
+//   { c: collection, id, op: 'del', rec }      a removed record (all of it, so nothing is ever lost)
+//   { c: collection, id, op: 'edit', fields: { name: { from, to } } }
+// Other values (settings, balances) are { c: '_', id: key, op: 'edit', fields: { key: { from, to } } }.
+// Internal keys starting with "_" and the short activity summary are left out; so is a record
+// being added to Recently Deleted (its removal from the original list is already recorded).
+const AUDIT_SKIP = ['activityLog', 'stockSynced'];  // a summary and a one-off housekeeping flag
+function auditDiff(before, after) {
+  const a = before || {}, b = after || {}, out = [];
+  const nul = v => v === undefined ? null : v;
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const blank = v => v === undefined || v === null || v === '' || v === false;  // a form filling in an empty field isn't a change
+  const isRecList = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id != null);
+  new Set(Object.keys(a).concat(Object.keys(b))).forEach(k => {
+    if (k.charAt(0) === '_' || AUDIT_SKIP.indexOf(k) >= 0) return;
+    const A = a[k], B = b[k];
+    if (same(A, B)) return;
+    if ((Array.isArray(A) || Array.isArray(B)) && (A === undefined || isRecList(A)) && (B === undefined || isRecList(B))) {
+      const ma = new Map((A || []).map(x => [String(x.id), x])), mb = new Map((B || []).map(x => [String(x.id), x]));
+      mb.forEach((x, id) => {
+        const y = ma.get(id);
+        if (!y) { if (k !== 'trash') out.push({ c: k, id, op: 'add', rec: x }); return; }
+        const fields = {};
+        new Set(Object.keys(y).concat(Object.keys(x))).forEach(f => { if (!same(y[f], x[f]) && !(blank(y[f]) && blank(x[f]))) fields[f] = { from: nul(y[f]), to: nul(x[f]) }; });
+        if (Object.keys(fields).length) out.push({ c: k, id, op: 'edit', fields });
+      });
+      ma.forEach((y, id) => { if (!mb.has(id)) out.push({ c: k, id, op: 'del', rec: y }); });
+    } else {
+      out.push({ c: '_', id: k, op: 'edit', fields: { [k]: { from: nul(A), to: nul(B) } } });
+    }
+  });
+  return out;
+}
+// Splits a list of changes into history entries small enough to store (default ~300 KB each).
+function auditEntries(changes, meta, maxBytes) {
+  maxBytes = maxBytes || 300000;
+  const entries = [];
+  let cur = [], size = 0;
+  const flush = () => { if (cur.length) entries.push(Object.assign({}, meta, { changes: cur })); cur = []; size = 0; };
+  changes.forEach(ch => {
+    const n = JSON.stringify(ch).length;
+    if (cur.length && size + n > maxBytes) flush();
+    cur.push(ch); size += n;
+  });
+  flush();
+  if (entries.length > 1) entries.forEach((e, i) => { e.id = meta.id + '-' + (i + 1); e.part = (i + 1) + '/' + entries.length; });
+  return entries;
+}
+
+// ---------- keeping records ----------
+const KEEP_YEARS = 6;
+// The first day something deleted on/for this date may be removed for good (6 years later).
+function keepUntil(date) {
+  if (!date) return '';
+  const y = Number(date.slice(0, 4)) + KEEP_YEARS;
+  return y + date.slice(4, 10);
+}
+// A Recently Deleted entry can only be removed for good once both the deletion and the record's own
+// date are more than 6 years old.
+function canPurge(trashEntry, todayStr) {
+  if (!trashEntry) return false;
+  const recDate = (trashEntry.item && (trashEntry.item.date || trashEntry.item.arrival)) || '';
+  const latest = [trashEntry.deletedAt || '', recDate].sort().pop();
+  return !!latest && keepUntil(latest) <= todayStr;
+}
+
 const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, myShareFor, checkPeriods, shareMismatches, addDays,
-  MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck };
+  MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge };
 root.BzCalc = BzCalc;
 if (typeof module !== 'undefined' && module.exports) module.exports = BzCalc;
 })(typeof window !== 'undefined' ? window : globalThis);

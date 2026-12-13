@@ -1396,6 +1396,12 @@ a:hover{text-decoration:underline;}
 .bzset-table .num{text-align:right;white-space:nowrap;}
 .bzset-per{font-size:11px;color:var(--text-muted);}
 .bzset-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;}
+.hist-entry{border-bottom:1px solid var(--border);font-size:12.5px;}
+.hist-head{display:flex;gap:8px;padding:9px 0;cursor:pointer;}
+.hist-head>span{color:var(--text-muted);width:10px;}
+.hist-changes{margin:0 0 10px 18px;padding:0 0 0 12px;font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;}
+.hist-older{margin:14px 0 2px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);}
+.bzset-rules{background:#111827;color:#e5e7eb;padding:10px 12px;border-radius:8px;font-size:11px;overflow-x:auto;white-space:pre;margin:8px 0;}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1704,7 +1710,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 }
 
 </style>
-<script src="bz-calc.js?v=3"></script>
+<script src="bz-calc.js?v=5"></script>
 </head>
 <body>
 
@@ -4843,6 +4849,18 @@ function ensureDBDefaults() {
   }
 }
 
+// Edit history (business): entries wait here until they're uploaded to the cloud (see auditFlush).
+window.auditQueue = function() { try { return JSON.parse(localStorage.getItem('myHubAuditQueue') || '[]'); } catch (e) { return []; } };
+window.auditQueueAdd = function(entries) {
+  const q = window.auditQueue();
+  entries.forEach(e => q.push(JSON.parse(JSON.stringify(e))));
+  try { localStorage.setItem('myHubAuditQueue', JSON.stringify(q)); window._auditLocalError = ''; }
+  catch (e) { window._auditLocalError = 'This device is out of storage space, so the latest edits could not be added to the history.'; }
+};
+window.auditQueueRemove = function(id) {
+  const q = window.auditQueue().filter(e => e.id !== id);
+  localStorage.setItem('myHubAuditQueue', JSON.stringify(q));
+};
 // Business money is saved as whole cents (bz-calc.js) and used as euros in the app.
 window.dbToStored = function(db) {
   if (db.bz && window.BzCalc && !db.bz._moneyChecked) bzMoneyFirstCheck(db.bz);
@@ -4927,6 +4945,7 @@ window.applyRemoteUpdate = function(data) {
   Object.assign(DB, window.dbFromStored(JSON.parse(JSON.stringify(data))));
   ensureDBDefaults();
   localStorage.setItem('myHubCollegeDB', JSON.stringify(window.dbToStored(DB)));
+  if (window.bzRebase) window.bzRebase();
   renderAll();
 };
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
@@ -15583,7 +15602,7 @@ setInterval(initDateGreeting,60000);
 <div class="modal-overlay bz" id="trash-modal">
   <div class="modal" style="max-width:560px;">
     <h3>Recently Deleted</h3>
-    <p style="color:var(--text-secondary);font-size:13px;margin:-8px 0 16px;">Anything deleted from the app lands here first. Restore it, or remove it for good.</p>
+    <p style="color:var(--text-secondary);font-size:13px;margin:-8px 0 16px;">Anything deleted lands here and can be restored. Business records are kept for at least 6 years, and every deletion is also in the edit history.</p>
     <div id="trash-list" style="max-height:50vh;overflow-y:auto;"></div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal('trash-modal')">Close</button>
@@ -15593,8 +15612,9 @@ setInterval(initDateGreeting,60000);
 
 <div class="modal-overlay bz" id="activity-modal">
   <div class="modal" style="max-width:560px;">
-    <h3>Activity Log</h3>
-    <p style="color:var(--text-secondary);font-size:13px;margin:-8px 0 16px;">Who did what, when — across the whole shared workspace.</p>
+    <h3>Activity Log &amp; Edit History</h3>
+    <p style="color:var(--text-secondary);font-size:13px;margin:-8px 0 16px;">Every change to your business records: what it was before and after, who made it and when. Kept for at least 6 years and can't be edited or deleted.</p>
+    <div id="activity-status"></div>
     <div id="activity-list" style="max-height:55vh;overflow-y:auto;"></div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal('activity-modal')">Close</button>
@@ -15694,7 +15714,7 @@ function importOldHub(p, opts) {
   ['pocket', 'taxRate', 'taxAccountBalance', 'cashFlowCutoff'].forEach(k => { if (p[k] !== undefined && (opts.overwrite || s[k] === undefined)) s[k] = clone(p[k]); });
   if (p.balanceBaseline != null && (opts.overwrite || s.balanceBaselineDate == null)) { s.balanceBaseline = p.balanceBaseline; s.balanceBaselineDate = p.balanceBaselineDate; }
   const mergeLog = (key, cap) => { const ids = new Set(s[key].map(x => x.id)); (p[key] || []).forEach(x => { if (!ids.has(x.id)) s[key].push(x); }); s[key].sort((a, b) => ((b.at || b.deletedAt || '') + '').localeCompare((a.at || a.deletedAt || '') + '')); if (s[key].length > cap) s[key].length = cap; };
-  mergeLog('activityLog', 300); mergeLog('trash', 200);
+  mergeLog('activityLog', 300); mergeLog('trash', Infinity);
   save(true);
   return counts;
 }
@@ -15710,9 +15730,29 @@ function save(skipUndoSnapshot) {
     if (_undoHistory.length > UNDO_HISTORY_MAX) _undoHistory.shift();
   }
   _lastPersisted = JSON.stringify(rawStore());
+  auditRecord();
   window.save();
   renderCurrentPage();
   updateUndoButtonState();
+}
+
+// -------- Edit history: every save records exactly what changed (kept in the cloud, never deleted) --------
+let _auditBase = null, _auditLastActId = null;
+function bzRebase() {
+  _auditBase = BzCalc.storeMoney(rawStore());
+  _lastPersisted = JSON.stringify(rawStore());
+  _auditLastActId = BZ.activityLog && BZ.activityLog[0] ? BZ.activityLog[0].id : null;
+}
+function auditRecord() {
+  const head = BZ.activityLog && BZ.activityLog[0];
+  const label = head && head.id !== _auditLastActId ? head.action : '';
+  _auditLastActId = head ? head.id : null;
+  if (!_auditBase) { _auditBase = BzCalc.storeMoney(rawStore()); return; }
+  const now = BzCalc.storeMoney(rawStore());
+  const changes = BzCalc.auditDiff(_auditBase, now);
+  _auditBase = now;
+  if (!changes.length) return;
+  window.auditQueueAdd(BzCalc.auditEntries(changes, { id: uid(), at: new Date().toISOString(), by: currentUserEmail(), action: label }));
 }
 function performUndo() {
   if (!_undoHistory.length) return;
@@ -15901,7 +15941,6 @@ function softDelete(collection, id, label){
   BZ.trash = BZ.trash || [];
   BZ.trash.unshift({ id: uid(), collection, item, label, deletedAt: todayISO() });
   logActivity(`Deleted ${TRASH_LABELS[collection]||collection}: ${label}`);
-  if (BZ.trash.length > 200) BZ.trash.length = 200;
   save();
 }
 
@@ -15918,8 +15957,9 @@ function restoreFromTrash(trashId){
 }
 
 function permanentlyDelete(trashId){
-  if (!confirm('Permanently delete this? This cannot be undone.')) return;
   const t = BZ.trash.find(x => x.id === trashId);
+  if (!t || !BzCalc.canPurge(t, todayISO())) { alert('Business records are kept for at least 6 years, so this can\'t be removed for good yet.'); return; }
+  if (!confirm('Remove this from Recently Deleted for good? It stays in the edit history.')) return;
   BZ.trash = BZ.trash.filter(x => x.id !== trashId);
   if (t) logActivity(`Permanently deleted ${TRASH_LABELS[t.collection]||t.collection}: ${t.label}`);
   save();
@@ -15938,23 +15978,93 @@ function renderTrashModal(){
       <div>
         <span class="pill" style="background:var(--border);color:var(--text-secondary);font-size:10px;">${escapeHtml(TRASH_LABELS[t.collection]||t.collection)}</span>
         <strong style="margin-left:6px;">${escapeHtml(t.label)}</strong>
-        <div style="color:var(--text-muted);font-size:11px;margin-top:2px;">Deleted ${fmtDate(t.deletedAt)}</div>
+        <div style="color:var(--text-muted);font-size:11px;margin-top:2px;">Deleted ${fmtDate(t.deletedAt)}${BzCalc.canPurge(t, todayISO()) ? '' : ` · kept until ${fmtDate(BzCalc.keepUntil([t.deletedAt || '', (t.item && (t.item.date || t.item.arrival)) || ''].sort().pop()))}`}</div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
         <button class="btn btn-secondary btn-sm" onclick="restoreFromTrash('${t.id}')">Restore</button>
-        <button class="icon-btn" onclick="permanentlyDelete('${t.id}')">🗑️</button>
+        ${BzCalc.canPurge(t, todayISO()) ? `<button class="icon-btn" title="Remove for good" onclick="permanentlyDelete('${t.id}')">🗑️</button>` : ''}
       </div>
     </div>`).join('') : `<div class="empty-state"><p>Nothing in here. Anything you delete shows up here first.</p></div>`;
 }
 
 function openActivityModal(){
+  _histCloud = null; _histMore = false;
   renderActivityModal();
   openModalEl('activity-modal');
+  loadOlderHistory(true);
+}
+let _histCloud = null, _histMore = false, _histLoading = false, _histErr = '';
+const _histOpen = new Set();
+async function loadOlderHistory(first){
+  if (_histLoading || !window.auditFetch) { renderActivityModal(); return; }
+  _histLoading = true; renderActivityModal();
+  try {
+    const last = !first && _histCloud && _histCloud.length ? _histCloud[_histCloud.length - 1].at : null;
+    const page = await window.auditFetch(last, 40);
+    _histCloud = (first ? [] : (_histCloud || [])).concat(page);
+    _histMore = page.length === 40; _histErr = '';
+  } catch (e) { _histErr = e && e.code === 'permission-denied' ? 'blocked' : ((e && e.message) || 'error'); }
+  _histLoading = false;
+  renderActivityModal();
+}
+function toggleHistoryEntry(id){ _histOpen.has(id) ? _histOpen.delete(id) : _histOpen.add(id); renderActivityModal(); }
+const HIST_COLL = { sales: 'Sale', orders: 'Supplier order', inventory: 'Inventory', investments: 'Investment', channels: 'Channel', buyers: 'Buyer',
+  deals: 'Deal', trash: 'Recently Deleted', expenses: 'Expense', pocketEntries: 'Pocket', priceRefs: 'Price ref', notes: 'Note', events: 'Event', tasks: 'Task', payouts: 'Payout' };
+function histRecLabel(c, r){
+  if (!r) return '';
+  if (c === 'trash') return (TRASH_LABELS[r.collection] || r.collection || '') + ': ' + (r.label || '');
+  const main = r.item || r.name || r.label || r.supplier || r.description || r.title || r.id;
+  return main + (r.date ? ' (' + fmtDate(r.date) + ')' : '');
+}
+function histVal(field, v){
+  if (v === null || v === undefined || v === '') return '—';
+  if (/C$/.test(field) && typeof v === 'number') return fmtMoney(v / 100) + (/TotalC$/.test(field) ? ' total' : '');
+  if (typeof v === 'object') return escapeHtml(JSON.stringify(v).slice(0, 160));
+  return escapeHtml(String(v).slice(0, 160));
+}
+function histFieldName(f){ return f.replace(/TotalC$/, '').replace(/C$/, ''); }
+function histChangeHTML(ch, recIndex){
+  const kind = ch.c === '_' ? 'Setting' : (HIST_COLL[ch.c] || ch.c);
+  if (ch.op === 'edit' && ch.c === '_') return `<li><b>${escapeHtml(ch.id)}</b> changed</li>`;
+  const rec = ch.rec || recIndex[ch.c + '|' + ch.id];
+  const name = escapeHtml(histRecLabel(ch.c, rec) || ch.id);
+  if (ch.op === 'add') return `<li>➕ ${kind} added: <b>${name}</b></li>`;
+  if (ch.op === 'del') return `<li>➖ ${kind} removed: <b>${name}</b></li>`;
+  const f = Object.keys(ch.fields || {});
+  return `<li>✏️ ${kind} <b>${name}</b>: ${f.map(k => `${escapeHtml(histFieldName(k))} ${histVal(k, ch.fields[k].from)} → ${histVal(k, ch.fields[k].to)}`).join('; ')}</li>`;
+}
+function histSummary(e){
+  if (e.action) return escapeHtml(e.action);
+  const n = (e.changes || []).length, c = e.changes && e.changes[0];
+  if (n === 1 && c) return `${c.op === 'add' ? 'Added' : c.op === 'del' ? 'Removed' : 'Edited'} ${(HIST_COLL[c.c] || (c.c === '_' ? 'setting' : c.c)).toLowerCase()}`;
+  return n + ' changes';
 }
 
 function renderActivityModal(){
+  const pending = window.auditQueue ? window.auditQueue() : [];
+  const seen = new Set(), entries = [];
+  pending.concat(_histCloud || []).forEach(e => { if (!seen.has(e.id)) { seen.add(e.id); entries.push(Object.assign({ _pending: pending.some(p => p.id === e.id) }, e)); } });
+  entries.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  const recIndex = {};
+  [].concat(...Object.keys(HIST_COLL).map(k => (BZ[k] || []).map(r => [k, r]))).forEach(([k, r]) => { recIndex[k + '|' + r.id] = r; });
+  const blocked = _histErr === 'blocked' || window._auditStatus === 'blocked';
+  document.getElementById('activity-status').innerHTML =
+    (blocked ? `<div class="bzset-msg error" style="margin:0 0 12px;">⛔ The cloud refused the edit history. Your Firestore rules need the update described in Business Settings → Records. Edits are kept on this device until then.</div>` : '')
+    + (window._auditLocalError ? `<div class="bzset-msg error" style="margin:0 0 12px;">${escapeHtml(window._auditLocalError)}</div>` : '')
+    + (pending.length && !blocked ? `<div class="bzset-note" style="margin:0 0 10px;">${pending.length} change${pending.length === 1 ? '' : 's'} on this device waiting to upload.</div>` : '');
+  const histHTML = entries.map(e => {
+    const d = new Date(e.at), open = _histOpen.has(e.id);
+    return `<div class="hist-entry">
+      <div class="hist-head" onclick="toggleHistoryEntry('${e.id}')"><span>${open ? '▾' : '▸'}</span><div style="flex:1;">
+        <div>${histSummary(e)}${e.part ? ` <span class="bzset-per">part ${e.part}</span>` : ''}${e._pending ? ' <span class="bzset-per">· not uploaded yet</span>' : ''}</div>
+        <div style="color:var(--text-muted);font-size:11px;margin-top:2px;">${escapeHtml(e.by || 'Unknown')} · ${d.toLocaleString('en-IE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · ${(e.changes || []).length} change${(e.changes || []).length === 1 ? '' : 's'}</div></div></div>
+      ${open ? `<ul class="hist-changes">${(e.changes || []).slice(0, 200).map(ch => histChangeHTML(ch, recIndex)).join('')}${(e.changes || []).length > 200 ? `<li>…and ${(e.changes || []).length - 200} more</li>` : ''}</ul>` : ''}
+    </div>`;
+  }).join('');
+  const more = _histLoading ? '<div class="bzset-note" style="padding:10px 0;">Loading history…</div>'
+    : (_histMore ? '<button class="btn btn-secondary btn-sm" style="margin:10px 0;" onclick="loadOlderHistory()">Load older</button>' : '');
   const items = [...(BZ.activityLog||[])].sort((a,b) => b.at.localeCompare(a.at));
-  document.getElementById('activity-list').innerHTML = items.length ? items.map(a => {
+  document.getElementById('activity-list').innerHTML = histHTML + more + (items.length ? `<div class="hist-older">Summary of earlier activity</div>` : '') + (items.length ? items.map(a => {
     const d = new Date(a.at);
     const dateStr = fmtDate(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
     const timeStr = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -15962,7 +16072,7 @@ function renderActivityModal(){
       <div>${escapeHtml(a.action)}</div>
       <div style="color:var(--text-muted);font-size:11px;margin-top:2px;">${escapeHtml(a.by || 'Unknown')} · ${dateStr} ${timeStr}</div>
     </div>`;
-  }).join('') : `<div class="empty-state"><p>No activity yet.</p></div>`;
+  }).join('') : (histHTML ? '' : `<div class="empty-state"><p>No activity yet.</p></div>`));
 }
 
 function renderDashboard(){
@@ -18111,9 +18221,36 @@ function recordsCardHTML() {
         <ul style="margin:6px 0 0 18px;padding:0;">${mc.diffs.map(d => `<li>${label[d.field] || d.field}: ${m(d.beforeC)} → ${m(d.afterC)} (${d.afterC - d.beforeC > 0 ? '+' : ''}${m(d.afterC - d.beforeC)})</li>`).join('')}</ul>`
       : `✅ Checked ${mc.lines} amounts on ${fmtDate((mc.at || '').slice(0, 10))}: every total is the same to the cent.`}
     </div>` : ''}
+    <p class="bzset-note" style="margin-top:12px;"><b>Edit history:</b> every change is recorded (before and after) and kept in the cloud for at least 6 years; nothing in Recently Deleted can be removed for good until it's 6 years old.</p>
+    <div class="bzset-note" style="margin-top:6px;">${auditStatusText()}</div>
     ${backup ? `<p class="bzset-note" style="margin-top:10px;">A copy of your business data from before the switch to cents (${fmtDate((backup.at || '').slice(0, 10))}) is kept on this device. <a href="#" onclick="downloadEuroBackup();return false;">Download it</a></p>` : ''}
   </div>`;
 }
+function auditStatusText() {
+  const n = window.auditQueue ? window.auditQueue().length : 0;
+  if (window._auditStatus === 'blocked') return `<div class="bzset-msg error" style="margin-top:8px;">⛔ The cloud refused the edit history (${n} waiting on this device). In the Firebase console open <b>Firestore Database → Rules</b>, replace the rules with the ones below and press <b>Publish</b>:
+<pre class="bzset-rules">${escapeHtml(FIRESTORE_RULES)}</pre>They let only you read and write your data, and make the edit history and receipts add-only.</div>`;
+  if (n) return `${n} change${n === 1 ? '' : 's'} waiting to upload.`;
+  return window._auditStatus === 'ok' ? 'All changes uploaded ✓' : '';
+}
+const FIRESTORE_RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) { return request.auth != null && request.auth.uid == userId; }
+    // Your My Hub data
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+    // Business edit history: add-only, can't be changed or deleted
+    match /users/{userId}/audit/{entryId} {
+      allow read, create: if isOwner(userId);
+    }
+    // Receipts and invoices: can be added, never changed or deleted
+    match /users/{userId}/receipts/{fileId} {
+      allow read, create: if isOwner(userId);
+    }
+  }
+}`;
 function downloadEuroBackup() {
   const data = localStorage.getItem('myHubBzEuroBackup'); if (!data) return;
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
@@ -18168,13 +18305,13 @@ Object.assign(window, {
   renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage,
   saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
-  bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges,
+  bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,
   bzImportOldHub: importOldHub,
   openTaxReport, renderTaxReport, taxReportCSV, toggleFulfilDone, bzInsights, bzCalendarItems, bzFulfilments: fulfilList, bzFulfilWhen: fulfilWhen,
 });
 
 bzEnsure();
-_lastPersisted = JSON.stringify(rawStore());
+bzRebase();
 updateBizBadges();
 updateUndoButtonState();
 })();
@@ -18214,7 +18351,7 @@ import {
   onAuthStateChanged, signOut
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, onSnapshot
+  getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, orderBy, limit, getDocs, where
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 // ============================================================
@@ -18323,6 +18460,7 @@ onAuthStateChanged(auth, async (user) => {
   offerUnsyncedCopy();
 
   // Real-time listener — picks up changes made on other devices
+  window.auditFlush();
   _unsubscribe = onSnapshot(ref, (docSnap) => {
     if (!docSnap.exists() || _applyingRemote) return;
     if (docSnap.metadata.hasPendingWrites) return; // ignore echo of our own write
@@ -18350,7 +18488,7 @@ window.restoreUnsyncedCopy = function() {
   try { copy = JSON.parse(localStorage.getItem('myHubUnsyncedCopy') || 'null'); } catch (e) {}
   if (!copy) return;
   if (!confirm('Replace what is in the cloud now with this device\'s version?')) return;
-  Object.keys(DB).forEach(k => delete DB[k]); Object.assign(DB, window.dbFromStored(copy)); ensureDBDefaults();
+  Object.keys(DB).forEach(k => delete DB[k]); Object.assign(DB, window.dbFromStored(copy)); ensureDBDefaults(); if (window.bzRebase) window.bzRebase();
   localStorage.removeItem('myHubUnsyncedCopy');
   window.showSyncProblem('');
   save(); renderAll();
@@ -18363,6 +18501,40 @@ window.downloadUnsyncedCopy = function() {
 window.discardUnsyncedCopy = function() {
   if (!confirm('Throw away this device\'s unsaved version? Download it first if you might want it.')) return;
   localStorage.removeItem('myHubUnsyncedCopy'); window.showSyncProblem('');
+};
+
+// Business edit history: upload what's waiting on this device, one entry per document (add-only).
+let _auditFlushing = false;
+window.auditFlush = async function() {
+  if (!_uid || _auditFlushing) return;
+  const q = window.auditQueue();
+  if (!q.length) { window._auditStatus = 'ok'; return; }
+  _auditFlushing = true;
+  try {
+    for (const e of q.slice(0, 40)) {
+      const ref = doc(db, 'users', _uid, 'audit', e.id);
+      try { await setDoc(ref, e); }
+      catch (err) {
+        // Already uploaded (a retry after a dropped connection): the rules don't allow overwriting it.
+        if (err && err.code === 'permission-denied') { const got = await getDoc(ref).catch(() => null); if (!(got && got.exists())) throw err; }
+        else throw err;
+      }
+      window.auditQueueRemove(e.id);
+    }
+    window._auditStatus = 'ok';
+  } catch (err) {
+    window._auditStatus = err && err.code === 'permission-denied' ? 'blocked' : 'error';
+    console.warn('Edit history upload failed:', err && err.message);
+  } finally { _auditFlushing = false; }
+  if (window._auditStatus === 'ok' && window.auditQueue().length) setTimeout(window.auditFlush, 500);
+};
+window.auditFetch = async function(beforeAt, n) {
+  if (!_uid) return [];
+  const parts = [collection(db, 'users', _uid, 'audit'), orderBy('at', 'desc')];
+  if (beforeAt) parts.push(where('at', '<', beforeAt));
+  parts.push(limit(n || 40));
+  const snap = await getDocs(query(...parts));
+  return snap.docs.map(d => d.data());
 };
 
 // Called by the main app's save() — debounced push to Firestore
@@ -18381,7 +18553,7 @@ window.cloudSync = function() {
       return;
     }
     setDoc(doc(db, 'users', _uid), snapshot)
-      .then(() => { setStatus('Synced ✓'); markSynced(snapshot._savedAt); if (!localStorage.getItem('myHubUnsyncedCopy')) window.showSyncProblem(''); })
+      .then(() => { setStatus('Synced ✓'); markSynced(snapshot._savedAt); if (!localStorage.getItem('myHubUnsyncedCopy')) window.showSyncProblem(''); window.auditFlush(); })
       .catch(e => {
         console.error('Cloud sync failed:', e);
         setStatus('Sync error — saved locally');

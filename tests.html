@@ -19,7 +19,7 @@
 <p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=3"></script>
+<script src="bz-calc.js?v=5"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -116,6 +116,43 @@ run('older copies of the app', () => {
   eq('untouched fields still come from cents: cost €5/unit', C.loadMoney(edited).sales[0].cost, 5);
   eq('data saved before this change (euros) loads as it is', JSON.stringify(C.loadMoney({ sales: [{ id: 'a', qty: 1, price: 9.99 }] })), JSON.stringify({ sales: [{ id: 'a', qty: 1, price: 9.99 }] }));
   eq('blank amounts are left alone', C.storeMoney({ sales: [{ id: 'a', qty: 1, price: 5, refundAmount: '' }] }).sales[0].refundAmount, '');
+});
+
+// ---------------------------------------------------------------
+group('Edit history and keeping records');
+run('what changed', () => {
+  const before = { sales: [{ id: 'a', item: 'Box', priceTotalC: 5000 }, { id: 'b', item: 'Tin', priceTotalC: 1000 }], trash: [],
+    settings: { soleTraderStart: '2026-09-27' }, activityLog: [{ id: 'l1' }], _moneyChecked: { at: 'x' } };
+  const after = { sales: [{ id: 'a', item: 'Box', priceTotalC: 5500, notes: 'haggled' }, { id: 'c', item: 'ETB', priceTotalC: 4000 }],
+    trash: [{ id: 't', collection: 'sales', item: { id: 'b' } }], settings: { soleTraderStart: '2026-09-28' }, activityLog: [{ id: 'l2' }], _moneyChecked: { at: 'y' } };
+  const d = C.auditDiff(before, after);
+  const find = (c, id) => d.find(x => x.c === c && x.id === id);
+  eq('an edited sale lists only what changed', find('sales', 'a').fields, { priceTotalC: { from: 5000, to: 5500 }, notes: { from: null, to: 'haggled' } });
+  eq('a new sale is kept in full', find('sales', 'c').rec.priceTotalC, 4000);
+  eq('a removed sale is kept in full', find('sales', 'b').op + ' ' + find('sales', 'b').rec.item, 'del Tin');
+  eq('going into Recently Deleted isn\'t listed twice', !!find('trash', 't'), false);
+  eq('settings changes are listed', find('_', 'settings').fields.settings.to.soleTraderStart, '2026-09-28');
+  eq('internal fields and the activity summary are left out', d.length, 4);
+  eq('a form filling in empty fields is not a change', C.auditDiff({ sales: [{ id: 'x', a: 1 }] }, { sales: [{ id: 'x', a: 1, notes: '', done: false, b: null }] }), []);
+  eq('nothing changed → nothing listed', C.auditDiff(after, JSON.parse(JSON.stringify(after))), []);
+  const purged = C.auditDiff({ trash: [{ id: 't', collection: 'sales', item: { id: 'b' } }] }, { trash: [] });
+  eq('removing from Recently Deleted is listed with the record', purged[0].op + ' ' + purged[0].rec.item.id, 'del b');
+});
+run('big changes are split into storable entries', () => {
+  const changes = Array.from({ length: 50 }, (_, i) => ({ c: 'sales', id: 's' + i, op: 'add', rec: { note: 'x'.repeat(100) } }));
+  const e = C.auditEntries(changes, { id: 'E', at: '2026-12-13T10:00:00Z', action: 'Import' }, 2000);
+  eq('more than one entry', e.length > 1, true);
+  eq('no change lost', e.reduce((n, x) => n + x.changes.length, 0), 50);
+  eq('each part is numbered', e[0].id + ' ' + e[0].part, 'E-1 1/' + e.length);
+  eq('a small change is one entry with the same id', C.auditEntries(changes.slice(0, 1), { id: 'E' })[0].id, 'E');
+  eq('no list directly inside a list (the cloud refuses those)', JSON.stringify(e).includes('[['), false);
+});
+run('keeping records for 6 years', () => {
+  eq('kept until 6 years later', C.keepUntil('2026-09-27'), '2032-09-27');
+  eq('deleted today: can\'t be removed', C.canPurge({ deletedAt: '2026-12-13', item: { date: '2026-03-01' } }, '2026-12-13'), false);
+  eq('deleted 7 years ago, sale 7 years ago: can be removed', C.canPurge({ deletedAt: '2019-01-01', item: { date: '2019-01-01' } }, '2026-12-13'), true);
+  eq('old deletion of a recent record: still kept', C.canPurge({ deletedAt: '2019-01-01', item: { date: '2025-01-01' } }, '2026-12-13'), false);
+  eq('exactly 6 years: can be removed', C.canPurge({ deletedAt: '2020-12-13', item: {} }, '2026-12-13'), true);
 });
 
 // ---------------------------------------------------------------
