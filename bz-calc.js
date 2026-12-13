@@ -535,6 +535,37 @@ function invoicePDF(inv, settings) {
   return buildPDF(pages, `Invoice ${inv.number}`);
 }
 
+// ---------- CSV + ZIP (for the accountant pack) ----------
+// CSV for Excel: UTF-8 with BOM, every field quoted, CRLF line ends.
+function toCSV(rows) { return '﻿' + rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n') + '\r\n'; }
+function utf8(str) { return new TextEncoder().encode(str); }
+let CRC_T = null;
+function crc32(bytes) {
+  if (!CRC_T) { CRC_T = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_T[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+// A plain (stored, uncompressed) ZIP. files: [{ name, data: Uint8Array | string }]. Names are UTF-8.
+function makeZip(files, when) {
+  const d = when || new Date(), dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const parts = [], central = []; let offset = 0;
+  const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  files.forEach(f => {
+    const name = utf8(f.name), data = typeof f.data === 'string' ? utf8(f.data) : f.data, crc = crc32(data);
+    const common = [].concat(u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+    const local = new Uint8Array([].concat(u32(0x04034b50), common));
+    parts.push(local, name, data);
+    central.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), common, u16(0), u16(0), u16(0), u32(0), u32(offset))), name);
+    offset += local.length + name.length + data.length;
+  });
+  const cdSize = central.reduce((a, p) => a + p.length, 0);
+  const end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cdSize), u32(offset), u16(0)));
+  const all = parts.concat(central, [end]), out = new Uint8Array(all.reduce((a, p) => a + p.length, 0));
+  let at = 0; all.forEach(p => { out.set(p, at); at += p.length; });
+  return out;
+}
+function safeFileName(s) { return String(s || '').replace(/[\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'file'; }
+
 // ---------- edit history ----------
 // What changed between two saved copies of the business data (both in the saved, cents form).
 // Lists of records with ids are compared record by record:
@@ -609,7 +640,8 @@ const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, m
   cents, saleFigures, periodPL, periodRanges, landedCost, orderLines,
   EU_COUNTRIES, isEuCrossBorderB2C, thresholdStatus, thresholdLevel, nextDeadlines, daysBetween,
   incomeTaxOn, uscOn, prsiOn, taxEstimate, marginalRate, stockAt, stockSnapshotTargets,
-  invoiceNumber, nextInvoiceSeq, invoiceTotals, duplicateInvoiceNumbers, invoicePDF, buildPDF, textWidth, wrapText };
+  invoiceNumber, nextInvoiceSeq, invoiceTotals, duplicateInvoiceNumbers, invoicePDF, buildPDF, textWidth, wrapText,
+  toCSV, crc32, makeZip, safeFileName };
 root.BzCalc = BzCalc;
 if (typeof module !== 'undefined' && module.exports) module.exports = BzCalc;
 })(typeof window !== 'undefined' ? window : globalThis);

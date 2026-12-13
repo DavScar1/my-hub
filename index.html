@@ -1767,7 +1767,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 }
 
 </style>
-<script src="bz-calc.js?v=12"></script>
+<script src="bz-calc.js?v=13"></script>
 </head>
 <body>
 
@@ -15687,6 +15687,7 @@ setInterval(initDateGreeting,60000);
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print / Save PDF</button>
         <button class="btn btn-secondary btn-sm" onclick="taxReportCSV()">⬇ Sales CSV</button>
+        <button class="btn btn-primary btn-sm" id="acct-pack-btn" onclick="downloadAccountantPack()">📦 Accountant pack (.zip)</button>
         <button class="btn btn-secondary btn-sm" onclick="closeModal('tax-report-modal')">Close</button>
       </div>
     </div>
@@ -17485,6 +17486,7 @@ function toggleInvestmentPaid(id){
   const inv = BZ.investments.find(x => x.id === id);
   if (!inv) return;
   inv.status = inv.status === 'Paid' ? 'Unpaid' : 'Paid';
+  if (inv.status === 'Paid') inv.paidDate = todayISO(); else delete inv.paidDate;
   logActivity(`Marked investment ${inv.status.toLowerCase()}: ${inv.name} — ${fmtMoney(inv.amount)}`);
   save();
 }
@@ -18961,6 +18963,124 @@ function saveBizDetails() {
   if (typeof showToast === 'function') showToast('Saved');
 }
 
+// -------- Accountant pack: one zip per year --------
+async function buildAccountantPack(year, onProgress) {
+  const st = bzSettings(), y = String(year), f2 = n => (Math.round(n * 100) / 100).toFixed(2), c2 = c => (c / 100).toFixed(2);
+  const PER = { partnership: 'Partnership', sole: 'Sole trader' }, per = d => PER[BzCalc.periodOf(d, st)] || 'Other';
+  const root = `Accounts ${y}/`, files = [], missing = [], notes = [];
+  const add = (name, data) => files.push({ name: root + name, data });
+
+  // 1. P&L by period
+  const PL = BzCalc.periodPL(BZ.sales, BZ.expenses, st, y), cols = ['partnership', 'sole'].concat(PL.other.count || PL.other.expenses ? ['other'] : []).concat(['all']);
+  const colName = { partnership: `Partnership (${st.partnership.partner || 'partner'} ${100 - Number(st.partnership.mySharePct)}%)`, sole: 'Sole trader', other: 'Outside both periods', all: 'Combined' };
+  const R = BzCalc.periodRanges(st, y), rng = k => k === 'partnership' && R.partnership ? `${fmtDate(R.partnership.from)} – ${fmtDate(R.partnership.to)}` : k === 'sole' && R.sole ? `${fmtDate(R.sole.from)} – ${fmtDate(R.sole.to)}` : '';
+  const plRow = (label, fn) => [label].concat(cols.map(k => fn(PL[k])));
+  add(`1 Profit and loss by period ${y}.csv`, BzCalc.toCSV([
+    ['Line'].concat(cols.map(k => colName[k])), ['Dates'].concat(cols.map(rng)),
+    plRow('Sale lines', b => b.count), plRow('Sales (gross)', b => c2(b.gross)), plRow('Refunds', b => c2(-b.refund)), plRow('Turnover', b => c2(b.turnover)),
+    plRow('Cost of goods sold (landed cost)', b => c2(-b.cogs)), plRow('Gross profit', b => c2(b.turnover - b.cogs)), plRow('Platform fees', b => c2(-b.fee)),
+    plRow('Postage on sales and returns', b => c2(-(b.ship + b.retShip))), plRow('Other expenses (expenses log)', b => c2(-b.expenses)), plRow('Net profit', b => c2(b.net)),
+    plRow('Your share', b => c2(b.mine)), plRow("Partner's share", b => c2(b.partner))]));
+
+  // 2. Sales
+  const d = taxReportData(y);
+  add(`2 Sales ${y}.csv`, BzCalc.toCSV([['Date', 'Period', 'Platform', 'Item', 'Category', 'Buyer', 'Buyer country', 'Buyer type', 'Invoice no.', 'Qty', 'Sale total', 'Refund', 'Cost of goods sold', 'Platform fee', 'Shipping', 'Return shipping', 'Net profit', 'Your share %', 'Your profit', 'Supplier order']]
+    .concat(d.rows.map(r => [r.s.date, per(r.s.date), r.s.platform, r.s.item, r.s.category, r.s.buyer, r.s.buyerCountry || '(not recorded)', r.s.buyerType || 'consumer', r.s.invoiceNo || '', r.s.qty,
+      f2(r.gross), f2(r.refund), f2(r.cogs), f2(r.fee), f2(r.ship), f2(r.retShip), f2(r.net), Math.round(r.share * 100), f2(r.net * r.share), (BZ.orders.find(o => o.id === r.s.orderId) && orderDisplayName(BZ.orders.find(o => o.id === r.s.orderId))) || '']))));
+
+  // 3. Supplier orders at landed cost (totals, then each product line)
+  add(`3 Supplier orders ${y} (landed cost).csv`, BzCalc.toCSV([['Order date', 'Arrival', 'Order', 'Supplier', 'Status', 'Units', 'Goods', 'Customs duty', 'Import VAT', 'Courier / handling', 'Landed cost', 'Receipts']]
+    .concat(d.orders.map(o => { const L = BzCalc.landedCost(o); return [o.date, o.arrival || '', orderDisplayName(o), o.supplier || '', o.status, orderTotalQty(o), c2(L.goods), c2(L.duty), c2(L.importVat), c2(L.courier), c2(L.total), (o.receipts || []).map(r => r.name).join('; ')]; }))
+    .concat([[], ['Product lines'], ['Order date', 'Order', 'Product', 'Qty', 'Unit cost', 'Goods', 'Share of import costs', 'Landed total', 'Landed cost per unit']])
+    .concat([].concat(...d.orders.map(o => BzCalc.landedCost(o).lines.map(l => [o.date, orderDisplayName(o), l.item, l.qty, f2(l.unit), c2(l.goodsC), c2(l.extraC), c2(l.landedC), l.landedUnit.toFixed(4)]))))));
+
+  // 4. Expenses
+  const ex = (BZ.expenses || []).filter(e => (e.date || '').slice(0, 4) === y).sort((a, b) => a.date.localeCompare(b.date));
+  add(`4 Expenses ${y}.csv`, BzCalc.toCSV([['Date', 'Period', 'Category', 'Description', 'Paid from', 'Amount', 'Your share', 'Notes', 'Receipts (in Receipts folder)']]
+    .concat(ex.map(e => [e.date, per(e.date), (EXP_LABEL[e.category] || EXP_LABEL.other).replace(/^\S+\s/, ''), e.description, e.paidFrom || '', f2(num(e.amount)), f2(expenseMine(e)), e.notes || '', (e.receipts || []).map(r => r.name).join('; ')]))
+    .concat([['Total', '', '', '', '', f2(ex.reduce((a, e) => a + num(e.amount), 0)), f2(ex.reduce((a, e) => a + expenseMine(e), 0))]])));
+
+  // 5. Investor money and payouts
+  const iv = (BZ.investments || []).filter(v => (v.date || '').slice(0, 4) === y || (v.paidDate || '').slice(0, 4) === y).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  add(`5 Investor money ${y}.csv`, BzCalc.toCSV([['Date invested', 'Investor', 'Order', 'Capital in', 'Profit cut %', 'Profit share owed', 'Total owed', 'Status', 'Paid back on']]
+    .concat(iv.map(v => { const p = investmentPayout(v); return [v.date, v.name, p.orderFound ? orderDisplayName(p.order) : '(order not found)', f2(num(v.amount)), p.orderFound ? Math.round(p.profitCutPercent * 100) : '', p.orderFound ? f2(p.profitShare) : '', f2(p.totalOwed), v.status || '', v.paidDate || (v.status === 'Paid' ? '(date not recorded)' : '')]; }))));
+  if (iv.length) notes.push('Investor capital is money lent/put in, not income. Profit paid to investors is not deducted in the P&L; ask whether it can be treated as an expense.');
+
+  // 6. Stock
+  ensureStockSnapshots();
+  const S = BZ.stockSnapshots || [], pick = [S.find(x => x.id === 'ye-' + (Number(y) - 1)), S.find(x => x.kind === 'soleStart' && x.date.slice(0, 4) === y), S.find(x => x.id === 'ye-' + y)].filter(Boolean);
+  const stockRows = [['Snapshot', 'Date', 'Source', 'Product', 'Qty', 'Unit cost (landed)', 'Value at cost']];
+  pick.forEach(x => {
+    const src = x.countedC != null ? 'Your stocktake' : 'Estimate rebuilt from records';
+    x.lines.forEach(l => stockRows.push([snapshotLabel(x), x.date, src, l.item, l.qty, c2(l.unitC), c2(l.valueC)]));
+    stockRows.push([snapshotLabel(x) + ' TOTAL', x.date, src, '', x.units, '', c2(x.totalC)].concat(x.countedC != null ? [`stocktake value used: ${c2(x.countedC)}`] : []));
+  });
+  if (!S.find(x => x.id === 'ye-' + y)) {
+    const L = BzCalc.stockAt(BZ.orders, BZ.sales, todayISO());
+    L.lines.forEach(l => stockRows.push(['Today (year not finished)', todayISO(), 'Live', l.item, l.qty, c2(l.unitC), c2(l.valueC)]));
+    stockRows.push(['Today TOTAL', todayISO(), 'Live', '', L.units, '', c2(L.totalC)]);
+    notes.push(`31 Dec ${y} hasn't passed yet, so the stock file shows today's stock; the year-end figure is recorded automatically after 31 Dec.`);
+  }
+  add(`6 Stock at cost ${y}.csv`, BzCalc.toCSV(stockRows));
+
+  // 7. Invoices issued
+  const invs = (BZ.invoices || []).filter(i => (i.date || '').slice(0, 4) === y).sort((a, b) => (a.seq || 0) - (b.seq || 0));
+  if (invs.length) add(`7 Invoices issued ${y}.csv`, BzCalc.toCSV([['Number', 'Date', 'Buyer', 'Buyer VAT no.', 'Total', 'Status', 'Cancel reason']]
+    .concat(invs.map(i => [i.number, i.date, (i.buyer || {}).name, (i.buyer || {}).vatNo || '', c2(BzCalc.invoiceTotals(i.items).totalC), i.status, i.cancelReason || '']))));
+  invs.forEach(i => add(`Receipts/Invoices issued/${BzCalc.safeFileName(i.number + ' ' + ((i.buyer || {}).name || ''))}${i.status === 'cancelled' ? ' (cancelled)' : ''}.pdf`, invoicePdfBytes(i)));
+
+  // Receipts from the private cloud store
+  const want = [];
+  ex.forEach(e => (e.receipts || []).forEach(r => want.push({ r, folder: 'Expenses', label: `${e.date} ${e.description}` })));
+  d.orders.forEach(o => (o.receipts || []).forEach(r => want.push({ r, folder: 'Supplier orders', label: `${o.date} ${orderDisplayName(o)}` })));
+  const used = {};
+  for (let i = 0; i < want.length; i++) {
+    const w = want[i];
+    if (onProgress) onProgress(`Fetching receipt ${i + 1} of ${want.length}…`);
+    try {
+      const got = _receiptCache[w.r.id] || (_receiptCache[w.r.id] = await window.receiptFetch(w.r.id));
+      const bin = atob(got.b64), bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+      let name = `Receipts/${w.folder}/${BzCalc.safeFileName(w.label)} - ${BzCalc.safeFileName(w.r.name)}`;
+      if (used[name]) name = name.replace(/(\.[^.\/]+)?$/, m => ` (${w.r.id.slice(-4)})${m}`); used[name] = 1;
+      add(name, bytes);
+    } catch (e) { missing.push(`${w.folder}: ${w.label} - ${w.r.name} (${(e && e.message) || 'could not download'})`); }
+  }
+
+  const b = st.business, mine = PL.all.mine;
+  add('README.txt', [
+    `${b.name || 'Business'} - accounts pack for ${y}`, `Made by My Hub on ${fmtDate(todayISO())}. Amounts in euro.`, '',
+    `Business periods: partnership ${fmtDate(st.partnership.start)} to ${fmtDate(st.partnership.end)} (${st.partnership.mySharePct}% / ${100 - Number(st.partnership.mySharePct)}% with ${st.partnership.partner || 'partner'}); sole trader from ${fmtDate(st.soleTraderStart)}.`,
+    `VAT: ${b.vatText || 'not stated'}. Cost of goods is landed cost (goods + duty + import VAT + courier).`, '',
+    `Turnover ${y}: ${c2(PL.all.turnover)}   Net profit: ${c2(PL.all.net)}   Your share: ${c2(mine)}`,
+    `Sole-trader period net profit: ${c2(PL.sole.net)}   Partnership period net profit: ${c2(PL.partnership.net)}`, '',
+    'Files:', '1 Profit and loss by period - figures split by partnership and sole-trader periods.',
+    '2 Sales - every sale line, with its period and profit share.', '3 Supplier orders - totals with import costs, then each product line at landed cost.',
+    '4 Expenses - the expenses log; receipts are in Receipts/Expenses.', '5 Investor money - capital put in and profit share owed / paid back.',
+    '6 Stock at cost - opening and closing stock (estimates are rebuilt from records unless a stocktake was entered).',
+    invs.length ? '7 Invoices issued - with PDF copies in Receipts/Invoices issued.' : '', '',
+    'Profit shares are as recorded on each sale. The final tax treatment is for the accountant to decide.']
+    .concat(notes.length ? ['', 'Notes:'].concat(notes.map(n => '- ' + n)) : [])
+    .concat(missing.length ? ['', `${missing.length} receipt(s) could not be included:`].concat(missing.map(m => '- ' + m)) : [])
+    .filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\r\n'));
+  return { zip: BzCalc.makeZip(files), files: files.map(f => f.name), missing };
+}
+async function downloadAccountantPack() {
+  const year = document.getElementById('tax-report-year').value, btn = document.getElementById('acct-pack-btn'), label = btn ? btn.textContent : '';
+  const wantsReceipts = (BZ.expenses || []).concat(BZ.orders).some(r => (r.date || '').slice(0, 4) === year && (r.receipts || []).length);
+  if (wantsReceipts && !(window.receiptSignedIn && window.receiptSignedIn()) && !confirm('You are not signed in, so receipts can\'t be downloaded into the pack. Make it without them?')) return;
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = 'Making pack…'; }
+    const P = await buildAccountantPack(year, t => { if (btn) btn.textContent = t; });
+    const url = URL.createObjectURL(new Blob([P.zip], { type: 'application/zip' }));
+    const a = document.createElement('a'); a.href = url; a.download = `accounts-${year}.zip`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    logActivity(`Made accountant pack for ${year} (${P.files.length} files${P.missing.length ? `, ${P.missing.length} receipt(s) missing` : ''})`);
+    save(true);
+    if (P.missing.length) alert(`${P.missing.length} receipt(s) couldn't be included. They're listed in README.txt inside the pack.`);
+  } catch (e) { alert('Could not make the pack: ' + ((e && e.message) || e)); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = label; } }
+}
+
 // -------- Business Settings: periods + checking sales against them --------
 const PERIOD_LABEL = { partnership: 'Partnership', sole: 'Sole trader', before: 'Before the partnership', gap: 'Between periods', none: 'No date' };
 function pctText(f) { return Math.round(f * 1000) / 10 + '%'; }
@@ -19142,7 +19262,7 @@ Object.assign(window, {
   renderExpensesPage, openExpenseModal, saveExpense, deleteExpense, expPeriodHint, orderLandedPreview, saleOrderLinkCost,
   buyerRemember, addDeadlineRow, saveBizThresholds, receiptPick, receiptUnlink, viewReceipt, saveBizTax, resetTaxRates,
   renderStockSnapshots, setStocktake, renderBizInvoices: renderInvoicesPage, renderInvoicesPage, openInvoiceModal, invoiceFromSale, invItemSet, invItemAdd,
-  _invDraftRemove, issueInvoice, downloadInvoice, cancelInvoice, saveBizDetails,
+  _invDraftRemove, issueInvoice, downloadInvoice, cancelInvoice, saveBizDetails, downloadAccountantPack, buildAccountantPack,
   saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,

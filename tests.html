@@ -19,7 +19,7 @@
 <p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=12"></script>
+<script src="bz-calc.js?v=13"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -326,6 +326,29 @@ run('invoices', () => {
   eq('the total is on it', txt.includes('\x80300.00'), true);
   eq('says no VAT charged', txt.includes('No VAT charged: not registered for VAT.'), true);
   eq('long text wraps', C.wrapText('word '.repeat(60), 10, 200).length > 1, true);
+});
+
+// ---------------------------------------------------------------
+group('Accountant pack files');
+run('zip and csv', () => {
+  eq('CRC-32 of "hello" is 3610a686', C.crc32(new TextEncoder().encode('hello')).toString(16), '3610a686');
+  eq('CSV: BOM, quotes doubled, CRLF', C.toCSV([['a', 'say "hi"'], [1.5, null]]), '﻿"a","say ""hi"""\r\n"1.5",""\r\n');
+  const z = C.makeZip([{ name: 'Accounts/Sales €.csv', data: 'x,y' }, { name: 'Accounts/Receipts/r.bin', data: new Uint8Array([0, 255, 7]) }], new Date(2026, 11, 13, 10, 30, 0));
+  const dv = new DataView(z.buffer), le32 = o => dv.getUint32(o, true), le16 = o => dv.getUint16(o, true);
+  eq('starts with a local file header', le32(0), 0x04034b50);
+  const eocd = z.length - 22;
+  eq('ends with the end-of-directory record', le32(eocd), 0x06054b50);
+  eq('2 files listed', le16(eocd + 10), 2);
+  const cd = le32(eocd + 16);
+  eq('central directory where the end record says', le32(cd), 0x02014b50);
+  eq('file names flagged as UTF-8', le16(cd + 8) & 0x0800, 0x0800);
+  const nameLen = le16(26), first = new TextDecoder().decode(z.slice(30, 30 + nameLen));
+  eq('first file name (UTF-8, € kept)', first, 'Accounts/Sales €.csv');
+  eq('first file content', new TextDecoder().decode(z.slice(30 + nameLen, 30 + nameLen + 3)), 'x,y');
+  eq('stored CRC matches the content', le32(14), C.crc32(new TextEncoder().encode('x,y')));
+  const off2 = le32(cd + 42 + 46 + le16(cd + 28));
+  eq('second file\'s offset points at its header', le32(off2), 0x04034b50);
+  eq('safe file names', C.safeFileName('a/b:c*?"d'), 'a b c d');
 });
 
 // ---------------------------------------------------------------
