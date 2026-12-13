@@ -1932,6 +1932,8 @@ input:focus,select:focus,textarea:focus,.bz .form-group input:focus,.bz .form-gr
 .dl-note{font-size:12px;line-height:16px;color:var(--text-muted);margin-top:2px;}
 .dl-left{font-family:var(--font-mono);font-size:12px;font-weight:400;color:var(--text-muted);}
 .dl-row.soon .dl-left{color:var(--red);}
+.ph-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.tabs.pv-toggle{margin:0;}
 
 /* ---------- Small screens: the sidebar becomes a drawer, touch rows ---------- */
 @media(max-width:860px){
@@ -3442,12 +3444,12 @@ input:focus,select:focus,textarea:focus,.bz .form-group input:focus,.bz .form-gr
 
   <!-- Business (ported from the old Pokémon Resell Hub) -->
 <div class="page bz" id="page-b-dashboard">
-      <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Dashboard</h2><p>Revenue, profit, stock and upcoming orders</p></div><button class="btn btn-primary no-print" onclick="openTaxReport()">Tax report</button></div>
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Dashboard</h2><p>Revenue, profit, stock and upcoming orders</p></div><div class="ph-actions"><div class="tabs pv-toggle no-print" role="group" aria-label="Profit shown"><button class="tab-btn" data-pv="before" onclick="setProfitView(false)" title="Profit from sales only">Before expenses</button><button class="tab-btn" data-pv="after" onclick="setProfitView(true)" title="Profit from sales minus your share of expenses">After expenses</button></div><button class="btn btn-primary no-print" onclick="openTaxReport()">Tax report</button></div></div>
       <div id="dash-period-alert"></div>
       <div id="dash-thresholds" class="thr-wrap"></div>
       <div class="grid-4" style="margin-bottom:20px;">
         <div class="stat-card"><div class="stat-value" id="stat-revenue">€0</div><div class="stat-label">Total Revenue</div><div class="stat-sub">All time</div></div>
-        <div class="stat-card"><div class="stat-value" id="stat-profit">€0</div><div class="stat-label">Your profit</div><div class="stat-sub">All time · your share</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-profit">€0</div><div class="stat-label">Your profit</div><div class="stat-sub pv-sub">All time · your share</div></div>
         <div class="stat-card"><div class="stat-value" id="stat-inv-value">€0</div><div class="stat-label">Inventory value</div><div class="stat-sub" id="stat-inv-sub">0 items</div></div>
         <div class="stat-card"><div class="stat-value" id="stat-upcoming">0</div><div class="stat-label">Upcoming orders</div><div class="stat-sub">Next 30 days</div></div>
       </div>
@@ -3473,7 +3475,8 @@ input:focus,select:focus,textarea:focus,.bz .form-group input:focus,.bz .form-gr
           <h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Sales log</h2>
           <p style="color:var(--text-secondary);margin-top:4px;font-size:13px;">Track every sale — revenue, cost, fees and profit. Profit shown is your share: sales from the shared period count at 50%, new sales at 100%.</p>
         </div>
-        <div style="display:flex;gap:8px;">
+        <div class="ph-actions">
+          <div class="tabs pv-toggle no-print" role="group" aria-label="Profit shown"><button class="tab-btn" data-pv="before" onclick="setProfitView(false)" title="Profit from sales only">Before expenses</button><button class="tab-btn" data-pv="after" onclick="setProfitView(true)" title="Profit from sales minus your share of expenses">After expenses</button></div>
           <button class="btn btn-secondary" onclick="openChannelsManager()">Channels</button>
           <button class="btn btn-secondary" onclick="openMultiSaleModal()">+ Multi-Item sale</button>
           <button class="btn btn-primary" onclick="openSaleModal()">+ Log sale</button>
@@ -3482,7 +3485,7 @@ input:focus,select:focus,textarea:focus,.bz .form-group input:focus,.bz .form-gr
       <div class="grid-5" style="margin-bottom:20px;">
         <div class="stat-card"><div class="stat-value" id="sales-revenue">€0</div><div class="stat-label">Revenue</div><div class="stat-sub">All time</div></div>
         <div class="stat-card"><div class="stat-value" id="sales-cost">€0</div><div class="stat-label">Cost + Fees</div><div class="stat-sub">All time</div></div>
-        <div class="stat-card"><div class="stat-value" id="sales-profit">€0</div><div class="stat-label">Your profit</div><div class="stat-sub">All time · your share</div></div>
+        <div class="stat-card"><div class="stat-value" id="sales-profit">€0</div><div class="stat-label">Your profit</div><div class="stat-sub pv-sub">All time · your share</div></div>
         <div class="stat-card"><div class="stat-value" id="sales-count">0</div><div class="stat-label">Sales logged</div><div class="stat-sub">All time</div></div>
         <div class="stat-card"><div class="stat-value" id="sales-refunded" style="color:#dc2626;">€0</div><div class="stat-label">Refunded</div><div class="stat-sub" id="sales-refunded-sub">All time</div></div>
       </div>
@@ -3571,7 +3574,7 @@ input:focus,select:focus,textarea:focus,.bz .form-group input:focus,.bz .form-gr
     </div>
 
 <div class="page bz" id="page-b-analytics">
-      <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Analytics</h2><p>Sales performance, product mix and inventory health</p></div><button class="btn btn-primary no-print" onclick="openTaxReport()">Tax report</button></div>
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Analytics</h2><p>Sales performance, product mix and inventory health</p></div><div class="ph-actions"><div class="tabs pv-toggle no-print" role="group" aria-label="Profit shown"><button class="tab-btn" data-pv="before" onclick="setProfitView(false)" title="Profit from sales only">Before expenses</button><button class="tab-btn" data-pv="after" onclick="setProfitView(true)" title="Profit from sales minus your share of expenses">After expenses</button></div><button class="btn btn-primary no-print" onclick="openTaxReport()">Tax report</button></div></div>
 
       <div class="card" style="margin-bottom:20px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
@@ -16426,8 +16429,9 @@ function renderActivityModal(){
 }
 
 function renderDashboard(){
+  syncProfitToggles();
   const revenue = BZ.sales.reduce((a,s) => a + saleRevenue(s), 0);
-  const profit = BZ.sales.reduce((a,s) => a + saleMyProfit(s), 0);
+  const profit = BZ.sales.reduce((a,s) => a + saleMyProfit(s), 0) - profitExp();
   const invValue = BZ.inventory.reduce((a,i) => a + i.qty*i.cost, 0);
   const in30 = BZ.orders.filter(o => {
     if (o.status === 'Cancelled' || o.status === 'Arrived') return false;
@@ -16464,7 +16468,8 @@ function renderDashboard(){
 function renderSales(){
   const revenue = BZ.sales.reduce((a,s) => a + saleRevenue(s), 0);
   const cost = BZ.sales.reduce((a,s) => a + saleCostTotal(s), 0);
-  const profit = BZ.sales.reduce((a,s) => a + saleMyProfit(s), 0);
+  syncProfitToggles();
+  const profit = BZ.sales.reduce((a,s) => a + saleMyProfit(s), 0) - profitExp();
   const refundedSales = BZ.sales.filter(s => s.refunded);
   const refundedTotal = refundedSales.reduce((a,s) => a + num(s.refundAmount) + num(s.refundShippingCost), 0);
   document.getElementById('sales-revenue').textContent = fmtMoney(revenue);
@@ -18148,21 +18153,23 @@ function renderAnalytics(){
   const mCost = monthSales.reduce((a,s) => a + saleCostTotal(s), 0);
   const mProfit = monthSales.reduce((a,s) => a + saleMyProfit(s), 0);
   const mExp = expensesBetween(month + '-01', month + '-31');
+  syncProfitToggles();
+  const after = profitAfterExp(), mShown = mProfit - (after ? mExp.mine : 0);
   document.getElementById('month-summary').innerHTML = `
     <div class="stat-card"><div class="stat-value">${fmtMoney(mRevenue)}</div><div class="stat-label">Revenue</div></div>
     <div class="stat-card"><div class="stat-value">${fmtMoney(mCost)}</div><div class="stat-label">Cost + Fees</div></div>
     <div class="stat-card"><div class="stat-value">${fmtMoney(mExp.total)}</div><div class="stat-label">Expenses</div></div>
-    <div class="stat-card"><div class="stat-value" style="color:${mProfit - mExp.mine>=0?'#16a34a':'#dc2626'};">${fmtMoney(mProfit - mExp.mine)}</div><div class="stat-label">Your profit</div><div class="stat-sub">after expenses · ${fmtMoney(mProfit)} before</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:${mShown>=0?'#16a34a':'#dc2626'};">${fmtMoney(mShown)}</div><div class="stat-label">Your profit</div><div class="stat-sub">${after ? `after expenses · ${fmtMoney(mProfit)} before` : `before expenses · ${fmtMoney(mProfit - mExp.mine)} after`}</div></div>
     <div class="stat-card"><div class="stat-value">${monthSales.length}</div><div class="stat-label">Sales</div></div>`;
 
   const totalRevenue = BZ.sales.reduce((a,s) => a + saleRevenue(s), 0);
   const totalCost = BZ.sales.reduce((a,s) => a + saleCostTotal(s), 0);
-  const totalProfitAllTime = BZ.sales.reduce((a,s) => a + saleMyProfit(s), 0);
+  const totalProfitAllTime = BZ.sales.reduce((a,s) => a + saleMyProfit(s), 0) - profitExp();
   const margin = totalRevenue ? (totalProfitAllTime/totalRevenue*100) : 0;
   const avgSale = BZ.sales.length ? totalRevenue/BZ.sales.length : 0;
   const avgProfitPerOrder = BZ.sales.length ? totalProfitAllTime/BZ.sales.length : 0;
   document.getElementById('kpi-grid').innerHTML = `
-    <div class="stat-card"><div class="stat-value">${margin.toFixed(1)}%</div><div class="stat-label">Profit margin</div><div class="stat-sub">All time · your share</div></div>
+    <div class="stat-card"><div class="stat-value">${margin.toFixed(1)}%</div><div class="stat-label">Profit margin</div><div class="stat-sub">All time · your share · ${profitViewNote()}</div></div>
     <div class="stat-card"><div class="stat-value">${fmtMoney(avgSale)}</div><div class="stat-label">Avg sale value</div><div class="stat-sub">All time</div></div>
     <div class="stat-card"><div class="stat-value">${fmtMoney(avgProfitPerOrder)}</div><div class="stat-label">Avg profit / order</div><div class="stat-sub">All time</div></div>
     <div class="stat-card"><div class="stat-value">${BZ.sales.reduce((a,s)=>a+s.qty,0)}</div><div class="stat-label">Units sold</div><div class="stat-sub">All time</div></div>`;
@@ -18176,9 +18183,10 @@ function renderAnalytics(){
   const rangeRevenue = rangeSales.reduce((a,s) => a + saleRevenue(s), 0);
   const rangeCost = rangeSales.reduce((a,s) => a + saleCostTotal(s), 0);
   const rangeExp = expensesBetween(rangeStartEl.value, rangeEndEl.value);
-  const rangeProfit = rangeSales.reduce((a,s) => a + saleMyProfit(s), 0) - rangeExp.mine;
+  const rangeBefore = rangeSales.reduce((a,s) => a + saleMyProfit(s), 0);
+  const rangeProfit = rangeBefore - (after ? rangeExp.mine : 0);
   document.getElementById('an-range-summary').innerHTML = `
-    <div class="stat-card"><div class="stat-value" style="color:${rangeProfit>=0?'#16a34a':'#dc2626'};">${fmtMoney(rangeProfit)}</div><div class="stat-label">Your profit in range</div><div class="stat-sub">after ${fmtMoney(rangeExp.total)} expenses</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:${rangeProfit>=0?'#16a34a':'#dc2626'};">${fmtMoney(rangeProfit)}</div><div class="stat-label">Your profit in range</div><div class="stat-sub">${after ? `after ${fmtMoney(rangeExp.total)} expenses · ${fmtMoney(rangeBefore)} before` : `before expenses · ${fmtMoney(rangeBefore - rangeExp.mine)} after`}</div></div>
     <div class="stat-card"><div class="stat-value">${fmtMoney(rangeRevenue)}</div><div class="stat-label">Revenue in range</div></div>
     <div class="stat-card"><div class="stat-value">${rangeSales.length}</div><div class="stat-label">Orders in range</div></div>`;
 
@@ -18232,7 +18240,7 @@ function renderAnalytics(){
     const s = BZ.sales.filter(x => x.date.slice(0,7) === mk);
     const revenue = s.reduce((a,x) => a+saleRevenue(x), 0);
     const cost = s.reduce((a,x) => a+saleCostTotal(x), 0);
-    const profit = s.reduce((a,x) => a+saleMyProfit(x), 0);
+    const profit = s.reduce((a,x) => a+saleMyProfit(x), 0) - profitExp(mk + '-01', mk + '-31');
     const margin = revenue ? (profit/revenue*100) : 0;
     const label = new Date(mk+'-01T00:00:00').toLocaleString('default',{month:'short',year:'numeric'});
     return { label, revenue, cost, profit, margin };
@@ -18240,7 +18248,7 @@ function renderAnalytics(){
 
   document.getElementById('an-trend-chart').innerHTML = buildTrendChartSVG(monthlyData);
   document.getElementById('an-monthly-table').innerHTML = `
-    <table class="tbl"><thead><tr><th>Month</th><th>Revenue</th><th>Cost</th><th>Your profit</th><th>Margin</th></tr></thead><tbody>
+    <table class="tbl"><thead><tr><th>Month</th><th>Revenue</th><th>Cost</th><th>Your profit (${profitViewNote()})</th><th>Margin</th></tr></thead><tbody>
       ${monthlyData.map(m => `<tr><td>${m.label}</td><td>${fmtMoney(m.revenue)}</td><td>${fmtMoney(m.cost)}</td><td style="color:${m.profit>=0?'#16a34a':'#dc2626'};">${fmtMoney(m.profit)}</td><td>${m.margin.toFixed(1)}%</td></tr>`).join('')}
     </tbody></table>`;
 
@@ -18253,11 +18261,11 @@ function renderAnalytics(){
     const s = BZ.sales.filter(x => Number(x.date.slice(0,4)) === y);
     const revenue = s.reduce((a,x) => a+saleRevenue(x), 0);
     const cost = s.reduce((a,x) => a+saleCostTotal(x), 0);
-    const profit = s.reduce((a,x) => a+saleMyProfit(x), 0);
+    const profit = s.reduce((a,x) => a+saleMyProfit(x), 0) - profitExp(y + '-01-01', y + '-12-31');
     yearlyData.push({ year: y, profit, orders: s.length, avgProfit: s.length ? profit/s.length : 0 });
   }
   document.getElementById('an-yearly-table').innerHTML = yearlyData.length ? `
-    <table class="tbl"><thead><tr><th>Year</th><th>Your profit</th><th>Orders</th><th>Avg profit per order</th></tr></thead><tbody>
+    <table class="tbl"><thead><tr><th>Year</th><th>Your profit (${profitViewNote()})</th><th>Orders</th><th>Avg profit per order</th></tr></thead><tbody>
       ${yearlyData.map(y => `<tr><td>${y.year}</td><td style="color:${y.profit>=0?'#16a34a':'#dc2626'};">${fmtMoney(y.profit)}</td><td>${y.orders}</td><td>${fmtMoney(y.avgProfit)}</td></tr>`).join('')}
     </tbody></table>` : `<div class="empty-state"><p>No sales yet.</p></div>`;
 
@@ -18270,10 +18278,10 @@ function renderAnalytics(){
     const cost = s.reduce((a,x) => a+saleCostTotal(x), 0);
     const end = new Date(mon+'T00:00:00'); end.setDate(end.getDate()+6);
     const endIso = end.getFullYear()+'-'+String(end.getMonth()+1).padStart(2,'0')+'-'+String(end.getDate()).padStart(2,'0');
-    return { start: mon, end: endIso, profit: s.reduce((a,x) => a+saleMyProfit(x), 0), orders: s.length };
+    return { start: mon, end: endIso, profit: s.reduce((a,x) => a+saleMyProfit(x), 0) - profitExp(mon, endIso), orders: s.length };
   });
   document.getElementById('an-weekly-table').innerHTML = weeklyData.length ? `
-    <table class="tbl"><thead><tr><th>Week</th><th>Your profit</th><th>Orders</th></tr></thead><tbody>
+    <table class="tbl"><thead><tr><th>Week</th><th>Your profit (${profitViewNote()})</th><th>Orders</th></tr></thead><tbody>
       ${weeklyData.map(w => `<tr><td>${fmtDate(w.start)} – ${fmtDate(w.end)}</td><td style="color:${w.profit>=0?'#16a34a':'#dc2626'};">${fmtMoney(w.profit)}</td><td>${w.orders}</td></tr>`).join('')}
     </tbody></table>` : `<div class="empty-state"><p>No sales yet.</p></div>`;
 
@@ -18667,6 +18675,22 @@ function expensesBetween(from, to) {
   const l = (BZ.expenses || []).filter(e => e.date >= from && e.date <= to);
   return { total: l.reduce((a, e) => a + num(e.amount), 0), mine: l.reduce((a, e) => a + expenseMine(e), 0), list: l };
 }
+// Profit view: before or after expenses. A display preference for this device, not business data.
+function profitAfterExp() { try { return localStorage.getItem('bzProfitView') === 'after'; } catch (e) { return false; } }
+// Your share of expenses to take off profit for a period, or 0 when showing profit before expenses.
+function profitExp(from, to) { return profitAfterExp() ? expensesBetween(from || '0000-01-01', to || '9999-12-31').mine : 0; }
+function profitViewNote() { return profitAfterExp() ? 'after expenses' : 'before expenses'; }
+function syncProfitToggles() {
+  const after = profitAfterExp();
+  document.querySelectorAll('.pv-toggle .tab-btn').forEach(b => b.classList.toggle('active', (b.dataset.pv === 'after') === after));
+  document.querySelectorAll('.pv-sub').forEach(el => { el.textContent = 'All time · your share · ' + profitViewNote(); });
+}
+function setProfitView(after) {
+  try { localStorage.setItem('bzProfitView', after ? 'after' : 'before'); } catch (e) {}
+  syncProfitToggles();
+  if (typeof renderCurrentPage === 'function') renderCurrentPage();
+}
+window.setProfitView = setProfitView;
 
 // -------- Buyer country/type, VAT thresholds, deadlines --------
 const COUNTRY_NAMES = { IE: 'Ireland', AT: 'Austria', BE: 'Belgium', BG: 'Bulgaria', HR: 'Croatia', CY: 'Cyprus', CZ: 'Czechia', DK: 'Denmark', EE: 'Estonia',
