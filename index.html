@@ -864,6 +864,14 @@ a:hover{text-decoration:underline;}
 .cap-swatches button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer;padding:0;}
 .cap-swatches button.on{outline:2.5px solid var(--l-accent);outline-offset:2px;}
 @media(max-width:800px){.cap-hero{grid-template-columns:repeat(2,minmax(0,1fr));}.cap-grid{grid-template-columns:minmax(0,1fr);}.cap-section{padding:12px;}.cap-dots{display:none;}}
+.lk-improves{display:flex;flex-wrap:wrap;gap:6px;}
+.lk-improves button{border:1.5px solid var(--border);background:var(--surface);border-radius:99px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
+.lk-improves button.on{background:var(--l-accent-light);border-color:var(--l-accent);color:var(--text);}
+.lk-impbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+.lk-impbar span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-right:2px;}
+.lk-impbar button{border:1.5px solid var(--border);background:var(--surface);border-radius:99px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;color:var(--text-muted);font-family:inherit;}
+.lk-impbar button.on{background:var(--l-accent);border-color:var(--l-accent);color:#fff;}
+.lkd-imp{font-size:11px;color:var(--text-muted);margin-top:1px;}
 /* Looksmaxxing: Workouts tab */
 .lk-wk-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
 .lk-wk-head p{margin:0;color:var(--text-secondary);font-size:13.5px;}
@@ -3914,12 +3922,13 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
     </div>
     <input type="hidden" id="lk-id">
     <div class="form-group" id="lk-suggest-wrap"><label>Quick add</label><div id="lk-suggest" class="lk-suggest"></div></div>
-    <div class="form-group"><label>What is it?</label><input type="text" id="lk-name" placeholder="e.g. Sunscreen SPF 50, Vitamin D, Stretching" oninput="lkCheckSafety()"></div>
+    <div class="form-group"><label>What is it?</label><input type="text" id="lk-name" placeholder="e.g. Sunscreen SPF 50, Vitamin D, Stretching" oninput="lkCheckSafety();lkImpSuggest()"></div>
     <div id="lk-warning" class="lk-warning" style="display:none;"></div>
     <div class="form-row">
       <div class="form-group"><label>When</label><select id="lk-slot"><option value="morning">☀️ Morning</option><option value="day">🌤️ During the day</option><option value="evening">🌙 Evening</option></select></div>
-      <div class="form-group"><label>Area</label><select id="lk-cat"></select></div>
+      <div class="form-group"><label>Area</label><select id="lk-cat" onchange="lkImpSuggest()"></select></div>
     </div>
+    <div class="form-group"><label>What it improves</label><div id="lk-improves" class="lk-improves"></div></div>
     <div class="form-group"><label>How / how much <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label><input type="text" id="lk-detail" placeholder="e.g. 2 finger lengths, last step"></div>
     <div class="form-group"><label>Which days</label><div id="lk-days" class="lk-days"></div></div>
     <div class="form-group"><label>Why / notes <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label><textarea id="lk-notes" rows="2" placeholder="Why you do it, brand, how it's going"></textarea></div>
@@ -8863,13 +8872,14 @@ let _lkTab = 'myday', _lkDate = '', _lkOpenWhy = {};
 function lkData() {
   if (!DB.looks) {
     const t = today();
-    DB.looks = { items: LK_STARTER.map(([slot, cat, name, detail, notes, days, track]) => ({ id: uid(), slot, cat, name, detail, notes, days: days || [], track, stock: track ? 'full' : '', created: t, removed: '' })), log: {}, checkins: [] };
+    DB.looks = { items: LK_STARTER.map(([slot, cat, name, detail, notes, days, track]) => ({ id: uid(), slot, cat, name, detail, notes, days: days || [], track, stock: track ? 'full' : '', created: t, removed: '', improves: lkGuessImproves(name, cat) })), log: {}, checkins: [], impV1: true };
     save();
   }
   if (!DB.looks.log) DB.looks.log = {};
   if (!DB.looks.checkins) DB.looks.checkins = [];
   if (!DB.looks.wake) DB.looks.wake = '04:30';
   if (!DB.looks.bed) DB.looks.bed = '20:30';
+  if (!DB.looks.impV1) { DB.looks.items.forEach(i => { if (!i.improves) i.improves = lkGuessImproves(i.name, i.cat); }); DB.looks.impV1 = true; }
   if (!DB.looks.reqV2) { DB.looks.trackers = lkReqDefaults(DB.looks.trackers); DB.looks.reqV2 = true; }
   if (!DB.looks.tlog) DB.looks.tlog = {};
   return DB.looks;
@@ -8961,8 +8971,9 @@ function _lkTodayHTML() {
       <button class="btn btn-secondary btn-sm" onclick="lkSetDate('${t}')">Today</button>
       <button class="btn btn-secondary btn-sm" onclick="lkSetDate('${_lkAdd(_lkDate, 1)}')" ${_lkDate >= t ? 'disabled' : ''}>›</button>
       <strong>${label}</strong></div>
+    ${_lkImpBar(list)}
     <div class="lk-cols">${LK_SLOTS.map(([slot, title]) => {
-      const items = list.filter(i => i.slot === slot), done = items.filter(i => log[i.id]).length;
+      const items = list.filter(i => i.slot === slot && _lkImpMatch(i)), done = items.filter(i => log[i.id]).length;
       return `<div class="lk-card${now === slot ? ' now' : ''}">
         <div class="lk-card-head"><h4>${title}</h4>${now === slot ? '<span class="lk-now">Now</span>' : ''}<span class="lk-count">${done}/${items.length}</span></div>
         <div class="lk-bar"><i style="width:${items.length ? done / items.length * 100 : 0}%;"></i></div>
@@ -8971,7 +8982,7 @@ function _lkTodayHTML() {
           return `<div class="lk-item${log[i.id] ? ' done' : ''}" onclick="lkToggle('${i.id}')" role="checkbox" aria-checked="${!!log[i.id]}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();lkToggle('${i.id}')}">
             <div class="lk-check">${log[i.id] ? '✓' : ''}</div>
             <div class="lk-item-body"><div class="lk-name">${escapeHtml(i.name)}</div>${i.detail ? `<div class="lk-detail">${escapeHtml(i.detail)}</div>` : ''}
-              <div class="lk-meta">${_lkChip(i.cat)}${warn ? `<span class="lk-chip" style="--lkc:${warn[2]};">${warn[1]}</span>` : ''}</div>
+              <div class="lk-meta">${_lkImpChips(i)}${warn ? `<span class="lk-chip" style="--lkc:${warn[2]};">${warn[1]}</span>` : ''}</div>
               ${_lkOpenWhy[i.id] && i.notes ? `<div class="lk-why">${escapeHtml(i.notes)}</div>` : ''}</div>
             ${i.notes ? `<button class="lk-info" title="Why?" onclick="event.stopPropagation();lkWhy('${i.id}')">ⓘ</button>` : ''}
             <button class="lk-info" title="Edit" onclick="event.stopPropagation();lkOpenItem('${i.id}')">✏️</button></div>`;
@@ -8995,13 +9006,13 @@ function lkWhy(id) { _lkOpenWhy[id] = !_lkOpenWhy[id]; renderLooks(); }
 function _lkPlanHTML() {
   const items = lkData().items.filter(i => !i.removed);
   const dayLabel = i => !i.days.length || i.days.length === 7 ? 'Every day' : LK_DOW.filter(([n]) => i.days.includes(n)).map(([, l]) => l).join(', ');
-  return `<div class="lk-cols">${LK_SLOTS.map(([slot, title]) => {
-    const list = items.filter(i => i.slot === slot);
+  return `${_lkImpBar(items)}<div class="lk-cols">${LK_SLOTS.map(([slot, title]) => {
+    const list = items.filter(i => i.slot === slot && _lkImpMatch(i));
     return `<div class="lk-card"><div class="lk-card-head"><h4>${title}</h4><span class="lk-count">${list.length}</span></div>
       ${list.map((i, n) => `<div class="lk-plan-row"><div style="display:flex;flex-direction:column;">
           <button class="lk-info" ${n === 0 ? 'disabled style="opacity:.25;"' : ''} onclick="lkMove('${i.id}',-1)" title="Move up">▲</button>
           <button class="lk-info" ${n === list.length - 1 ? 'disabled style="opacity:.25;"' : ''} onclick="lkMove('${i.id}',1)" title="Move down">▼</button></div>
-        <div class="lk-item-body"><div class="lk-name">${escapeHtml(i.name)}</div><div class="lk-detail">${dayLabel(i)}${i.detail ? ' · ' + escapeHtml(i.detail) : ''}</div><div class="lk-meta">${_lkChip(i.cat)}</div></div>
+        <div class="lk-item-body"><div class="lk-name">${escapeHtml(i.name)}</div><div class="lk-detail">${dayLabel(i)}${i.detail ? ' · ' + escapeHtml(i.detail) : ''}</div><div class="lk-meta">${_lkImpChips(i)}</div></div>
         <button class="btn btn-secondary btn-sm" onclick="lkOpenItem('${i.id}')">Edit</button></div>`).join('') || '<div style="font-size:12.5px;color:var(--text-muted);">Nothing here yet.</div>'}
       <button class="btn btn-secondary btn-sm lk-allbtn" onclick="lkOpenItem('', '${slot}')">+ Add</button></div>`;
   }).join('')}</div>
@@ -9014,6 +9025,57 @@ function lkMove(id, dir) {
   const a = items.indexOf(it), b = items.indexOf(same[j]);
   [items[a], items[b]] = [items[b], items[a]];
   save(); renderLooks();
+}
+
+// ---- "improves" tags: what each item does for you ----
+const LK_IMPROVES = {
+  skin: ['🧴', 'Skin', '#0d9488'], eyes: ['👁️', 'Eyes', '#4f46e5'], hair: ['💇', 'Hair', '#7c3aed'], teeth: ['🦷', 'Teeth', '#0284c7'],
+  face: ['🙂', 'Face & jawline', '#db2777'], physique: ['💪', 'Physique', '#ea580c'], posture: ['🧍', 'Posture', '#b45309'],
+  energy: ['⚡', 'Energy', '#ca8a04'], health: ['❤️', 'Health', '#dc2626'], hygiene: ['🫧', 'Smell & hygiene', '#0891b2'],
+};
+const LK_IMP_RULES = [
+  [/cleanser|moistur|sunscreen|spf|serum|acne|skin|retinol|exfoliat|lip balm|pillowcase|cleanse face/i, ['skin']],
+  [/teeth|tooth|floss|interdental|mouthwash/i, ['teeth']],
+  [/hair|shampoo|conditioner|haircut/i, ['hair']],
+  [/lights out|sleep|bed ?time/i, ['eyes', 'skin', 'energy']],
+  [/\bscreens?\b|phone/i, ['eyes', 'energy']],
+  [/posture|stretch|mobility|yoga/i, ['posture']],
+  [/strength|gym|lift|weights|workout|press|squat/i, ['physique', 'posture']],
+  [/cardio|run|walk|jog|movement|steps|swim|cycl/i, ['physique', 'energy']],
+  [/water|drink|hydrat/i, ['skin', 'energy']],
+  [/breakfast|lunch|dinner|meal|protein|eat|food|snack/i, ['physique', 'energy', 'health']],
+  [/vitamin|supplement|omega|zinc|magnesium|creatine/i, ['health']],
+  [/groom|shave|beard|brow|nail/i, ['face', 'hygiene']],
+  [/deodorant|shower|body wash|cologne|perfume|aftershave/i, ['hygiene']],
+  [/jaw|chew|mew/i, ['face']],
+];
+const LK_CAT_IMPROVES = { skin: ['skin'], hair: ['hair'], teeth: ['teeth'], body: ['physique'], food: ['health'], sleep: ['eyes', 'energy'] };
+function lkGuessImproves(name, cat) {
+  const tags = [...new Set(LK_IMP_RULES.filter(([re]) => re.test(name || '')).flatMap(([, t]) => t))];
+  return tags.length ? tags : (LK_CAT_IMPROVES[cat] || []).slice();
+}
+function _lkImpChips(i) {
+  const tags = i.improves && i.improves.length ? i.improves : null;
+  if (!tags) return _lkChip(i.cat);
+  return tags.filter(t => LK_IMPROVES[t]).map(t => { const [e, l, c] = LK_IMPROVES[t]; return `<span class="lk-chip" style="--lkc:${c};">${e} ${l}</span>`; }).join('');
+}
+let _lkImpFilter = '';
+function _lkImpBar(items) {
+  const used = Object.keys(LK_IMPROVES).filter(t => items.some(i => (i.improves || []).includes(t)));
+  if (!used.length) return '';
+  return `<div class="lk-impbar"><span>Improves:</span><button class="${!_lkImpFilter ? 'on' : ''}" onclick="_lkImpFilter='';renderLooks()">All</button>${used.map(t => { const [e, l] = LK_IMPROVES[t];
+    return `<button class="${_lkImpFilter === t ? 'on' : ''}" onclick="_lkImpFilter='${t}';renderLooks()">${e} ${l}</button>`; }).join('')}</div>`;
+}
+const _lkImpMatch = i => !_lkImpFilter || (i.improves || []).includes(_lkImpFilter);
+function _lkImpButtons(sel) {
+  document.getElementById('lk-improves').innerHTML = Object.entries(LK_IMPROVES).map(([k, [e, l]]) =>
+    `<button type="button" class="${sel.includes(k) ? 'on' : ''}" data-imp="${k}" onclick="this.classList.toggle('on');LK_IMP_TOUCHED=true">${e} ${l}</button>`).join('');
+}
+let LK_IMP_TOUCHED = false;
+// while typing a new item's name, suggest tags until you pick some yourself
+function lkImpSuggest() {
+  if (LK_IMP_TOUCHED || document.getElementById('lk-id').value) return;
+  _lkImpButtons(lkGuessImproves(document.getElementById('lk-name').value, document.getElementById('lk-cat').value));
 }
 
 // ---- add / edit ----
@@ -9037,6 +9099,7 @@ function lkOpenItem(id, slot) {
   document.getElementById('lk-detail').value = it ? it.detail || '' : '';
   document.getElementById('lk-notes').value = it ? it.notes || '' : '';
   document.getElementById('lk-track').checked = it ? !!it.track : false;
+  LK_IMP_TOUCHED = false; _lkImpButtons(it ? it.improves || [] : []);
   _lkDayButtons(it && it.days.length ? it.days : [0, 1, 2, 3, 4, 5, 6]);
   document.getElementById('lk-delete').style.display = it ? '' : 'none';
   document.getElementById('lk-suggest-wrap').style.display = it ? 'none' : '';
@@ -9049,7 +9112,7 @@ function lkUseSuggestion(n) {
   const [slot, cat, name, detail, track] = LK_SUGGEST[n];
   document.getElementById('lk-name').value = name; document.getElementById('lk-slot').value = slot;
   document.getElementById('lk-cat').value = cat; document.getElementById('lk-detail').value = detail;
-  document.getElementById('lk-track').checked = track; lkCheckSafety();
+  document.getElementById('lk-track').checked = track; lkCheckSafety(); LK_IMP_TOUCHED = false; lkImpSuggest();
 }
 function lkSaveItem() {
   const name = document.getElementById('lk-name').value.trim();
@@ -9058,7 +9121,8 @@ function lkSaveItem() {
   if (!days.length) { alert('Pick at least one day.'); return; }
   const d = lkData(), id = document.getElementById('lk-id').value;
   const track = document.getElementById('lk-track').checked;
-  const fields = { name, slot: document.getElementById('lk-slot').value, cat: document.getElementById('lk-cat').value, detail: document.getElementById('lk-detail').value.trim(), notes: document.getElementById('lk-notes').value.trim(), days: days.length === 7 ? [] : days, track };
+  const fields = { name, slot: document.getElementById('lk-slot').value, cat: document.getElementById('lk-cat').value, detail: document.getElementById('lk-detail').value.trim(), notes: document.getElementById('lk-notes').value.trim(), days: days.length === 7 ? [] : days, track,
+    improves: [...document.querySelectorAll('#lk-improves button.on')].map(b => b.dataset.imp) };
   if (id) { const it = d.items.find(x => x.id === id); Object.assign(it, fields); if (track && !it.stock) it.stock = 'full'; }
   else d.items.push(Object.assign({ id: uid(), created: today(), removed: '', stock: track ? 'full' : '' }, fields));
   const saved = id ? d.items.find(x => x.id === id) : d.items[d.items.length - 1];
@@ -9336,7 +9400,7 @@ function lkDayRender() {
           <button class="btn-ghost" onclick="lkdEditBlock('${b.id}')" title="Edit block" aria-label="Edit block">✏️</button></div>
         <div class="lkd-rows" data-bid="${b.id}">${rows.map(e => { const name = e.ref ? items[e.ref].name : e.text, sub = e.ref ? items[e.ref].detail : '';
           return `<div class="lkd-row${isDone(e) ? ' done' : ''}" data-eid="${e.id}"><span class="lkd-grip" onpointerdown="lkdGrip(event)" title="Drag to reorder" aria-label="Drag to reorder">⠿</span><input type="checkbox" ${isDone(e) ? 'checked' : ''} onchange="lkdToggle('${b.id}','${e.id}')" aria-label="${escapeHtml(name)}">
-            <div class="lkd-row-b" onclick="lkdToggle('${b.id}','${e.id}')"><div>${escapeHtml(name)}${e.ref ? '<span class="lkd-tag">routine</span>' : ''}</div>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</div>
+            <div class="lkd-row-b" onclick="lkdToggle('${b.id}','${e.id}')"><div>${escapeHtml(name)}${e.ref ? '<span class="lkd-tag">routine</span>' : ''}</div>${e.ref && (items[e.ref].improves || []).length ? `<div class="lkd-imp">${items[e.ref].improves.filter(t => LK_IMPROVES[t]).map(t => LK_IMPROVES[t][0] + ' ' + LK_IMPROVES[t][1]).join(' · ')}</div>` : ''}${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</div>
             <button class="btn-ghost lkd-x" onclick="lkdRemove('${b.id}','${e.id}')" title="Remove from this block" aria-label="Remove">×</button></div>`; }).join('')
           || `<div class="lkd-empty">${b.kind === 'meal' ? 'What are you eating? Add it below.' : 'Nothing here yet.'}</div>`}</div>
         <div class="lkd-add"><input type="text" placeholder="${b.kind === 'meal' ? 'Add food, e.g. chicken, rice, broccoli' : 'Add something new…'}" onkeydown="if(event.key==='Enter')lkdAddText('${b.id}',this)">
