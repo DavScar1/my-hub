@@ -19,7 +19,7 @@
 <p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=10"></script>
+<script src="bz-calc.js?v=11"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -271,6 +271,34 @@ run('tax estimate', () => {
   eq('marginal rate at €30,000: 20% + 3% + 4.2375%', C.marginalRate(3000000, T), 27.24);
   eq('no arrays inside arrays (Firestore can\'t store them)', JSON.stringify(T).includes('[['), false);
   eq('an edited rate is used', C.taxEstimate(3000000, Object.assign({}, T, { prsiRate: 4 })).prsi, 120000);
+});
+
+// ---------------------------------------------------------------
+group('Stock at year end');
+run('stock snapshots', () => {
+  const orders = [
+    { id: 'o1', status: 'Arrived', date: '2026-03-01', arrival: '2026-03-10', items: [{ id: 'a', item: 'Box', qty: 10, cost: 100 }, { id: 'b', item: 'ETB', qty: 5, cost: 40 }], courier: 60 },
+    { id: 'o2', status: 'Arrived', date: '2026-12-20', arrival: '2027-01-05', items: [{ id: 'c', item: 'Tin', qty: 4, cost: 10 }] },   // arrives next year
+    { id: 'o3', status: 'Ordered', date: '2026-06-01', arrival: '2026-06-10', items: [{ id: 'd', item: 'Pack', qty: 9, cost: 5 }] },  // never arrived
+  ];
+  const sales = [
+    { id: 's1', date: '2026-05-01', orderId: 'o1', orderItemId: 'a', qty: 3 },
+    { id: 's2', date: '2026-12-31', orderId: 'o1', orderItemId: 'a', qty: 1 },
+    { id: 's3', date: '2027-01-02', orderId: 'o1', orderItemId: 'a', qty: 2 },                                   // after year end
+    { id: 's4', date: '2026-08-01', orderId: 'o1', orderItemId: 'b', qty: 2, refunded: true, refundRestocked: true, refundDate: '2026-08-10' },
+    { id: 's5', date: '2026-11-01', orderId: 'o1', orderItemId: 'b', qty: 1, refunded: true, refundRestocked: true, refundDate: '2027-01-03' },
+  ];
+  const S = C.stockAt(orders, sales, '2026-12-31');
+  // courier €60 over goods 1000 + 200 → boxes €50 extra (€105/unit), ETBs €10 extra (€42/unit)
+  eq('boxes left: 10 − 3 − 1 = 6', S.lines.find(l => l.item === 'Box').qty, 6);
+  eq('ETBs: restocked refund before 31 Dec counts as back in stock, the later one doesn\'t yet: 5 − 1 = 4', S.lines.find(l => l.item === 'ETB').qty, 4);
+  eq('valued at landed cost: 6 × €105 + 4 × €42 = €798', S.totalC, 79800);
+  eq('orders arriving after the date or never arriving are left out', S.lines.map(l => l.item), ['Box', 'ETB']);
+  eq('units', S.units, 10);
+  eq('hand corrections are applied', C.stockAt([{ id: 'x', status: 'Arrived', arrival: '2026-01-01', items: [{ id: 'i', item: 'Z', qty: 3, cost: 1, stockAdjust: -1 }] }], [], '2026-12-31').units, 2);
+  const T = C.stockSnapshotTargets({ partnership: { start: '2026-02-01', end: '2026-10-25' }, soleTraderStart: '2026-10-26' }, '2028-03-01');
+  eq('targets: year ends and the sole-trader opening stock', T.map(x => x.key + ' ' + x.date), ['sole-start 2026-10-25', 'ye-2026 2026-12-31', 'ye-2027 2027-12-31']);
+  eq('nothing for dates not yet passed', C.stockSnapshotTargets({ partnership: { start: '2026-02-01' }, soleTraderStart: '2026-10-26' }, '2026-10-25').length, 0);
 });
 
 // ---------------------------------------------------------------

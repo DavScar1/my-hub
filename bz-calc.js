@@ -375,6 +375,40 @@ function taxEstimate(profitC, taxSettings) {
 // Tax on the next €100 of profit.
 function marginalRate(profitC, taxSettings) { return (taxEstimate(profitC + 10000, taxSettings).total - taxEstimate(profitC, taxSettings).total) / 100; }
 
+// ---------- stock on hand at a past date (cents, landed cost) ----------
+// Rebuilt from records: arrived supplier-order lines minus linked sales dated on/before the date.
+// A refunded sale whose item went back into stock counts as unsold from its refund date. Hand
+// corrections made in Inventory (stockAdjust) have no date, so they're applied as they are now.
+// Stock not bought through a supplier order isn't included. That's why it's an estimate.
+function saleOnLine(s, order, it, lineCount) {
+  if (s.orderId !== order.id) return false;
+  return s.orderItemId ? s.orderItemId === it.id : lineCount === 1;
+}
+function stockAt(orders, sales, date) {
+  const lines = [];
+  (orders || []).filter(o => o && o.status === 'Arrived' && String(o.arrival || o.date || '') <= date).forEach(o => {
+    const L = landedCost(o), items = orderLines(o);
+    items.forEach((it, i) => {
+      const sold = (sales || []).filter(s => saleOnLine(s, o, it, items.length) && String(s.date || '') <= date
+        && !(s.refunded && s.refundRestocked && String(s.refundDate || s.date || '') <= date)).reduce((a, s) => a + (Number(s.qty) || 0), 0);
+      const qty = Math.max(0, (Number(it.qty) || 0) + (Number(it.stockAdjust) || 0) - sold);
+      if (!qty) return;
+      const line = L.lines[i], unit = line && line.qty ? line.landedC / line.qty : cents(it.cost);
+      lines.push({ orderId: o.id, itemId: it.id, item: it.item, qty, unitC: Math.round(unit), valueC: Math.round(unit * qty) });
+    });
+  });
+  return { date, lines, units: lines.reduce((a, l) => a + l.qty, 0), totalC: lines.reduce((a, l) => a + l.valueC, 0) };
+}
+// The dates to keep a stock figure for: 31 Dec of every finished business year, and the day
+// before the sole trader started (opening stock), once that date has passed.
+function stockSnapshotTargets(settings, todayStr, firstYear) {
+  const st = withDefaults(settings), out = [];
+  const y0 = Number(firstYear || String(st.partnership.start || todayStr).slice(0, 4)), yNow = Number(todayStr.slice(0, 4));
+  for (let y = y0; y < yNow; y++) out.push({ key: 'ye-' + y, kind: 'yearEnd', date: y + '-12-31', label: '31 Dec ' + y });
+  if (st.soleTraderStart) { const d = addDays(st.soleTraderStart, -1); if (d < todayStr) out.push({ key: 'sole-start', kind: 'soleStart', date: d, label: 'Sole-trader opening stock' }); }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
 // ---------- edit history ----------
 // What changed between two saved copies of the business data (both in the saved, cents form).
 // Lists of records with ids are compared record by record:
@@ -448,7 +482,7 @@ const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, m
   MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge,
   cents, saleFigures, periodPL, periodRanges, landedCost, orderLines,
   EU_COUNTRIES, isEuCrossBorderB2C, thresholdStatus, thresholdLevel, nextDeadlines, daysBetween,
-  incomeTaxOn, uscOn, prsiOn, taxEstimate, marginalRate };
+  incomeTaxOn, uscOn, prsiOn, taxEstimate, marginalRate, stockAt, stockSnapshotTargets };
 root.BzCalc = BzCalc;
 if (typeof module !== 'undefined' && module.exports) module.exports = BzCalc;
 })(typeof window !== 'undefined' ? window : globalThis);

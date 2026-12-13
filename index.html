@@ -1450,6 +1450,11 @@ a:hover{text-decoration:underline;}
 .tax-tip{font-size:12.5px;margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(22,163,74,.08);}
 .tax-tip.bad{background:rgba(220,38,38,.08);}
 .tx-check{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin:4px 0 12px;text-transform:none;font-weight:500;}
+.snap-tag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap;}
+.snap-tag.est{background:rgba(245,158,11,.15);color:#b45309;}
+.snap-tag.counted{background:rgba(22,163,74,.12);color:#15803d;}
+.snap-tag.live{background:rgba(59,130,246,.12);color:#1d4ed8;}
+.snap-detail{font-size:12px;color:var(--text-secondary);background:var(--bg);}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1760,7 +1765,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 }
 
 </style>
-<script src="bz-calc.js?v=10"></script>
+<script src="bz-calc.js?v=11"></script>
 </head>
 <body>
 
@@ -3318,6 +3323,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
         <div class="cat-pills" id="inv-cat-pills"></div>
         <div id="inventory-list"></div>
       </div>
+      <div class="card" id="inv-snapshots" style="margin-top:20px;"></div>
     </div>
 
 <div class="page bz" id="page-b-cashflow">
@@ -15738,7 +15744,7 @@ setInterval(initDateGreeting,60000);
 // Everything is inside one closure; only the handlers the HTML calls are exposed on window.
 // ============================================================
 (function () {
-const BZ_DEFAULTS = () => ({ sales: [], inventory: [], orders: [], deals: [], channels: [], investments: [], buyers: [], expenses: [],
+const BZ_DEFAULTS = () => ({ sales: [], inventory: [], orders: [], deals: [], channels: [], investments: [], buyers: [], expenses: [], stockSnapshots: [],
   trash: [], activityLog: [], balanceBaseline: null, balanceBaselineDate: null, settings: {} });
 function rawStore() { if (!DB.bz) DB.bz = BZ_DEFAULTS(); return DB.bz; }
 function ensureStore() {
@@ -16131,7 +16137,7 @@ async function loadOlderHistory(first){
 }
 function toggleHistoryEntry(id){ _histOpen.has(id) ? _histOpen.delete(id) : _histOpen.add(id); renderActivityModal(); }
 const HIST_COLL = { sales: 'Sale', orders: 'Supplier order', inventory: 'Inventory', investments: 'Investment', channels: 'Channel', buyers: 'Buyer',
-  deals: 'Deal', trash: 'Recently Deleted', expenses: 'Expense', pocketEntries: 'Pocket', priceRefs: 'Price ref', notes: 'Note', events: 'Event', tasks: 'Task', payouts: 'Payout' };
+  deals: 'Deal', trash: 'Recently Deleted', expenses: 'Expense', pocketEntries: 'Pocket', priceRefs: 'Price ref', notes: 'Note', events: 'Event', tasks: 'Task', payouts: 'Payout', stockSnapshots: 'Stock snapshot' };
 function histRecLabel(c, r){
   if (!r) return '';
   if (c === 'trash') return (TRASH_LABELS[r.collection] || r.collection || '') + ': ' + (r.label || '');
@@ -16798,6 +16804,7 @@ function renderInventory(){
   document.getElementById('inv-items-sub').textContent = inStock.length + ' items';
   document.getElementById('inv-low').textContent = low;
   document.getElementById('inv-out').textContent = out;
+  renderStockSnapshots();
 
   const cats = ['All', ...new Set(inStock.map(i => i.category))];
   document.getElementById('inv-cat-pills').innerHTML = cats.map(c =>
@@ -18169,12 +18176,18 @@ function renderTaxReport() {
   h += `<h4>4. Stock &amp; purchases</h4><table><tbody>
     ${line(`Supplier orders placed in ${year} (${d.orders.length}), landed cost`, m(purchases))}
     ${line('Stock currently on hand, valued at cost', m(stockValue))}
+    ${(() => { ensureStockSnapshots(); const S = BZ.stockSnapshots || [], f = id => S.find(x => x.id === id), tag = x => x.countedC != null ? ' (your stocktake)' : ' (estimate, rebuilt from records)';
+      const open = f('ye-' + (Number(year) - 1)), close = f('ye-' + year), sole = S.find(x => x.kind === 'soleStart' && x.date.slice(0, 4) === String(year));
+      return (open ? line(`Opening stock, 31 Dec ${Number(year) - 1}${tag(open)}`, m(snapValueC(open) / 100)) : '')
+        + (sole ? line(`Sole-trader opening stock, close of ${fmtDate(sole.date)}${tag(sole)}`, m(snapValueC(sole) / 100)) : '')
+        + (close ? line(`Closing stock, 31 Dec ${year}${tag(close)}`, m(snapValueC(close) / 100)) : line(`Closing stock, 31 Dec ${year}`, 'recorded automatically after 31 Dec'));
+    })()}
   </tbody></table>`;
   if (d.orders.length) h += `<div class="tbl-wrap"><table style="margin-top:8px;"><thead><tr><th>Date</th><th>Order</th><th>Supplier</th><th class="num">Units</th><th class="num">Goods</th><th class="num">Duty</th><th class="num">Import VAT</th><th class="num">Courier</th><th class="num">Landed cost</th></tr></thead><tbody>
     ${d.orders.map(o => { const x = orderExtras(o); return `<tr><td>${fmtDate(o.date)}</td><td>${escapeHtml(orderDisplayName(o))}</td><td>${escapeHtml(o.supplier || '')}</td><td class="num">${orderTotalQty(o)}</td><td class="num">${m(orderGoodsCost(o))}</td><td class="num">${x.duty ? m(x.duty) : '—'}</td><td class="num">${x.importVat ? m(x.importVat) : '—'}</td><td class="num">${x.courier ? m(x.courier) : '—'}</td><td class="num">${m(orderTotalCost(o))}</td></tr>`; }).join('')}</tbody></table></div>`;
   const vatPaid = d.orders.reduce((a, o) => a + orderExtras(o).importVat, 0);
   if (vatPaid) h += `<div class="note">Import VAT paid on these orders: <strong>${m(vatPaid)}</strong>. It's included in the landed cost because it can't be reclaimed while you're not registered for VAT.</div>`;
-  h += `<div class="note warn">Stock on hand is as of today, not 31 Dec ${year}. If this isn't the current year, the closing-stock figure for 31 Dec ${year} must come from your own stocktake. Profit above uses cost of goods <em>sold</em>; your accountant may instead want opening stock + purchases − closing stock.</div>`;
+  h += `<div class="note warn">"Stock currently on hand" is as of today. Year-end and opening stock figures are rebuilt from supplier orders and sale dates unless you entered a stocktake value (Inventory → Stock at key dates). Profit above uses cost of goods <em>sold</em>; your accountant may instead want opening stock + purchases − closing stock.</div>`;
 
   if (d.invs.length) {
     h += `<h4>5. Investor money</h4><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Investor</th><th class="num">Capital in</th><th>Status</th><th class="num">Profit share</th><th class="num">Total owed</th></tr></thead><tbody>
@@ -18703,6 +18716,65 @@ function resetTaxRates() {
   save();
 }
 
+// -------- Stock snapshots: 31 Dec each year + the sole-trader opening stock --------
+function firstBusinessYear() {
+  const ds = [bzSettings().partnership.start].concat(BZ.orders.map(o => o.date), BZ.sales.map(x => x.date)).filter(Boolean).sort();
+  return ds.length ? ds[0].slice(0, 4) : todayISO().slice(0, 4);
+}
+// Once a snapshot date has passed, freeze the stock figure for it (rebuilt from records, so
+// marked as an estimate). A snapshot is only rebuilt if its date moves (e.g. the sole-trader
+// start date is changed) and you haven't entered your own stocktake value for it.
+function ensureStockSnapshots() {
+  const list = BZ.stockSnapshots = BZ.stockSnapshots || [];
+  let changed = [];
+  BzCalc.stockSnapshotTargets(bzSettings(), todayISO(), firstBusinessYear()).forEach(t => {
+    const have = list.find(x => x.id === t.key);
+    if (have && (have.date === t.date || have.countedC != null)) return;
+    const S = BzCalc.stockAt(BZ.orders, BZ.sales, t.date);
+    const snap = { id: t.key, kind: t.kind, date: t.date, totalC: S.totalC, units: S.units,
+      lines: S.lines.map(l => ({ item: l.item, qty: l.qty, unitC: l.unitC, valueC: l.valueC })), estimate: true, createdAt: new Date().toISOString() };
+    if (have) Object.assign(have, snap); else list.push(snap);
+    changed.push(`${t.label} (${fmtDate(t.date)}): ${fmtMoney(S.totalC / 100)}`);
+  });
+  if (!changed.length) return;
+  list.sort((a, b) => a.date.localeCompare(b.date));
+  logActivity(`Stock snapshot recorded: ${changed.join('; ')}`);
+  // Save without re-rendering (this runs while a page is being drawn).
+  _lastPersisted = JSON.stringify(rawStore()); auditRecord(); window.save();
+}
+function snapValueC(x) { return x.countedC != null ? x.countedC : x.totalC; }
+function snapshotLabel(x) { return x.kind === 'soleStart' ? `Sole-trader opening stock (close of ${fmtDate(x.date)})` : `Year-end stock, ${fmtDate(x.date)}`; }
+let _snapOpen = '';
+function renderStockSnapshots() {
+  const el = document.getElementById('inv-snapshots'); if (!el) return;
+  ensureStockSnapshots();
+  const list = (BZ.stockSnapshots || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+  const live = BzCalc.stockAt(BZ.orders, BZ.sales, todayISO());
+  el.innerHTML = `<div class="card-title">Stock at key dates <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--text-muted);font-size:12px;">· at landed cost, for your accounts</span></div>
+    <div class="table-wrap"><table class="tbl"><thead><tr><th>Date</th><th>What</th><th class="num">Units</th><th class="num">Value at cost</th><th>Source</th><th></th></tr></thead><tbody>
+      <tr><td>${fmtDate(todayISO())}</td><td>Today (live, from supplier orders)</td><td class="num">${live.units}</td><td class="num">${fmtMoney(live.totalC / 100)}</td><td><span class="snap-tag live">Live</span></td><td></td></tr>
+      ${list.map(x => `<tr>
+        <td>${fmtDate(x.date)}</td><td><a href="#" onclick="_snapOpen=_snapOpen==='${x.id}'?'':'${x.id}';renderStockSnapshots();return false;">${snapshotLabel(x)}</a></td>
+        <td class="num">${x.units}</td><td class="num"><strong>${fmtMoney(snapValueC(x) / 100)}</strong>${x.countedC != null ? `<div style="font-size:11px;color:var(--text-muted);">rebuilt: ${fmtMoney(x.totalC / 100)}</div>` : ''}</td>
+        <td>${x.countedC != null ? '<span class="snap-tag counted">Your stocktake</span>' : '<span class="snap-tag est" title="Rebuilt from supplier orders and sale dates after the date had passed">Estimate</span>'}</td>
+        <td style="white-space:nowrap;"><button class="btn btn-secondary btn-sm" onclick="setStocktake('${x.id}')">${x.countedC != null ? 'Change' : 'Enter stocktake'}</button></td></tr>
+        ${_snapOpen === x.id ? `<tr><td colspan="6" class="snap-detail">${x.lines.length ? x.lines.map(l => `${escapeHtml(l.item)}: ${l.qty} × ${fmtMoney(l.unitC / 100)} = ${fmtMoney(l.valueC / 100)}`).join('<br>') : 'No stock from supplier orders on this date.'}${x.note ? `<br><em>${escapeHtml(x.note)}</em>` : ''}</td></tr>` : ''}`).join('')}
+    </tbody></table></div>
+    <p class="bzset-note" style="margin-top:8px;">Figures for past dates are rebuilt from your supplier orders and sale dates, so they're estimates: stock bought outside a supplier order isn't included, and Inventory corrections are applied as they are today. If you counted your stock on the day, enter that value with "Enter stocktake".</p>`;
+}
+function setStocktake(id) {
+  const x = (BZ.stockSnapshots || []).find(s => s.id === id); if (!x) return;
+  const cur = x.countedC != null ? (x.countedC / 100).toFixed(2) : '';
+  const v = prompt(`${snapshotLabel(x)}\n\nValue of the stock you counted, at cost (€). Leave empty to go back to the rebuilt estimate (${fmtMoney(x.totalC / 100)}).`, cur);
+  if (v === null) return;
+  if (v.trim() === '') { delete x.countedC; delete x.note; logActivity(`${snapshotLabel(x)}: back to rebuilt estimate ${fmtMoney(x.totalC / 100)}`); save(); return; }
+  const n = Number(v.replace(/[€,\s]/g, ''));
+  if (!(n >= 0)) { alert('Enter an amount in euro, e.g. 1250.50'); return; }
+  x.countedC = Math.round(n * 100); x.note = `Stocktake value entered ${fmtDate(todayISO())}`;
+  logActivity(`${snapshotLabel(x)}: stocktake value ${fmtMoney(n)}`);
+  save();
+}
+
 // -------- Business Settings: periods + checking sales against them --------
 const PERIOD_LABEL = { partnership: 'Partnership', sole: 'Sole trader', before: 'Before the partnership', gap: 'Between periods', none: 'No date' };
 function pctText(f) { return Math.round(f * 1000) / 10 + '%'; }
@@ -18882,6 +18954,7 @@ Object.assign(window, {
   renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage, renderBizExpenses: renderExpensesPage,
   renderExpensesPage, openExpenseModal, saveExpense, deleteExpense, expPeriodHint, orderLandedPreview, saleOrderLinkCost,
   buyerRemember, addDeadlineRow, saveBizThresholds, receiptPick, receiptUnlink, viewReceipt, saveBizTax, resetTaxRates,
+  renderStockSnapshots, setStocktake,
   saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,
