@@ -19,6 +19,8 @@ const DEFAULT_SETTINGS = () => ({
   soleTraderStart: '2026-09-27',
   // VAT registration threshold for goods and the EU-wide threshold for cross-border sales to consumers (cents).
   thresholds: { vatGoodsC: 8500000, euDistanceC: 1000000, warnPct: 75, alertPct: 90 },
+  // Details printed on invoices. Filled in from Business Settings (never written into the code).
+  business: { name: '', address: '', email: '', phone: '', vatText: 'Not registered for VAT', prefix: 'INV-', nextNumber: 1, payment: '', footer: 'Thank you for your business.' },
   // Irish tax for a single self-employed person, 2026 (Revenue tax relief charts + USC rates, gov.ie Class S).
   // Money in cents, rates in %. An ESTIMATE only: no other reliefs, pension, capital allowances or losses.
   tax: { year: 2026, bandC: 4400000, lowRate: 20, highRate: 40, creditsC: 400000,
@@ -38,6 +40,7 @@ function withDefaults(saved) {
   out.partnership = Object.assign({}, d.partnership, s.partnership || {});
   out.thresholds = Object.assign({}, d.thresholds, s.thresholds || {});
   out.tax = Object.assign({}, d.tax, s.tax || {});
+  out.business = Object.assign({}, d.business, s.business || {});
   if (!Array.isArray(s.deadlines)) out.deadlines = d.deadlines;
   return out;
 }
@@ -409,6 +412,129 @@ function stockSnapshotTargets(settings, todayStr, firstYear) {
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
+// ---------- invoices ----------
+function invoiceNumber(prefix, seq) { return String(prefix || '') + String(seq).padStart(4, '0'); }
+// Next number in the sequence: never reuses a number, even of a cancelled invoice.
+function nextInvoiceSeq(invoices, settings) {
+  const b = withDefaults(settings).business, used = (invoices || []).map(i => Number(i.seq) || 0);
+  return Math.max(Number(b.nextNumber) || 1, used.length ? Math.max.apply(null, used) + 1 : 1);
+}
+function invoiceTotals(items) {
+  const lines = (items || []).map(it => ({ qty: Number(it.qty) || 0, unitC: Math.round(Number(it.unitC) || 0) })).map(l => Object.assign(l, { totalC: Math.round(l.qty * l.unitC) }));
+  return { lines, totalC: lines.reduce((a, l) => a + l.totalC, 0) };
+}
+function duplicateInvoiceNumbers(invoices) {
+  const seen = {}, dup = [];
+  (invoices || []).forEach(i => { if (seen[i.number]) dup.push(i.number); seen[i.number] = 1; });
+  return dup;
+}
+
+// ---------- a small PDF writer (A4, Helvetica, WinAnsi so € works) ----------
+const HELV = { n: '278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584',
+  b: '278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584' };
+const HW = { n: HELV.n.split(',').map(Number), b: HELV.b.split(',').map(Number) };
+const WIN = { '€': 128, '‚': 130, '„': 132, '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '™': 153 };
+function winCode(ch) { if (WIN[ch]) return WIN[ch]; const c = ch.charCodeAt(0); return (c >= 32 && c < 127) || (c >= 160 && c < 256) ? c : 63; }
+function textWidth(str, size, bold) { let w = 0; for (const ch of String(str)) { const c = winCode(ch); w += c >= 32 && c < 127 ? HW[bold ? 'b' : 'n'][c - 32] : 556; } return w * size / 1000; }
+function pdfStr(str) { let o = ''; for (const ch of String(str)) { const c = winCode(ch); o += c === 40 || c === 41 || c === 92 ? '\\' + String.fromCharCode(c) : String.fromCharCode(c); } return '(' + o + ')'; }
+function wrapText(str, size, maxW, bold) {
+  const out = [];
+  String(str || '').split('\n').forEach(par => {
+    let line = '';
+    par.split(/\s+/).filter(Boolean).forEach(word => {
+      const t = line ? line + ' ' + word : word;
+      if (textWidth(t, size, bold) <= maxW || !line) line = t; else { out.push(line); line = word; }
+    });
+    out.push(line);
+  });
+  return out;
+}
+// pages: [[{t:'text', x, y, size, bold, align:'right'|'left'} | {line:[x1,y1,x2,y2], w} | {rect:[x,y,w,h], gray}]]
+function buildPDF(pages, title) {
+  const objs = [], add = s => { objs.push(s); return objs.length; };
+  add('<< /Type /Catalog /Pages 2 0 R >>');
+  add('PAGES');
+  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const kids = [];
+  pages.forEach(ops => {
+    const body = ops.map(o => {
+      if (o.rect) return `${o.gray != null ? o.gray : 0.95} g ${o.rect.map(n => n.toFixed(2)).join(' ')} re f 0 g`;
+      if (o.line) return `${o.w || 0.5} w ${o.gray != null ? o.gray : 0.75} G ${o.line[0].toFixed(2)} ${o.line[1].toFixed(2)} m ${o.line[2].toFixed(2)} ${o.line[3].toFixed(2)} l S`;
+      const x = o.align === 'right' ? o.x - textWidth(o.t, o.size, o.bold) : o.x;
+      return `BT /${o.bold ? 'F2' : 'F1'} ${o.size} Tf ${o.gray != null ? o.gray + ' g ' : ''}${x.toFixed(2)} ${o.y.toFixed(2)} Td ${pdfStr(o.t)} Tj ET${o.gray != null ? ' 0 g' : ''}`;
+    }).join('\n');
+    const c = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${c} 0 R >>`));
+  });
+  objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  const info = add(`<< /Title ${pdfStr(title || 'Invoice')} /Producer (My Hub) >>`);
+  let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const bytes = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+  return bytes;
+}
+function eur(c) { const n = Math.abs(c) / 100, s = n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (c < 0 ? '-' : '') + '€' + s; }
+function fmtD(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : ''; }
+// Lays out one invoice (A4) and returns the PDF bytes.
+function invoicePDF(inv, settings) {
+  const b = withDefaults(settings).business, T = invoiceTotals(inv.items);
+  const L = 50, R = 545, pages = []; let ops = [], y = 790;
+  const text = (t, x, yy, size, bold, align, gray) => ops.push({ t, x, y: yy, size, bold, align, gray });
+  const newPage = () => { pages.push(ops); ops = []; y = 790; text(`${inv.number} (continued)`, L, y, 9, false, null, 0.4); y -= 30; header(); };
+  text(b.name || 'Your business name', L, y, 18, true);
+  text('INVOICE', R, y, 18, true, 'right');
+  y -= 18;
+  let ly = y; wrapText(b.address, 9.5, 260).forEach(l => { text(l, L, ly, 9.5); ly -= 12.5; });
+  [b.email, b.phone].filter(Boolean).forEach(l => { text(l, L, ly, 9.5); ly -= 12.5; });
+  if (b.vatText) { text(b.vatText, L, ly, 9.5, false, null, 0.35); ly -= 12.5; }
+  let ry = y;
+  [['Invoice no.', inv.number], ['Date', fmtD(inv.date)]].concat(inv.dueDate ? [['Due', fmtD(inv.dueDate)]] : []).forEach(([k, v]) => {
+    text(k, 430, ry, 9.5, false, null, 0.4); text(v, R, ry, 9.5, true, 'right'); ry -= 13;
+  });
+  y = Math.min(ly, ry) - 18;
+  text('BILL TO', L, y, 8.5, true, null, 0.4); y -= 14;
+  const buyer = inv.buyer || {};
+  text(buyer.name || '', L, y, 11, true); y -= 13.5;
+  wrapText(buyer.address, 9.5, 300).forEach(l => { if (l) { text(l, L, y, 9.5); y -= 12.5; } });
+  if (buyer.vatNo) { text('VAT no. ' + buyer.vatNo, L, y, 9.5); y -= 12.5; }
+  if (buyer.email) { text(buyer.email, L, y, 9.5); y -= 12.5; }
+  y -= 16;
+  const header = () => {
+    ops.push({ rect: [L, y - 6, R - L, 20], gray: 0.93 });
+    text('Description', L + 8, y, 9, true); text('Qty', 380, y, 9, true, 'right'); text('Unit price', 465, y, 9, true, 'right'); text('Amount', R - 8, y, 9, true, 'right');
+    y -= 24;
+  };
+  header();
+  (inv.items || []).forEach((it, i) => {
+    const desc = wrapText(it.desc, 9.5, 300);
+    if (y - desc.length * 12 < 120) newPage();
+    desc.forEach((l, j) => text(l, L + 8, y - j * 12, 9.5));
+    text(String(T.lines[i].qty), 380, y, 9.5, false, 'right'); text(eur(T.lines[i].unitC), 465, y, 9.5, false, 'right'); text(eur(T.lines[i].totalC), R - 8, y, 9.5, false, 'right');
+    y -= desc.length * 12 + 6;
+    ops.push({ line: [L, y + 2, R, y + 2], w: 0.4, gray: 0.85 });
+    y -= 10;
+  });
+  if (y < 170) newPage();
+  y -= 4;
+  text('Total', 465, y, 11, true, 'right'); text(eur(T.totalC), R - 8, y, 12, true, 'right');
+  y -= 16;
+  if (b.vatText) { text(`No VAT charged: ${b.vatText.charAt(0).toLowerCase() + b.vatText.slice(1)}.`, R - 8, y, 8.5, false, 'right', 0.4); y -= 14; }
+  y -= 14;
+  [[inv.notes, 'Notes'], [b.payment, 'Payment']].forEach(([v, k]) => {
+    if (!v) return;
+    text(k.toUpperCase(), L, y, 8.5, true, null, 0.4); y -= 13;
+    wrapText(v, 9.5, R - L).forEach(l => { text(l, L, y, 9.5); y -= 12.5; }); y -= 8;
+  });
+  if (b.footer) text(b.footer, L, 50, 9, false, null, 0.45);
+  if (inv.status === 'cancelled') text('CANCELLED' + (inv.cancelReason ? ': ' + inv.cancelReason : ''), L, 66, 11, true, null, 0.3);
+  pages.push(ops);
+  return buildPDF(pages, `Invoice ${inv.number}`);
+}
+
 // ---------- edit history ----------
 // What changed between two saved copies of the business data (both in the saved, cents form).
 // Lists of records with ids are compared record by record:
@@ -482,7 +608,8 @@ const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, m
   MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge,
   cents, saleFigures, periodPL, periodRanges, landedCost, orderLines,
   EU_COUNTRIES, isEuCrossBorderB2C, thresholdStatus, thresholdLevel, nextDeadlines, daysBetween,
-  incomeTaxOn, uscOn, prsiOn, taxEstimate, marginalRate, stockAt, stockSnapshotTargets };
+  incomeTaxOn, uscOn, prsiOn, taxEstimate, marginalRate, stockAt, stockSnapshotTargets,
+  invoiceNumber, nextInvoiceSeq, invoiceTotals, duplicateInvoiceNumbers, invoicePDF, buildPDF, textWidth, wrapText };
 root.BzCalc = BzCalc;
 if (typeof module !== 'undefined' && module.exports) module.exports = BzCalc;
 })(typeof window !== 'undefined' ? window : globalThis);

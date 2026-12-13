@@ -19,7 +19,7 @@
 <p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=11"></script>
+<script src="bz-calc.js?v=12"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -299,6 +299,33 @@ run('stock snapshots', () => {
   const T = C.stockSnapshotTargets({ partnership: { start: '2026-02-01', end: '2026-10-25' }, soleTraderStart: '2026-10-26' }, '2028-03-01');
   eq('targets: year ends and the sole-trader opening stock', T.map(x => x.key + ' ' + x.date), ['sole-start 2026-10-25', 'ye-2026 2026-12-31', 'ye-2027 2027-12-31']);
   eq('nothing for dates not yet passed', C.stockSnapshotTargets({ partnership: { start: '2026-02-01' }, soleTraderStart: '2026-10-26' }, '2026-10-25').length, 0);
+});
+
+// ---------------------------------------------------------------
+group('Invoices');
+run('invoices', () => {
+  eq('number format', C.invoiceNumber('INV-', 7), 'INV-0007');
+  eq('first invoice is 1', C.nextInvoiceSeq([], null), 1);
+  eq('next after 1, 2 (cancelled too) is 3', C.nextInvoiceSeq([{ seq: 1 }, { seq: 2, status: 'cancelled' }], null), 3);
+  eq('a higher starting number in settings is used', C.nextInvoiceSeq([{ seq: 2 }], { business: { nextNumber: 50 } }), 50);
+  eq('never goes back below an issued number', C.nextInvoiceSeq([{ seq: 60 }], { business: { nextNumber: 50 } }), 61);
+  const T = C.invoiceTotals([{ qty: 3, unitC: 1999 }, { qty: 1, unitC: 25000 }]);
+  eq('line totals', T.lines.map(l => l.totalC), [5997, 25000]);
+  eq('invoice total €309.97', T.totalC, 30997);
+  eq('duplicate numbers are found', C.duplicateInvoiceNumbers([{ number: 'A1' }, { number: 'A2' }, { number: 'A1' }]), ['A1']);
+  const bytes = C.invoicePDF({ number: 'INV-0001', date: '2026-12-01', buyer: { name: 'Card Shop Ltd', address: '1 Main St\nCork' },
+    items: [{ desc: 'Booster box (Prismatic) — sealed', qty: 2, unitC: 15000 }] }, { business: { name: 'Test Trader', address: '1 Test Road' } });
+  const txt = Array.from(bytes, b => String.fromCharCode(b)).join('');
+  eq('starts as a PDF', txt.slice(0, 8), '%PDF-1.4');
+  eq('ends with %%EOF', txt.trim().slice(-5), '%%EOF');
+  const xref = Number(txt.match(/startxref\n(\d+)/)[1]);
+  eq('startxref points at the xref table', txt.slice(xref, xref + 4), 'xref');
+  const offs = txt.slice(xref).match(/(\d{10}) 00000 n/g).map(x => Number(x.slice(0, 10)));
+  eq('every object offset is right', offs.every((o, i) => txt.slice(o, o + String(i + 1).length + 6) === (i + 1) + ' 0 obj'), true);
+  eq('the € sign is encoded for the PDF font (byte 128)', txt.includes('(\x80300.00)'), true);
+  eq('the total is on it', txt.includes('\x80300.00'), true);
+  eq('says no VAT charged', txt.includes('No VAT charged: not registered for VAT.'), true);
+  eq('long text wraps', C.wrapText('word '.repeat(60), 10, 200).length > 1, true);
 });
 
 // ---------------------------------------------------------------

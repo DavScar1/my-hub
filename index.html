@@ -1455,6 +1455,8 @@ a:hover{text-decoration:underline;}
 .snap-tag.counted{background:rgba(22,163,74,.12);color:#15803d;}
 .snap-tag.live{background:rgba(59,130,246,.12);color:#1d4ed8;}
 .snap-detail{font-size:12px;color:var(--text-secondary);background:var(--bg);}
+.inv-line{display:grid;grid-template-columns:1fr 70px 110px 34px;gap:6px;margin-bottom:6px;align-items:center;}
+.inv-line input{padding:7px 9px;font-size:13px;}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1765,7 +1767,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 }
 
 </style>
-<script src="bz-calc.js?v=11"></script>
+<script src="bz-calc.js?v=12"></script>
 </head>
 <body>
 
@@ -1886,6 +1888,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
       <span class="icon">💸</span>Cash Flow
     </button>
     <button class="nav-item" onclick="showPage('b-expenses')"><span class="icon">🧾</span>Expenses</button>
+    <button class="nav-item" onclick="showPage('b-invoices')"><span class="icon">📃</span>Invoices</button>
     <button class="nav-item" onclick="showPage('b-calendar')">
       <span class="icon">🗓️</span>Supplier Calendar
       <span class="nbadge" id="nav-biz-order-badge" style="display:none;"></span>
@@ -3475,6 +3478,17 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
         <button class="btn btn-primary" onclick="openExpenseModal()">+ Add expense</button>
       </div>
       <div id="exp-content"></div>
+    </div>
+
+<div class="page bz" id="page-b-invoices">
+      <div class="section-header" style="margin-bottom:18px;">
+        <div>
+          <h2>📃 Invoices</h2>
+          <p style="color:var(--text-secondary);margin-top:4px;font-size:13px;">Invoices for business buyers, numbered in sequence. Once issued an invoice can't be edited or deleted, only cancelled (its number is kept).</p>
+        </div>
+        <button class="btn btn-primary" onclick="openInvoiceModal()">+ New invoice</button>
+      </div>
+      <div id="inv-content"></div>
     </div>
 
 <div class="page bz" id="page-b-settings">
@@ -5287,6 +5301,7 @@ function renderPage(id) {
   if (id === 'b-investors') renderBizInvestors();
   if (id === 'b-settings') renderBizSettings();
   if (id === 'b-expenses') renderBizExpenses();
+  if (id === 'b-invoices') renderBizInvoices();
   if (id === 'c-commonapp') renderCommonApp();
 }
 
@@ -15714,6 +15729,32 @@ setInterval(initDateGreeting,60000);
   </div>
 </div>
 
+<div class="modal-overlay bz" id="invoice-modal">
+  <div class="modal" style="max-width:640px;">
+    <h3>New invoice</h3>
+    <div class="form-group"><label>Start from a sale <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label>
+      <select id="invm-sale" onchange="invoiceFromSale(this.value)"></select></div>
+    <div class="form-row">
+      <div class="form-group"><label>Invoice date</label><input type="date" id="invm-date"></div>
+      <div class="form-group"><label>Due date <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label><input type="date" id="invm-due"></div>
+    </div>
+    <div class="form-group"><label>Buyer (business name)</label><input type="text" id="invm-bname" list="buyer-names"></div>
+    <div class="form-group"><label>Buyer's address</label><textarea id="invm-baddr" rows="3"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label>Buyer's VAT number <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(if any)</span></label><input type="text" id="invm-bvat"></div>
+      <div class="form-group"><label>Buyer's email <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label><input type="text" id="invm-bemail"></div>
+    </div>
+    <div class="form-group"><label>Items</label><div id="invm-items"></div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="invItemAdd()">+ Add line</button></div>
+    <div class="form-group"><label>Notes on the invoice <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label><input type="text" id="invm-notes"></div>
+    <div id="invm-total" class="order-landed"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('invoice-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="issueInvoice()">Issue invoice</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay bz" id="trash-modal">
   <div class="modal" style="max-width:560px;">
     <h3>Recently Deleted</h3>
@@ -15744,7 +15785,7 @@ setInterval(initDateGreeting,60000);
 // Everything is inside one closure; only the handlers the HTML calls are exposed on window.
 // ============================================================
 (function () {
-const BZ_DEFAULTS = () => ({ sales: [], inventory: [], orders: [], deals: [], channels: [], investments: [], buyers: [], expenses: [], stockSnapshots: [],
+const BZ_DEFAULTS = () => ({ sales: [], inventory: [], orders: [], deals: [], channels: [], investments: [], buyers: [], expenses: [], stockSnapshots: [], invoices: [],
   trash: [], activityLog: [], balanceBaseline: null, balanceBaselineDate: null, settings: {} });
 function rawStore() { if (!DB.bz) DB.bz = BZ_DEFAULTS(); return DB.bz; }
 function ensureStore() {
@@ -15930,6 +15971,7 @@ function renderCurrentPage() {
     case 'b-investors': renderInvestorsPage(); break;
     case 'b-settings': renderSettingsPage(); break;
     case 'b-expenses': renderExpensesPage(); break;
+    case 'b-invoices': renderInvoicesPage(); break;
   }
 }
 
@@ -16137,7 +16179,7 @@ async function loadOlderHistory(first){
 }
 function toggleHistoryEntry(id){ _histOpen.has(id) ? _histOpen.delete(id) : _histOpen.add(id); renderActivityModal(); }
 const HIST_COLL = { sales: 'Sale', orders: 'Supplier order', inventory: 'Inventory', investments: 'Investment', channels: 'Channel', buyers: 'Buyer',
-  deals: 'Deal', trash: 'Recently Deleted', expenses: 'Expense', pocketEntries: 'Pocket', priceRefs: 'Price ref', notes: 'Note', events: 'Event', tasks: 'Task', payouts: 'Payout', stockSnapshots: 'Stock snapshot' };
+  deals: 'Deal', trash: 'Recently Deleted', expenses: 'Expense', pocketEntries: 'Pocket', priceRefs: 'Price ref', notes: 'Note', events: 'Event', tasks: 'Task', payouts: 'Payout', stockSnapshots: 'Stock snapshot', invoices: 'Invoice' };
 function histRecLabel(c, r){
   if (!r) return '';
   if (c === 'trash') return (TRASH_LABELS[r.collection] || r.collection || '') + ': ' + (r.label || '');
@@ -18775,6 +18817,150 @@ function setStocktake(id) {
   save();
 }
 
+// -------- Invoices (B2B) --------
+let _invDraft = [], _invSaleIds = [];
+function bizDetailsMissing() { const b = bzSettings().business; return !b.name || !b.address; }
+function renderInvoicesPage() {
+  const el = document.getElementById('inv-content'); if (!el) return;
+  const list = (BZ.invoices || []).slice().sort((a, b) => (b.seq || 0) - (a.seq || 0));
+  const dup = BzCalc.duplicateInvoiceNumbers(BZ.invoices);
+  const active = list.filter(i => i.status !== 'cancelled'), b = bzSettings().business;
+  el.innerHTML = `
+    ${bizDetailsMissing() ? `<div class="bzset-alert" onclick="showPage('b-settings')">⚠️ <div><strong>Add your business details first</strong><span>Your name and address go on every invoice. Set them in Business Settings → Invoice details.</span></div><button class="btn btn-secondary btn-sm">Open</button></div>` : ''}
+    ${dup.length ? `<div class="bzset-msg error">⛔ The same number was used twice: ${dup.map(escapeHtml).join(', ')}. This can happen if two devices issued an invoice at the same moment. Cancel one and issue it again.</div>` : ''}
+    <div class="grid-4" style="margin-bottom:20px;">
+      <div class="stat-card"><div class="stat-value">${active.length}</div><div class="stat-label">Invoices issued</div><div class="stat-sub">${list.length - active.length} cancelled</div></div>
+      <div class="stat-card"><div class="stat-value">${fmtMoney(active.reduce((a, i) => a + BzCalc.invoiceTotals(i.items).totalC, 0) / 100)}</div><div class="stat-label">Total invoiced</div><div class="stat-sub">Not counting cancelled</div></div>
+      <div class="stat-card"><div class="stat-value">${escapeHtml(BzCalc.invoiceNumber(b.prefix, BzCalc.nextInvoiceSeq(BZ.invoices, bzSettings())))}</div><div class="stat-label">Next number</div><div class="stat-sub">Set in Business Settings</div></div>
+    </div>
+    <div class="card">${list.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>No.</th><th>Date</th><th>Buyer</th><th class="num" style="text-align:right;">Total</th><th>Status</th><th></th></tr></thead><tbody>
+      ${list.map(i => `<tr${i.status === 'cancelled' ? ' style="opacity:.55;"' : ''}><td><strong>${escapeHtml(i.number)}</strong></td><td>${fmtDate(i.date)}</td><td>${escapeHtml((i.buyer || {}).name || '')}</td>
+        <td style="text-align:right;font-weight:700;">${fmtMoney(BzCalc.invoiceTotals(i.items).totalC / 100)}</td>
+        <td>${i.status === 'cancelled' ? `<span class="snap-tag est" title="${escapeHtml(i.cancelReason || '')}">Cancelled</span>` : '<span class="snap-tag counted">Issued</span>'}</td>
+        <td style="white-space:nowrap;"><button class="btn btn-secondary btn-sm" onclick="downloadInvoice('${i.id}')">⬇ PDF</button>${i.status !== 'cancelled' ? ` <button class="btn btn-secondary btn-sm" onclick="cancelInvoice('${i.id}')">Cancel</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>` : `<div class="empty-state"><p>No invoices yet. Use them when a business buyer needs one.</p><button class="btn btn-primary btn-sm" onclick="openInvoiceModal()">+ New invoice</button></div>`}</div>`;
+}
+function openInvoiceModal(saleId) {
+  if (bizDetailsMissing()) { alert('Add your business name and address first (Business Settings → Invoice details). They go on every invoice.'); showPage('b-settings'); return; }
+  const groups = {}; BZ.sales.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(x => { const k = x.groupId || x.id; (groups[k] = groups[k] || []).push(x); });
+  const opts = Object.entries(groups).slice(0, 80).map(([k, m]) => `<option value="${k}">${fmtDate(m[0].date)} · ${escapeHtml(m.map(x => x.item).join(', ').slice(0, 60))}${m[0].buyer ? ' · ' + escapeHtml(m[0].buyer) : ''}${m[0].buyerType === 'business' ? ' (business)' : ''}</option>`);
+  document.getElementById('invm-sale').innerHTML = '<option value="">— Blank invoice —</option>' + opts.join('');
+  ['invm-bname', 'invm-baddr', 'invm-bvat', 'invm-bemail', 'invm-notes', 'invm-due'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('invm-date').value = todayISO();
+  _invDraft = [{ desc: '', qty: 1, unit: '' }]; _invSaleIds = [];
+  if (saleId) { const k = (BZ.sales.find(x => x.id === saleId) || {}).groupId || saleId; document.getElementById('invm-sale').value = k; invoiceFromSale(k); }
+  invItemsRender();
+  openModalEl('invoice-modal');
+}
+function invoiceFromSale(k) {
+  const m = BZ.sales.filter(x => x.id === k || (x.groupId && x.groupId === k));
+  _invSaleIds = m.map(x => x.id);
+  if (!m.length) { _invDraft = [{ desc: '', qty: 1, unit: '' }]; invItemsRender(); return; }
+  // Use the sale's exact line total; if it doesn't split into whole cents per unit, invoice it as one line.
+  _invDraft = m.map(x => { const q = Math.round(num(x.qty)) || 1, lineC = Math.round(num(x.qty) * num(x.price) * 100);
+    return lineC % q === 0 ? { desc: x.item, qty: q, unit: (lineC / q / 100).toFixed(2) } : { desc: `${x.item} (×${q})`, qty: 1, unit: (lineC / 100).toFixed(2) }; });
+  document.getElementById('invm-date').value = m[0].date || todayISO();
+  if (m[0].buyer) document.getElementById('invm-bname').value = m[0].buyer;
+  const prev = (BZ.invoices || []).filter(i => (i.buyer || {}).name && (i.buyer.name || '').toLowerCase() === (m[0].buyer || '').toLowerCase()).sort((a, b) => (b.seq || 0) - (a.seq || 0))[0];
+  if (prev) { document.getElementById('invm-baddr').value = prev.buyer.address || ''; document.getElementById('invm-bvat').value = prev.buyer.vatNo || ''; document.getElementById('invm-bemail').value = prev.buyer.email || ''; }
+  invItemsRender();
+}
+function invItemsRender() {
+  document.getElementById('invm-items').innerHTML = _invDraft.map((r, i) => `<div class="inv-line">
+    <input type="text" placeholder="Description" value="${escapeHtml(r.desc)}" oninput="invItemSet(${i},'desc',this.value)">
+    <input type="number" min="1" step="1" placeholder="Qty" value="${r.qty}" oninput="invItemSet(${i},'qty',this.value)">
+    <input type="number" min="0" step="0.01" placeholder="Unit €" value="${r.unit}" oninput="invItemSet(${i},'unit',this.value)">
+    ${_invDraft.length > 1 ? `<button type="button" class="icon-btn" onclick="_invDraftRemove(${i})">🗑️</button>` : '<span></span>'}</div>`).join('');
+  invTotal();
+}
+function invItemSet(i, k, v) { _invDraft[i][k] = v; invTotal(); }
+function invItemAdd() { _invDraft.push({ desc: '', qty: 1, unit: '' }); invItemsRender(); }
+function _invDraftRemove(i) { _invDraft.splice(i, 1); invItemsRender(); }
+function invItemsClean() { return _invDraft.filter(r => String(r.desc).trim()).map(r => ({ desc: String(r.desc).trim(), qty: Math.round(num(r.qty)), unitC: Math.round(num(r.unit) * 100) })); }
+function invTotal() { const T = BzCalc.invoiceTotals(invItemsClean()); document.getElementById('invm-total').innerHTML = `Total <strong>${fmtMoney(T.totalC / 100)}</strong> · no VAT (${escapeHtml(bzSettings().business.vatText || '')})`; }
+async function issueInvoice() {
+  const items = invItemsClean(), name = document.getElementById('invm-bname').value.trim(), address = document.getElementById('invm-baddr').value.trim();
+  if (!name) { alert('Enter the buyer\'s business name.'); return; }
+  if (!address) { alert('Enter the buyer\'s address. It must be on the invoice.'); return; }
+  if (!items.length || items.some(it => !(it.qty > 0) || !(it.unitC >= 0))) { alert('Every line needs a description, a quantity of at least 1 and a price.'); return; }
+  const date = document.getElementById('invm-date').value || todayISO();
+  const seq = BzCalc.nextInvoiceSeq(BZ.invoices, bzSettings()), b = bzSettings().business;
+  const number = BzCalc.invoiceNumber(b.prefix, seq);
+  if (!confirm(`Issue invoice ${number} to ${name} for ${fmtMoney(BzCalc.invoiceTotals(items).totalC / 100)}?\n\nOnce issued it can't be edited or deleted, only cancelled.`)) return;
+  const inv = { id: uid(), seq, number, date, dueDate: document.getElementById('invm-due').value || '', status: 'issued',
+    buyer: { name, address, vatNo: document.getElementById('invm-bvat').value.trim(), email: document.getElementById('invm-bemail').value.trim() },
+    items, notes: document.getElementById('invm-notes').value.trim(), saleIds: _invSaleIds.slice(), issuedAt: new Date().toISOString(),
+    // The seller details as printed, so a later change in Settings doesn't alter an issued invoice.
+    seller: { name: b.name, address: b.address, email: b.email, phone: b.phone, vatText: b.vatText, payment: b.payment, footer: b.footer } };
+  BZ.invoices = BZ.invoices || []; BZ.invoices.push(inv);
+  rawStore().settings = Object.assign({}, rawStore().settings || {}, { business: Object.assign({}, (rawStore().settings || {}).business || {}, { nextNumber: seq + 1 }) });
+  _invSaleIds.forEach(sid => { const x = BZ.sales.find(y => y.id === sid); if (x) { x.invoiceNo = number; if (!x.buyerType || x.buyerType === 'consumer') x.buyerType = 'business'; } });
+  logActivity(`Issued invoice ${number} to ${name} — ${fmtMoney(BzCalc.invoiceTotals(items).totalC / 100)}`);
+  closeModal('invoice-modal');
+  save();
+  // Keep a copy of the PDF as issued, in the private add-only receipts store.
+  if (window.receiptUpload && window.receiptSignedIn && window.receiptSignedIn()) {
+    try {
+      const bytes = invoicePdfBytes(inv); let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const b64 = btoa(bin), parts = []; for (let i = 0; i < b64.length; i += RECEIPT_PART) parts.push(b64.slice(i, i + RECEIPT_PART));
+      const meta = { id: 'iv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: number + '.pdf', type: 'application/pdf', size: bytes.length, at: new Date().toISOString(), invoice: number };
+      await window.receiptUpload(meta, parts);
+      inv.pdfId = meta.id; save(true);
+    } catch (e) { console.warn('Invoice PDF copy not uploaded:', e && e.message); }
+  }
+  downloadInvoice(inv.id);
+}
+function invoicePdfBytes(inv) {
+  const st = rawStore().settings || {};
+  return BzCalc.invoicePDF(inv, Object.assign({}, st, { business: Object.assign({}, bzSettings().business, inv.seller || {}) }));
+}
+function downloadInvoice(id) {
+  const inv = (BZ.invoices || []).find(i => i.id === id); if (!inv) return;
+  const url = URL.createObjectURL(new Blob([invoicePdfBytes(inv)], { type: 'application/pdf' }));
+  const a = document.createElement('a'); a.href = url; a.download = `${inv.number} ${(inv.buyer || {}).name || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '').trim();
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function cancelInvoice(id) {
+  const inv = (BZ.invoices || []).find(i => i.id === id); if (!inv) return;
+  const why = prompt(`Cancel invoice ${inv.number}? It stays in your records marked as cancelled, and its number isn't reused.\n\nReason (optional):`, '');
+  if (why === null) return;
+  inv.status = 'cancelled'; inv.cancelReason = why.trim(); inv.cancelledAt = new Date().toISOString();
+  BZ.sales.forEach(x => { if (x.invoiceNo === inv.number) delete x.invoiceNo; });
+  logActivity(`Cancelled invoice ${inv.number}${why.trim() ? ': ' + why.trim() : ''}`);
+  save();
+}
+function invoiceSettingsCardHTML() {
+  const b = bzSettings().business, f = (id, label, val, ph) => `<div class="form-group"><label>${label}</label><input type="text" id="${id}" value="${escapeHtml(val || '')}" placeholder="${ph || ''}"></div>`;
+  return `<div class="card" style="margin-bottom:20px;">
+    <div class="card-title">Invoice details</div>
+    <p class="bzset-note" style="margin-bottom:12px;">Printed on every invoice. Kept in your private account, not in the app's code.</p>
+    <div class="bzset-grid">
+      <div class="bzset-box">
+        ${f('bzb-name', 'Business / trading name', b.name, 'e.g. your trading name')}
+        <div class="form-group"><label>Address</label><textarea id="bzb-addr" rows="3">${escapeHtml(b.address || '')}</textarea></div>
+        <div class="form-row">${f('bzb-email', 'Email (optional)', b.email)}${f('bzb-phone', 'Phone (optional)', b.phone)}</div>
+      </div>
+      <div class="bzset-box">
+        ${f('bzb-vat', 'VAT line', b.vatText, 'e.g. Not registered for VAT')}
+        <div class="form-row">${f('bzb-prefix', 'Number prefix', b.prefix, 'INV-')}<div class="form-group"><label>Next number</label><input type="number" id="bzb-next" min="1" step="1" value="${BzCalc.nextInvoiceSeq(BZ.invoices, bzSettings())}"></div></div>
+        <div class="form-group"><label>Payment details (optional)</label><textarea id="bzb-pay" rows="2" placeholder="e.g. Pay by bank transfer within 14 days">${escapeHtml(b.payment || '')}</textarea></div>
+        ${f('bzb-footer', 'Footer', b.footer)}
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px;"><button class="btn btn-primary" onclick="saveBizDetails()">Save invoice details</button></div>
+  </div>`;
+}
+function saveBizDetails() {
+  const v = id => document.getElementById(id).value.trim();
+  const next = Math.round(Number(v('bzb-next'))), minNext = (BZ.invoices || []).reduce((a, i) => Math.max(a, (Number(i.seq) || 0) + 1), 1);
+  if (!(next >= minNext)) { alert(`The next number can't be lower than ${minNext}: numbers already issued can't be reused.`); return; }
+  const b = { name: v('bzb-name'), address: v('bzb-addr'), email: v('bzb-email'), phone: v('bzb-phone'), vatText: v('bzb-vat'), prefix: v('bzb-prefix'), nextNumber: next, payment: v('bzb-pay'), footer: v('bzb-footer') };
+  rawStore().settings = Object.assign({}, rawStore().settings || {}, { business: b });
+  logActivity('Invoice details saved');
+  save();
+  if (typeof showToast === 'function') showToast('Saved');
+}
+
 // -------- Business Settings: periods + checking sales against them --------
 const PERIOD_LABEL = { partnership: 'Partnership', sole: 'Sole trader', before: 'Before the partnership', gap: 'Between periods', none: 'No date' };
 function pctText(f) { return Math.round(f * 1000) / 10 + '%'; }
@@ -18851,6 +19037,7 @@ function renderSettingsPage() {
       </tbody></table></div>` : `<div class="empty-state" style="padding:18px;"><p>✅ Every sale's profit share matches its period.</p></div>`}
     ${reviewed.length ? `<p class="bzset-note" style="margin-top:12px;">${reviewed.length} sale${reviewed.length === 1 ? '' : 's'} you chose to keep as they are. <a href="#" onclick="unreviewShares();return false;">Check them again</a></p>` : ''}
   </div>
+  ${invoiceSettingsCardHTML()}
   ${thresholdsCardHTML()}
   ${taxSettingsCardHTML()}
   ${recordsCardHTML()}`;
@@ -18954,7 +19141,8 @@ Object.assign(window, {
   renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage, renderBizExpenses: renderExpensesPage,
   renderExpensesPage, openExpenseModal, saveExpense, deleteExpense, expPeriodHint, orderLandedPreview, saleOrderLinkCost,
   buyerRemember, addDeadlineRow, saveBizThresholds, receiptPick, receiptUnlink, viewReceipt, saveBizTax, resetTaxRates,
-  renderStockSnapshots, setStocktake,
+  renderStockSnapshots, setStocktake, renderBizInvoices: renderInvoicesPage, renderInvoicesPage, openInvoiceModal, invoiceFromSale, invItemSet, invItemAdd,
+  _invDraftRemove, issueInvoice, downloadInvoice, cancelInvoice, saveBizDetails,
   saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,
