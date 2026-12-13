@@ -19581,7 +19581,7 @@ onAuthStateChanged(auth, async (user) => {
         await setDoc(ref, local);            // this device has the newest data: put it in the cloud
         markSynced(local._savedAt);
       } else {
-        if (unsynced) {                       // the cloud is newer, but keep this device's unsaved copy
+        if (unsynced && lt !== rt) {          // the cloud is newer, but keep this device's unsaved copy (same save time = same version, nothing to keep)
           try { localStorage.setItem('myHubUnsyncedCopy', JSON.stringify(local)); } catch (e) {}
         }
         _applyingRemote = true;
