@@ -19,7 +19,7 @@
 <p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=6"></script>
+<script src="bz-calc.js?v=7"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -186,6 +186,26 @@ run('profit by period', () => {
   eq('periods inside 2026', C.periodRanges(st, 2026), { partnership: { from: '2026-02-01', to: '2026-10-25' }, sole: { from: '2026-10-26', to: '2026-12-31' } });
   eq('in 2027 only sole trading', C.periodRanges(st, 2027), { partnership: null, sole: { from: '2027-01-01', to: '2027-12-31' } });
   eq('fractions of a cent: 20 × €69.0265… = €1,380.53', C.saleFigures({ qty: 20, price: 69.02653315670537, cost: 0 }).gross, 138053);
+});
+
+// ---------------------------------------------------------------
+group('Landed cost of supplier orders');
+run('landed cost', () => {
+  const o = { items: [{ id: 'a', item: 'Booster box', qty: 4, cost: 100 }, { id: 'b', item: 'ETB', qty: 10, cost: 20 }], duty: 30, importVat: 138, courier: 25 };
+  const L = C.landedCost(o);
+  eq('goods €600', L.goods, 60000);
+  eq('import VAT shown separately: €138', L.importVat, 13800);
+  eq('extras €193', L.extras, 19300);
+  eq('landed total €793', L.total, 79300);
+  eq('boxes carry 400/600 of the extras: €128.67', L.lines[0].extraC, 12867);
+  eq('ETBs carry 200/600: €64.33', L.lines[1].extraC, 6433);
+  eq('line totals add up exactly', L.lines[0].landedC + L.lines[1].landedC, 79300);
+  eq('landed cost per box €132.1675', Math.round(L.lines[0].landedUnit * 10000) / 10000, 132.1675);
+  eq('landed cost per ETB €26.433', Math.round(L.lines[1].landedUnit * 10000) / 10000, 26.433);
+  eq('profit on a box sold at €150 uses landed cost: €17.83', Math.round((150 - L.lines[0].landedUnit) * 100), 1783);
+  eq('no import costs: landed = goods', C.landedCost({ items: [{ id: 'x', qty: 3, cost: 9.99 }] }).total, 2997);
+  eq('free goods: extras split by units', C.landedCost({ items: [{ id: 'x', qty: 1, cost: 0 }, { id: 'y', qty: 3, cost: 0 }], courier: 8 }).lines.map(l => l.extraC), [200, 600]);
+  eq('old single-line order still works', C.landedCost({ id: 'o', item: 'Tin', qty: 2, cost: 10, courier: 3 }).total, 2300);
 });
 
 // ---------------------------------------------------------------

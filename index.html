@@ -1405,6 +1405,8 @@ a:hover{text-decoration:underline;}
 .exp-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
 .exp-bar select{width:auto;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;background:var(--bg);}
 .exp-badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap;}
+.order-landed{font-size:12px;color:var(--text-secondary);background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:6px;}
+.order-landed:empty{display:none;}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1715,7 +1717,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 }
 
 </style>
-<script src="bz-calc.js?v=6"></script>
+<script src="bz-calc.js?v=7"></script>
 </head>
 <body>
 
@@ -15339,7 +15341,7 @@ setInterval(initDateGreeting,60000);
     <input type="hidden" id="sale-edit-id">
     <input type="hidden" id="sale-deal-id">
     <div class="form-group"><label>Linked Supplier Order <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label>
-      <select id="sale-order-link"></select>
+      <select id="sale-order-link" onchange="saleOrderLinkCost()"></select>
     </div>
     <div class="form-row">
       <div class="form-group"><label>Date</label><input type="date" id="sale-date"></div>
@@ -15498,6 +15500,16 @@ setInterval(initDateGreeting,60000);
       <div id="order-items-list"></div>
       <button type="button" class="btn btn-secondary btn-sm" onclick="addOrderItemRow()" style="margin-top:2px;">+ Add Product</button>
     </div>
+    <div class="form-group">
+      <label>Import costs <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(customs bill, courier invoice; leave blank if none)</span></label>
+      <div class="form-row" style="margin-bottom:0;">
+        <div class="form-group"><label style="font-size:10.5px;">Customs duty (€)</label><input type="number" step="0.01" min="0" id="order-duty" oninput="orderLandedPreview()"></div>
+        <div class="form-group"><label style="font-size:10.5px;">Import VAT (€)</label><input type="number" step="0.01" min="0" id="order-vat" oninput="orderLandedPreview()"></div>
+        <div class="form-group"><label style="font-size:10.5px;">Courier / handling (€)</label><input type="number" step="0.01" min="0" id="order-courier" oninput="orderLandedPreview()"></div>
+      </div>
+      <div id="order-landed-preview" class="order-landed"></div>
+    </div>
+    <div id="order-receipt-slot"></div>
     <div class="form-row">
       <div class="form-group"><label>Order Date</label><input type="date" id="order-date"></div>
       <div class="form-group"><label>Expected Arrival</label><input type="date" id="order-arrival"></div>
@@ -15830,6 +15842,18 @@ function bzMsaleSet(idx, key, value) {
 }
 function bzOrderItemSet(idx, key, value) {
   _orderItemsDraft[idx][key] = (key === 'qty' || key === 'cost') ? num(value) : value;
+  orderLandedPreview();
+}
+function orderDraftForPreview() {
+  return { items: _orderItemsDraft.filter(r => (r.item || '').trim()).map((r, i) => ({ id: 'p' + i, item: r.item.trim(), qty: num(r.qty) || 1, cost: num(r.cost) })),
+    duty: num(document.getElementById('order-duty').value), importVat: num(document.getElementById('order-vat').value), courier: num(document.getElementById('order-courier').value) };
+}
+function orderLandedPreview() {
+  const el = document.getElementById('order-landed-preview'); if (!el) return;
+  const L = BzCalc.landedCost(orderDraftForPreview());
+  if (!L.extras) { el.innerHTML = L.goods ? `Goods ${fmtMoney(L.goods / 100)}. Add customs duty, import VAT or courier fees here and they're shared across the products by value.` : ''; return; }
+  el.innerHTML = `<div>Goods ${fmtMoney(L.goods / 100)} + duty ${fmtMoney(L.duty / 100)} + import VAT ${fmtMoney(L.importVat / 100)} + courier ${fmtMoney(L.courier / 100)} = <strong>landed ${fmtMoney(L.total / 100)}</strong></div>
+    <div style="margin-top:4px;">${L.lines.map(l => `${escapeHtml(l.item)}: ${fmtMoney(l.unit)} → <strong>${fmtMoney(l.landedUnit)}</strong>/unit`).join(' · ')}</div>`;
 }
 function openChannelsManager() { renderChannels(); openModalEl('channels-modal'); }
 
@@ -16249,6 +16273,13 @@ function saleOrderLinkOptionsHTML(selectedKey){
   return options.join('');
 }
 
+function saleOrderLinkCost(){
+  const [orderId, itemId] = document.getElementById('sale-order-link').value.split('::');
+  const o = orderId && BZ.orders.find(x => x.id === orderId);
+  if (!o) return;
+  document.getElementById('sale-cost').value = Math.round(landedUnitFor(o, itemId) * 100) / 100;
+  if (typeof computeSalePreview === 'function') computeSalePreview();
+}
 function populateSaleOrderLinkSelect(currentOrderId, currentOrderItemId){
   const sel = document.getElementById('sale-order-link');
   const currentKey = (currentOrderId && currentOrderItemId) ? `${currentOrderId}::${currentOrderItemId}` : '';
@@ -16954,7 +16985,7 @@ function renderCashFlow(){
   const plannedValue = notYet.reduce((a,x) => a + orderTotalCost(x.o), 0);
   const cashOut = placedOrders.reduce((a,x) => a + orderTotalCost(x.o), 0);
   const transitValue = ordered.reduce((a,x) => a + orderTotalCost(x.o), 0);
-  const onHandValue = arrived.reduce((a,x) => a + orderItems(x.o).reduce((b,it) => b + orderItemRemaining(x.o,it)*it.cost, 0), 0);
+  const onHandValue = arrived.reduce((a,x) => a + orderItems(x.o).reduce((b,it) => b + orderItemRemaining(x.o,it)*landedUnitFor(x.o,it.id), 0), 0);
 
   // (Profit KPIs below are YOUR share: older sales count at their profitShare.)
   // Profit and Awaiting Payment are standalone performance figures computed from every sale
@@ -17073,7 +17104,7 @@ function renderCashFlow(){
       </div>`).join('') + `</div>` : '';
     return `<div class="cf-card">
       <div class="cf-card-top">
-        <div><strong>${escapeHtml(orderDisplayName(o))}</strong><div class="cf-card-sub">${escapeHtml(o.supplier)} · ${fmtMoney(orderTotalCost(o))}</div></div>
+        <div><strong>${escapeHtml(orderDisplayName(o))}</strong><div class="cf-card-sub">${escapeHtml(o.supplier)} · ${fmtMoney(orderTotalCost(o))}${orderExtras(o).total ? ` <span title="Customs duty ${fmtMoney(orderExtras(o).duty)}, courier ${fmtMoney(orderExtras(o).courier)}">landed · incl. ${fmtMoney(orderExtras(o).importVat)} import VAT</span>` : ''}</div></div>
         <span class="pill" style="background:${meta.bg};color:${meta.color};">${meta.icon} ${meta.label}</span>
       </div>
       ${orderMiniPipeline(o, stage)}
@@ -17409,7 +17440,7 @@ function renderOrderItemsDraft(){
       <input type="number" min="1" placeholder="Qty" value="${row.qty}" oninput="bzOrderItemSet(${idx},'qty',this.value)">
       <input type="number" min="0" step="0.01" placeholder="Cost €" value="${row.cost}" oninput="bzOrderItemSet(${idx},'cost',this.value)">
       ${_orderItemsDraft.length>1 ? `<button type="button" class="icon-btn" onclick="removeOrderItemRow(${idx})">🗑️</button>` : ''}
-    </div>`).join('');
+    </div>`).join('');  orderLandedPreview();
 }
 
 function addOrderItemRow(item, qty, cost){
@@ -17435,6 +17466,9 @@ function openOrderModal(id, defaultDate){
     document.getElementById('order-status').value = o.status;
     document.getElementById('order-notes').value = o.notes || '';
     _orderItemsDraft = orderItems(o).map(it => ({ item: it.item, qty: it.qty, cost: it.cost }));
+    document.getElementById('order-duty').value = o.duty || '';
+    document.getElementById('order-vat').value = o.importVat || '';
+    document.getElementById('order-courier').value = o.courier || '';
   } else {
     document.getElementById('order-name').value = '';
     document.getElementById('order-supplier').value = '';
@@ -17443,6 +17477,7 @@ function openOrderModal(id, defaultDate){
     document.getElementById('order-status').value = 'Ordered';
     document.getElementById('order-notes').value = '';
     _orderItemsDraft = [{ item: '', qty: 1, cost: '' }];
+    ['order-duty', 'order-vat', 'order-courier'].forEach(i => { document.getElementById(i).value = ''; });
   }
   renderOrderItemsDraft();
   openModalEl('order-modal');
@@ -17464,7 +17499,12 @@ function saveOrder(){
     arrival: document.getElementById('order-arrival').value || todayISO(),
     status: document.getElementById('order-status').value,
     notes: document.getElementById('order-notes').value.trim(),
+    duty: num(document.getElementById('order-duty').value),
+    importVat: num(document.getElementById('order-vat').value),
+    courier: num(document.getElementById('order-courier').value),
   };
+  if (data.duty < 0 || data.importVat < 0 || data.courier < 0) { alert('Import costs can\'t be negative.'); return; }
+  if (typeof receiptSlotRead === 'function') { const r = receiptSlotRead('order'); if (r.error) { alert(r.error); return; } data.receipts = r.receipts; }
 
   if (id) {
     const existing = BZ.orders.find(x => x.id === id);
@@ -17484,15 +17524,16 @@ function saveOrder(){
         const invItem = BZ.inventory.find(inv => inv.name.toLowerCase() === newIt.item.toLowerCase());
         if (invItem) {
           invItem.qty = Math.max(0, invItem.qty + delta);
-          invItem.cost = newIt.cost;
+          invItem.cost = landedUnitFor(data, newIt.id);
         } else if (delta > 0) {
-          BZ.inventory.push({ id: uid(), name: newIt.item, category: 'Other', qty: delta, cost: newIt.cost, threshold: 0, supplier: data.supplier, notes: '' });
+          BZ.inventory.push({ id: uid(), name: newIt.item, category: 'Other', qty: delta, cost: landedUnitFor(data, newIt.id), threshold: 0, supplier: data.supplier, notes: '' });
         }
       });
     }
 
     Object.assign(existing, data);
     logActivity(`Edited order: ${orderDisplayName(data)} — ${supplier}`);
+    offerLandedCostUpdate(existing);
   } else {
     data.id = uid();
     data.items = items.map(it => ({ id: uid(), ...it }));
@@ -17501,8 +17542,8 @@ function saveOrder(){
     // Logged as already Arrived: its units go into Inventory, same as pressing "Mark Arrived".
     if (data.status === 'Arrived') data.items.forEach(it => {
       const invItem = BZ.inventory.find(inv => inv.name.toLowerCase() === it.item.toLowerCase());
-      if (invItem) { invItem.qty += it.qty; invItem.cost = it.cost; }
-      else BZ.inventory.push({ id: uid(), name: it.item, category: 'Other', qty: it.qty, cost: it.cost, threshold: 0, supplier: data.supplier, notes: '' });
+      if (invItem) { invItem.qty += it.qty; invItem.cost = landedUnitFor(data, it.id); }
+      else BZ.inventory.push({ id: uid(), name: it.item, category: 'Other', qty: it.qty, cost: landedUnitFor(data, it.id), threshold: 0, supplier: data.supplier, notes: '' });
     });
     logActivity(`Added order: ${orderDisplayName(data)} — ${supplier}`);
   }
@@ -17548,6 +17589,18 @@ function markOrderPlaced(id){
   save();
 }
 
+// After an order's costs change, offer to bring the cost on its linked sales (and the stock) up to the landed cost.
+function offerLandedCostUpdate(o) {
+  const linked = BZ.sales.filter(s => s.orderId === o.id);
+  const changes = linked.map(s => ({ s, to: landedUnitFor(o, s.orderItemId) })).filter(x => Math.abs(num(x.s.cost) - x.to) >= 0.005);
+  if (!changes.length) return;
+  const ex = changes.slice(0, 3).map(x => `${x.s.item} (${fmtDate(x.s.date)}): ${fmtMoney(num(x.s.cost))} → ${fmtMoney(x.to)}`).join('\n');
+  if (!confirm(`${changes.length} sale${changes.length === 1 ? '' : 's'} linked to this order use a different unit cost from its landed cost (goods + import costs):\n\n${ex}${changes.length > 3 ? '\n…' : ''}\n\nUpdate ${changes.length === 1 ? 'it' : 'them'} so profit is correct? (You can undo this.)`)) return;
+  changes.forEach(x => { x.s.cost = x.to; });
+  if (o.status === 'Arrived') orderItems(o).forEach(it => { const inv = BZ.inventory.find(i => i.name.toLowerCase() === it.item.toLowerCase()); if (inv) inv.cost = landedUnitFor(o, it.id); });
+  logActivity(`Updated cost to landed cost on ${changes.length} sale${changes.length === 1 ? '' : 's'} from ${orderDisplayName(o)}`);
+}
+
 function markOrderArrived(id){
   const o = BZ.orders.find(x => x.id === id);
   if (!o) return;
@@ -17556,9 +17609,9 @@ function markOrderArrived(id){
     let invItem = BZ.inventory.find(i => i.name.toLowerCase() === it.item.toLowerCase());
     if (invItem) {
       invItem.qty += it.qty;
-      invItem.cost = it.cost;
+      invItem.cost = landedUnitFor(o, it.id);
     } else {
-      BZ.inventory.push({ id: uid(), name: it.item, category: 'Other', qty: it.qty, cost: it.cost, threshold: 0, supplier: o.supplier, notes: '' });
+      BZ.inventory.push({ id: uid(), name: it.item, category: 'Other', qty: it.qty, cost: landedUnitFor(o, it.id), threshold: 0, supplier: o.supplier, notes: '' });
     }
   });
   logActivity(`Marked order Arrived: ${orderDisplayName(o)}`);
@@ -17577,7 +17630,16 @@ function orderDisplayName(o){
 
 function orderTotalQty(o){ return orderItems(o).reduce((a,it) => a + it.qty, 0); }
 
-function orderTotalCost(o){ return orderItems(o).reduce((a,it) => a + it.qty*it.cost, 0); }
+// Landed cost: goods + customs duty + import VAT + courier/handling (bz-calc.js landedCost).
+function orderTotalCost(o){ return BzCalc.landedCost(o).total / 100; }
+function orderGoodsCost(o){ return BzCalc.landedCost(o).goods / 100; }
+function orderExtras(o){ const L = BzCalc.landedCost(o); return { duty: L.duty / 100, importVat: L.importVat / 100, courier: L.courier / 100, total: L.extras / 100 }; }
+// Landed cost per unit of one order line (falls back to the first line).
+function landedUnitFor(o, itemId){
+  const L = BzCalc.landedCost(o);
+  const line = L.lines.find(l => l.id === itemId) || L.lines[0];
+  return line ? line.landedUnit : 0;
+}
 
 function saleMatchesOrderItem(s, order, item){
   if (s.orderId !== order.id) return false;
@@ -18043,11 +18105,13 @@ function renderTaxReport() {
   <div class="note">Under the EU DAC7 rules, online marketplaces report sellers to Revenue once they reach 30 sales or €2,000 in a year. Revenue's page for goods sellers says "fewer than 30 transactions <em>and</em> €2,000" is excluded. Your platform summary (sent by 31 January) should roughly match the turnover above. If it doesn't, find out why before filing.</div>`;
 
   h += `<h4>4. Stock &amp; purchases</h4><table><tbody>
-    ${line(`Supplier orders placed in ${year} (${d.orders.length})`, m(purchases))}
+    ${line(`Supplier orders placed in ${year} (${d.orders.length}), landed cost`, m(purchases))}
     ${line('Stock currently on hand, valued at cost', m(stockValue))}
   </tbody></table>`;
-  if (d.orders.length) h += `<div class="tbl-wrap"><table style="margin-top:8px;"><thead><tr><th>Date</th><th>Order</th><th>Supplier</th><th class="num">Units</th><th class="num">Cost</th></tr></thead><tbody>
-    ${d.orders.map(o => `<tr><td>${fmtDate(o.date)}</td><td>${escapeHtml(orderDisplayName(o))}</td><td>${escapeHtml(o.supplier || '')}</td><td class="num">${orderTotalQty(o)}</td><td class="num">${m(orderTotalCost(o))}</td></tr>`).join('')}</tbody></table></div>`;
+  if (d.orders.length) h += `<div class="tbl-wrap"><table style="margin-top:8px;"><thead><tr><th>Date</th><th>Order</th><th>Supplier</th><th class="num">Units</th><th class="num">Goods</th><th class="num">Duty</th><th class="num">Import VAT</th><th class="num">Courier</th><th class="num">Landed cost</th></tr></thead><tbody>
+    ${d.orders.map(o => { const x = orderExtras(o); return `<tr><td>${fmtDate(o.date)}</td><td>${escapeHtml(orderDisplayName(o))}</td><td>${escapeHtml(o.supplier || '')}</td><td class="num">${orderTotalQty(o)}</td><td class="num">${m(orderGoodsCost(o))}</td><td class="num">${x.duty ? m(x.duty) : '—'}</td><td class="num">${x.importVat ? m(x.importVat) : '—'}</td><td class="num">${x.courier ? m(x.courier) : '—'}</td><td class="num">${m(orderTotalCost(o))}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const vatPaid = d.orders.reduce((a, o) => a + orderExtras(o).importVat, 0);
+  if (vatPaid) h += `<div class="note">Import VAT paid on these orders: <strong>${m(vatPaid)}</strong>. It's included in the landed cost because it can't be reclaimed while you're not registered for VAT.</div>`;
   h += `<div class="note warn">Stock on hand is as of today, not 31 Dec ${year}. If this isn't the current year, the closing-stock figure for 31 Dec ${year} must come from your own stocktake. Profit above uses cost of goods <em>sold</em>; your accountant may instead want opening stock + purchases − closing stock.</div>`;
 
   if (d.invs.length) {
@@ -18477,7 +18541,7 @@ Object.assign(window, {
   renderBizDashboard: renderDashboard, renderBizSales: renderSales, renderBizInventory: renderInventory,
   renderBizCashFlow: renderCashFlow, renderBizCalendar: renderCalendar, renderBizAnalytics: renderAnalytics,
   renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage, renderBizExpenses: renderExpensesPage,
-  renderExpensesPage, openExpenseModal, saveExpense, deleteExpense, expPeriodHint,
+  renderExpensesPage, openExpenseModal, saveExpense, deleteExpense, expPeriodHint, orderLandedPreview, saleOrderLinkCost,
   saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,

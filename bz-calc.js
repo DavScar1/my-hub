@@ -276,6 +276,30 @@ function periodRanges(settings, year) {
   return { partnership: clip(p.start, p.end), sole: st.soleTraderStart ? clip(st.soleTraderStart, y1) : null };
 }
 
+// ---------- landed cost of a supplier order (cents) ----------
+// Landed cost = goods + customs duty + import VAT + courier/handling. The extra costs are shared
+// across the order's lines by goods value (by units if the goods cost nothing), rounded so they
+// add up exactly. Import VAT is part of the cost while you're not VAT-registered (you can't reclaim it).
+function orderLines(order) {
+  return order.items && order.items.length ? order.items : [{ id: order.id, item: order.item, qty: order.qty, cost: order.cost }];
+}
+function landedCost(order) {
+  const items = orderLines(order || {});
+  const goodsLines = items.map(it => cents((Number(it.qty) || 0) * Number(it.cost || 0)));
+  const goods = goodsLines.reduce((a, b) => a + b, 0);
+  const duty = cents(order.duty), importVat = cents(order.importVat), courier = cents(order.courier), extras = duty + importVat + courier;
+  let weights = goods > 0 ? goodsLines : items.map(it => Number(it.qty) || 0);
+  if (!weights.some(w => w > 0)) weights = items.map((_, i) => (i === 0 ? 1 : 0));
+  const wsum = weights.reduce((a, b) => a + b, 0);
+  const shares = items.length ? roundKeepingTotal(weights.map(w => extras * w / wsum)) : [];
+  const lines = items.map((it, i) => {
+    const q = Number(it.qty) || 0, total = goodsLines[i] + (shares[i] || 0);
+    return { id: it.id, item: it.item, qty: q, goodsC: goodsLines[i], extraC: shares[i] || 0, landedC: total,
+      unit: Number(it.cost) || 0, landedUnit: q ? total / q / 100 : (Number(it.cost) || 0) };
+  });
+  return { goods, duty, importVat, courier, extras, total: goods + extras, lines };
+}
+
 // ---------- edit history ----------
 // What changed between two saved copies of the business data (both in the saved, cents form).
 // Lists of records with ids are compared record by record:
@@ -347,7 +371,7 @@ function canPurge(trashEntry, todayStr) {
 
 const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, myShareFor, checkPeriods, shareMismatches, addDays,
   MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge,
-  cents, saleFigures, periodPL, periodRanges };
+  cents, saleFigures, periodPL, periodRanges, landedCost, orderLines };
 root.BzCalc = BzCalc;
 if (typeof module !== 'undefined' && module.exports) module.exports = BzCalc;
 })(typeof window !== 'undefined' ? window : globalThis);
