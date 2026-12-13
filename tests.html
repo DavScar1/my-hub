@@ -19,7 +19,7 @@
 <p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=5"></script>
+<script src="bz-calc.js?v=6"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -153,6 +153,39 @@ run('keeping records for 6 years', () => {
   eq('deleted 7 years ago, sale 7 years ago: can be removed', C.canPurge({ deletedAt: '2019-01-01', item: { date: '2019-01-01' } }, '2026-12-13'), true);
   eq('old deletion of a recent record: still kept', C.canPurge({ deletedAt: '2019-01-01', item: { date: '2025-01-01' } }, '2026-12-13'), false);
   eq('exactly 6 years: can be removed', C.canPurge({ deletedAt: '2020-12-13', item: {} }, '2026-12-13'), true);
+});
+
+// ---------------------------------------------------------------
+group('Profit by period');
+run('profit by period', () => {
+  const st = { partnership: { start: '2026-02-01', end: '2026-10-25', partner: 'P', mySharePct: 50 }, soleTraderStart: '2026-10-26' };
+  const sales = [
+    { id: 1, date: '2026-03-01', qty: 2, price: 50, cost: 30, fee: 5, shipping: 3, profitShare: 0.5 },     // net 100-60-5-3 = 32
+    { id: 2, date: '2026-10-25', qty: 1, price: 80, cost: 50, fee: 0, shipping: 0, profitShare: 1 },       // last partnership day, kept at 100%: net 30
+    { id: 3, date: '2026-11-01', qty: 1, price: 100, cost: 60, fee: 10, shipping: 0, profitShare: 1 },     // sole: net 30
+    { id: 4, date: '2026-11-02', qty: 1, price: 40, cost: 25, fee: 2, shipping: 0, refunded: true, refundAmount: 40, refundShippingCost: 4, refundRestocked: true, profitShare: 1 }, // refund, restocked: net -2-4 = -6
+    { id: 5, date: '2025-12-31', qty: 1, price: 999, cost: 1, profitShare: 1 },                              // other year
+    { id: 6, date: '2026-01-15', qty: 1, price: 10, cost: 4, profitShare: 1 },                               // before the partnership: other, net 6
+  ];
+  const expenses = [{ date: '2026-05-01', amount: 20, category: 'supplies' }, { date: '2026-12-01', amount: 9.99, category: 'software' }];
+  const P = C.periodPL(sales, expenses, st, 2026);
+  eq('partnership turnover €180', P.partnership.turnover, 18000);
+  eq('partnership cost of goods €110', P.partnership.cogs, 11000);
+  eq('partnership expenses €20', P.partnership.expenses, 2000);
+  eq('partnership net €42 (32 + 30 − 20)', P.partnership.net, 4200);
+  eq('your share: 16 + 30 − 10 = €36', P.partnership.mine, 3600);
+  eq('partner share €6', P.partnership.partner, 600);
+  eq('sole turnover €100 (sale) + €0 (refunded in full)', P.sole.turnover, 10000);
+  eq('restocked refund has no cost of goods', P.sole.cogs, 6000);
+  eq('sole net: 30 − 6 − 9.99 = €14.01', P.sole.net, 1401);
+  eq('sole: all yours', P.sole.partner, 0);
+  eq('a sale before the partnership is "other"', P.other.net, 600);
+  eq('combined net = partnership + sole + other', P.all.net, P.partnership.net + P.sole.net + P.other.net);
+  eq('other years are left out', P.all.count, 5);
+  eq('expenses by category', P.all.byCategory, { supplies: 2000, software: 999 });
+  eq('periods inside 2026', C.periodRanges(st, 2026), { partnership: { from: '2026-02-01', to: '2026-10-25' }, sole: { from: '2026-10-26', to: '2026-12-31' } });
+  eq('in 2027 only sole trading', C.periodRanges(st, 2027), { partnership: null, sole: { from: '2027-01-01', to: '2027-12-31' } });
+  eq('fractions of a cent: 20 × €69.0265… = €1,380.53', C.saleFigures({ qty: 20, price: 69.02653315670537, cost: 0 }).gross, 138053);
 });
 
 // ---------------------------------------------------------------

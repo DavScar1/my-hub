@@ -233,6 +233,49 @@ function moneyCheck(bz) {
   return { lines, changed, maxLineDiffC: fix6(maxLine), worstTotalDiffC: worst, totals };
 }
 
+// ---------- profit by period (all in cents) ----------
+const cents = v => Math.round(fix6((Number(v) || 0) * 100));
+// One sale line's figures in cents. A refunded sale whose stock went back on the shelf has no cost of goods.
+function saleFigures(s) {
+  const q = Number(s.qty) || 0;
+  const gross = cents(q * Number(s.price || 0));
+  const refund = s.refunded ? cents(s.refundAmount) : 0;
+  const restocked = !!(s.refunded && s.refundRestocked);
+  const cogs = restocked ? 0 : cents(q * Number(s.cost || 0));
+  const fee = cents(s.fee), ship = cents(s.shipping), retShip = s.refunded ? cents(s.refundShippingCost) : 0;
+  return { gross, refund, turnover: gross - refund, cogs, fee, ship, retShip, net: gross - refund - cogs - fee - ship - retShip,
+    restockedCost: restocked ? cents(q * Number(s.cost || 0)) : 0 };
+}
+const PL_KEYS = ['gross', 'refund', 'turnover', 'cogs', 'fee', 'ship', 'retShip', 'expenses', 'net', 'mine'];
+function blankPL() { const b = { count: 0 }; PL_KEYS.forEach(k => { b[k] = 0; }); b.byCategory = {}; return b; }
+function plBucket(date, st) { const p = periodOf(date, st); return p === 'partnership' || p === 'sole' ? p : 'other'; }
+// Profit for a calendar year (or all time if year is empty), split by business period.
+//  - Your share of a sale uses the share stored on that sale (what you chose in Business Settings).
+//  - Your share of an expense in the partnership is the partnership split; outside it, 100%.
+// Returns { partnership, sole, other, all } each with cents totals plus partner = net - mine.
+function periodPL(sales, expenses, settings, year) {
+  const st = withDefaults(settings);
+  const P = { partnership: blankPL(), sole: blankPL(), other: blankPL(), all: blankPL() };
+  const inYear = d => !year || String(d || '').slice(0, 4) === String(year);
+  (sales || []).filter(s => s && inYear(s.date)).forEach(s => {
+    const f = saleFigures(s), share = s.profitShare != null ? Number(s.profitShare) : 1, mine = Math.round(f.net * share);
+    [P[plBucket(s.date, st)], P.all].forEach(b => { ['gross', 'refund', 'turnover', 'cogs', 'fee', 'ship', 'retShip', 'net'].forEach(k => { b[k] += f[k]; }); b.mine += mine; b.count++; });
+  });
+  (expenses || []).filter(e => e && inYear(e.date)).forEach(e => {
+    const amt = cents(e.amount), k = plBucket(e.date, st);
+    const mine = Math.round(amt * (k === 'partnership' ? clampPct(st.partnership.mySharePct) / 100 : 1));
+    [P[k], P.all].forEach(b => { b.expenses += amt; b.net -= amt; b.mine -= mine; const c = e.category || 'other'; b.byCategory[c] = (b.byCategory[c] || 0) + amt; });
+  });
+  Object.keys(P).forEach(k => { P[k].partner = P[k].net - P[k].mine; });
+  return P;
+}
+// The part of each period that falls inside a calendar year: { partnership: {from,to} | null, sole: {from,to} | null }.
+function periodRanges(settings, year) {
+  const st = withDefaults(settings), p = st.partnership, y0 = year + '-01-01', y1 = year + '-12-31';
+  const clip = (a, b) => { const from = a > y0 ? a : y0, to = b < y1 ? b : y1; return a && b && from <= to ? { from, to } : null; };
+  return { partnership: clip(p.start, p.end), sole: st.soleTraderStart ? clip(st.soleTraderStart, y1) : null };
+}
+
 // ---------- edit history ----------
 // What changed between two saved copies of the business data (both in the saved, cents form).
 // Lists of records with ids are compared record by record:
@@ -303,7 +346,8 @@ function canPurge(trashEntry, todayStr) {
 }
 
 const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, myShareFor, checkPeriods, shareMismatches, addDays,
-  MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge };
+  MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge,
+  cents, saleFigures, periodPL, periodRanges };
 root.BzCalc = BzCalc;
 if (typeof module !== 'undefined' && module.exports) module.exports = BzCalc;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1698,6 +1698,8 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 .txr ul{margin:6px 0 0 18px;padding:0;}
 .txr li{margin-bottom:3px;}
 .txr .tbl-wrap{overflow-x:auto;}
+.txr .tr-periods th span{font-weight:500;text-transform:none;letter-spacing:0;font-size:10.5px;}
+.txr .tr-periods th.num{text-align:right;}
 @media print{
   body > *:not(#investor-report-modal):not(#tax-report-modal.open){display:none!important;}
   #tax-report-modal.open{position:static!important;background:#fff!important;backdrop-filter:none!important;padding:0!important;display:block!important;}
@@ -1710,7 +1712,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 }
 
 </style>
-<script src="bz-calc.js?v=5"></script>
+<script src="bz-calc.js?v=6"></script>
 </head>
 <body>
 
@@ -17942,45 +17944,51 @@ function renderTaxReport() {
 
   const line = (label, val, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td><td class="num">${val}</td></tr>`;
   let h = `<h1>Tax Summary — ${year}</h1>
-    <div class="sub">DD Collectables · Sole trader · Trading income (Form 11) · 1 Jan ${year} – 31 Dec ${year}<br>Generated ${fmtDate(todayISO())} from My Hub records · Sales counted on the date of sale (earnings basis)</div>`;
+    <div class="sub">DD Collectables · ${(() => { const r = BzCalc.periodRanges(bzSettings(), year); return [r.partnership ? 'Partnership' : '', r.sole ? 'Sole trader' : ''].filter(Boolean).join(' then ') || 'Trading income'; })()} · 1 Jan ${year} – 31 Dec ${year}<br>Generated ${fmtDate(todayISO())} from My Hub records · Sales counted on the date of sale (earnings basis)</div>`;
   if (!d.rows.length) h += `<div class="note warn">No sales are logged for ${year}.</div>`;
 
-  h += `<h4>1. Trading summary</h4><table><tbody>
-    ${line('Gross sales (turnover before refunds)', m(t.gross))}
-    ${line('Less: refunds paid back to buyers', m(-t.refund))}
-    ${line('Net turnover', m(t.turnover), 'sec')}
-    ${line('Less: cost of goods sold (stock cost of items sold)', m(-t.cogs))}
-    ${line('Gross profit', m(t.gp), 'sec')}
-    ${line('Platform &amp; payment fees', m(-t.fee))}
-    ${line('Postage &amp; shipping paid', m(-t.ship))}
-    ${line('Return shipping labels (refunds)', m(-t.retShip))}
-    ${line('Total expenses recorded', m(-t.expenses), 'sec')}
-    ${line('Net trading profit (business total)', m(t.net), 'tot')}
-  </tbody></table>`;
-  if (t.restockedCost) h += `<div class="note">Cost of goods sold excludes ${m(t.restockedCost)} of stock returned to inventory through restocked refunds, because that stock is still yours. The Dashboard profit figure does not add this back, so it can be slightly lower.</div>`;
-
-  h += `<h4>2. Your share of the profit</h4><table><tbody>
-    ${line('Net trading profit (business total)', m(t.net))}
-    ${line('Attributable to you', m(t.mine), 'tot')}
-    ${line('Attributable to the other party (profit split)', m(t.net - t.mine))}
-  </tbody></table>
-  <div class="note ${d.split.other ? 'warn' : 'ok'}">${d.split.other
-    ? `${d.split.other} sale line${d.split.other === 1 ? '' : 's'} in ${year} were under the 50/50 profit split (sales before 25 Oct 2026); ${d.split.full} are 100% yours. If half the profit genuinely belongs to someone else, ask your accountant whether this should be treated as a <strong>partnership</strong> (Form 1 (Firms)) or whether you report the full figure and pay your partner out of it. Revenue's rules depend on how the arrangement actually works.`
-    : `All sales in ${year} are 100% your profit.`}</div>`;
+  // ---- 1. Profit by business period (cents) ----
+  const st = bzSettings(), P = BzCalc.periodPL(BZ.sales, BZ.expenses || [], st, year), R = BzCalc.periodRanges(st, year);
+  const partner = escapeHtml(st.partnership.partner || 'Partner');
+  const cols = [];
+  if (R.partnership || P.partnership.count || P.partnership.expenses) cols.push(['partnership', `Partnership<br><span>${R.partnership ? fmtDate(R.partnership.from) + ' – ' + fmtDate(R.partnership.to) : ''}</span>`]);
+  if (R.sole || P.sole.count || P.sole.expenses) cols.push(['sole', `Sole trader<br><span>${R.sole ? fmtDate(R.sole.from) + ' – ' + fmtDate(R.sole.to) : ''}</span>`]);
+  if (P.other.count || P.other.expenses) cols.push(['other', 'Outside both periods']);
+  if (cols.length > 1) cols.push(['all', 'Combined']);
+  const mc = c => m(c / 100);
+  const prow = (label, f, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td>${cols.map(([k]) => `<td class="num">${f(P[k], k)}</td>`).join('')}</tr>`;
+  const anyExp = P.all.expenses !== 0;
+  h += `<h4>1. Profit by business period</h4><div class="tbl-wrap"><table class="tr-periods"><thead><tr><th></th>${cols.map(([, l]) => `<th class="num">${l}</th>`).join('')}</tr></thead><tbody>
+    ${prow('Sale lines', b => b.count)}
+    ${prow('Gross sales', b => mc(b.gross))}
+    ${prow('Less: refunds', b => mc(-b.refund))}
+    ${prow('Turnover', b => mc(b.turnover), 'sec')}
+    ${prow('Less: cost of goods sold', b => mc(-b.cogs))}
+    ${prow('Gross profit', b => mc(b.turnover - b.cogs), 'sec')}
+    ${prow('Platform &amp; payment fees', b => mc(-b.fee))}
+    ${prow('Postage &amp; shipping', b => mc(-(b.ship + b.retShip)))}
+    ${anyExp ? prow('Other expenses (expenses log)', b => mc(-b.expenses)) : ''}
+    ${prow('Net profit', b => mc(b.net), 'tot')}
+    ${prow('Your share', b => mc(b.mine), 'sec')}
+    ${prow(`${partner}'s share`, (b, k) => k === 'sole' ? '—' : mc(b.partner))}
+  </tbody></table></div>
+  <div class="note">Your share of each sale is the share stored on it (see Business Settings); partnership expenses are split ${Number(st.partnership.mySharePct)}/${100 - Number(st.partnership.mySharePct)}.${P.other.count ? ` ${P.other.count} sale line${P.other.count === 1 ? ' is' : 's are'} dated outside both periods and counted as 100% yours.` : ''}</div>
+  <div class="note warn"><strong>Your accountant decides the final tax treatment.</strong> These figures split your own records by the dates in Business Settings. Whether the partnership period needs its own partnership return, how the profit is shared for tax, and what stock you took over when you started as a sole trader are for your accountant to confirm.</div>`;
+  if (t.restockedCost) h += `<div class="note">Cost of goods sold excludes ${m(t.restockedCost)} of stock returned to inventory through restocked refunds, because that stock is still yours.</div>`;
 
   const mk = Object.keys(d.months).sort();
-  h += `<h4>3. Month by month</h4><div class="tbl-wrap"><table><thead><tr><th>Month</th><th class="num">Sales</th><th class="num">Turnover</th><th class="num">Cost of goods</th><th class="num">Fees</th><th class="num">Shipping</th><th class="num">Net profit</th><th class="num">Your share</th></tr></thead><tbody>
+  h += `<h4>2. Month by month</h4><div class="tbl-wrap"><table><thead><tr><th>Month</th><th class="num">Sales</th><th class="num">Turnover</th><th class="num">Cost of goods</th><th class="num">Fees</th><th class="num">Shipping</th><th class="num">Net profit</th><th class="num">Your share</th></tr></thead><tbody>
     ${mk.map(k => { const x = d.months[k]; return `<tr><td>${monthNames[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}</td><td class="num">${x.keys.size}</td><td class="num">${m(x.turnover)}</td><td class="num">${m(x.cogs)}</td><td class="num">${m(x.fee)}</td><td class="num">${m(x.ship)}</td><td class="num">${m(x.net)}</td><td class="num">${m(x.mine)}</td></tr>`; }).join('') || '<tr><td colspan="8" style="color:#9ca3af;">No sales.</td></tr>'}
     <tr class="tot"><td>Total</td><td class="num">${t.count}</td><td class="num">${m(t.turnover)}</td><td class="num">${m(t.cogs)}</td><td class="num">${m(t.fee)}</td><td class="num">${m(t.ship + t.retShip)}</td><td class="num">${m(t.net)}</td><td class="num">${m(t.mine)}</td></tr>
   </tbody></table></div>`;
 
   const pk = Object.keys(d.platforms).sort((a, b) => d.platforms[b].turnover - d.platforms[a].turnover);
-  h += `<h4>4. Sales by platform</h4><div class="tbl-wrap"><table><thead><tr><th>Platform</th><th class="num">Transactions</th><th class="num">Turnover</th><th class="num">Fees</th><th class="num">Net profit</th><th>Platform reports to Revenue?</th></tr></thead><tbody>
+  h += `<h4>3. Sales by platform</h4><div class="tbl-wrap"><table><thead><tr><th>Platform</th><th class="num">Transactions</th><th class="num">Turnover</th><th class="num">Fees</th><th class="num">Net profit</th><th>Platform reports to Revenue?</th></tr></thead><tbody>
     ${pk.map(k => { const p = d.platforms[k]; const rep = p.keys.size >= 30 || p.turnover >= 2000; return `<tr><td>${escapeHtml(k)}</td><td class="num">${p.keys.size}</td><td class="num">${m(p.turnover)}</td><td class="num">${m(p.fee)}</td><td class="num">${m(p.net)}</td><td>${k === 'Other' ? '—' : rep ? 'Likely (30+ sales or €2,000+)' : 'Probably not (under the limit)'}</td></tr>`; }).join('') || '<tr><td colspan="6" style="color:#9ca3af;">No sales.</td></tr>'}
   </tbody></table></div>
   <div class="note">Under the EU DAC7 rules, online marketplaces report sellers to Revenue once they reach 30 sales or €2,000 in a year. Revenue's page for goods sellers says "fewer than 30 transactions <em>and</em> €2,000" is excluded. Your platform summary (sent by 31 January) should roughly match the turnover above. If it doesn't, find out why before filing.</div>`;
 
-  h += `<h4>5. Stock &amp; purchases</h4><table><tbody>
+  h += `<h4>4. Stock &amp; purchases</h4><table><tbody>
     ${line(`Supplier orders placed in ${year} (${d.orders.length})`, m(purchases))}
     ${line('Stock currently on hand, valued at cost', m(stockValue))}
   </tbody></table>`;
@@ -17989,7 +17997,7 @@ function renderTaxReport() {
   h += `<div class="note warn">Stock on hand is as of today, not 31 Dec ${year}. If this isn't the current year, the closing-stock figure for 31 Dec ${year} must come from your own stocktake. Profit above uses cost of goods <em>sold</em>; your accountant may instead want opening stock + purchases − closing stock.</div>`;
 
   if (d.invs.length) {
-    h += `<h4>6. Investor money</h4><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Investor</th><th class="num">Capital in</th><th>Status</th><th class="num">Profit share</th><th class="num">Total owed</th></tr></thead><tbody>
+    h += `<h4>5. Investor money</h4><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Investor</th><th class="num">Capital in</th><th>Status</th><th class="num">Profit share</th><th class="num">Total owed</th></tr></thead><tbody>
       ${d.invs.map(v => { const p = investmentPayout(v); return `<tr><td>${fmtDate(v.date)}</td><td>${escapeHtml(v.name)}</td><td class="num">${m(v.amount)}</td><td>${escapeHtml(v.status || '')}</td><td class="num">${p.orderFound ? m(p.profitShare) : '—'}</td><td class="num">${m(p.totalOwed)}</td></tr>`; }).join('')}
       <tr class="tot"><td colspan="2">Total</td><td class="num">${m(d.invs.reduce((a, v) => a + v.amount, 0))}</td><td></td><td class="num">${m(d.invs.reduce((a, v) => { const p = investmentPayout(v); return a + (p.orderFound ? p.profitShare : 0); }, 0))}</td><td class="num">${m(d.invs.reduce((a, v) => a + investmentPayout(v).totalOwed, 0))}</td></tr>
     </tbody></table></div>
@@ -17997,7 +18005,7 @@ function renderTaxReport() {
   }
 
   const vatPct = t.turnover / 85000 * 100;
-  h += `<h4>${d.invs.length ? 7 : 6}. Thresholds &amp; things to check</h4><ul>
+  h += `<h4>${d.invs.length ? 6 : 5}. Thresholds &amp; things to check</h4><ul>
     <li><strong>VAT:</strong> net turnover is ${m(t.turnover)}, which is ${vatPct.toFixed(1)}% of the €85,000 goods registration threshold. ${vatPct >= 100 ? '<strong>You are over it. You must register for VAT.</strong>' : vatPct >= 70 ? '<strong>Getting close.</strong> Registration is triggered by exceeding it in the current or previous calendar year.' : 'No VAT registration needed yet.'}</li>
     <li><strong>Register as self-employed:</strong> Revenue says to register for self-assessment if your net income is above €5,000. Net profit for ${year} is ${m(t.net)} (${m(t.mine)} your share).</li>
     <li><strong>Filing:</strong> the sole-trader return is Form 11, filed through ROS. The deadline is 31 October, usually extended to mid-November for ROS filers. Check the exact date on revenue.ie. Preliminary tax is due at the same time.</li>
@@ -18017,8 +18025,8 @@ function taxReportCSV() {
   const year = document.getElementById('tax-report-year').value;
   const d = taxReportData(year);
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const head = ['Date', 'Platform', 'Item', 'Category', 'Buyer', 'Qty', 'Unit price', 'Sale total', 'Refund', 'Unit cost', 'Cost of goods sold', 'Platform fee', 'Shipping', 'Return shipping', 'Net profit', 'Your share %', 'Your profit', 'Order ID'];
-  const lines = [head.map(q).join(',')].concat(d.rows.map(r => [r.s.date, r.s.platform, r.s.item, r.s.category, r.s.buyer, r.s.qty, r.s.price, r.gross.toFixed(2), r.refund.toFixed(2), r.s.cost, r.cogs.toFixed(2), r.fee.toFixed(2), r.ship.toFixed(2), r.retShip.toFixed(2), r.net.toFixed(2), Math.round(r.share * 100), (r.net * r.share).toFixed(2), r.s.orderId || ''].map(q).join(',')));
+  const head = ['Date', 'Period', 'Platform', 'Item', 'Category', 'Buyer', 'Qty', 'Unit price', 'Sale total', 'Refund', 'Unit cost', 'Cost of goods sold', 'Platform fee', 'Shipping', 'Return shipping', 'Net profit', 'Your share %', 'Your profit', 'Order ID'];
+  const lines = [head.map(q).join(',')].concat(d.rows.map(r => [r.s.date, ({ partnership: 'Partnership', sole: 'Sole trader' })[BzCalc.periodOf(r.s.date, bzSettings())] || 'Other', r.s.platform, r.s.item, r.s.category, r.s.buyer, r.s.qty, r.s.price, r.gross.toFixed(2), r.refund.toFixed(2), r.s.cost, r.cogs.toFixed(2), r.fee.toFixed(2), r.ship.toFixed(2), r.retShip.toFixed(2), r.net.toFixed(2), Math.round(r.share * 100), (r.net * r.share).toFixed(2), r.s.orderId || ''].map(q).join(',')));
   const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
