@@ -1433,6 +1433,15 @@ a:hover{text-decoration:underline;}
 .dl-edit{display:grid;grid-template-columns:1.6fr 1fr 1.4fr auto;gap:6px;margin-bottom:6px;align-items:center;}
 .dl-edit input{padding:6px 8px;font-size:12.5px;}
 @media (max-width:640px){.dl-edit{grid-template-columns:1fr 1fr;}}
+.rcpt-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
+.rcpt-list:empty{display:none;}
+.rcpt-chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:99px;padding:3px 4px 3px 10px;font-size:12px;}
+.rcpt-chip a{color:var(--text);text-decoration:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rcpt-chip button{border:none;background:none;cursor:pointer;color:var(--text-muted);font-size:15px;line-height:1;padding:0 4px;}
+.rcpt-add{position:relative;overflow:hidden;cursor:pointer;}
+.rcpt-add input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.rcpt-status{font-size:12px;color:var(--text-secondary);margin-left:8px;}
+.rcpt-link{text-decoration:none;font-size:15px;}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -17147,7 +17156,7 @@ function renderCashFlow(){
       </div>`).join('') + `</div>` : '';
     return `<div class="cf-card">
       <div class="cf-card-top">
-        <div><strong>${escapeHtml(orderDisplayName(o))}</strong><div class="cf-card-sub">${escapeHtml(o.supplier)} · ${fmtMoney(orderTotalCost(o))}${orderExtras(o).total ? ` <span title="Customs duty ${fmtMoney(orderExtras(o).duty)}, courier ${fmtMoney(orderExtras(o).courier)}">landed · incl. ${fmtMoney(orderExtras(o).importVat)} import VAT</span>` : ''}</div></div>
+        <div><strong>${escapeHtml(orderDisplayName(o))}</strong><div class="cf-card-sub">${escapeHtml(o.supplier)} · ${fmtMoney(orderTotalCost(o))}${orderExtras(o).total ? ` <span title="Customs duty ${fmtMoney(orderExtras(o).duty)}, courier ${fmtMoney(orderExtras(o).courier)}">landed · incl. ${fmtMoney(orderExtras(o).importVat)} import VAT</span>` : ''}${(o.receipts || []).length ? ' · ' + receiptCellHTML(o) : ''}</div></div>
         <span class="pill" style="background:${meta.bg};color:${meta.color};">${meta.icon} ${meta.label}</span>
       </div>
       ${orderMiniPipeline(o, stage)}
@@ -17512,6 +17521,7 @@ function openOrderModal(id, defaultDate){
     document.getElementById('order-duty').value = o.duty || '';
     document.getElementById('order-vat').value = o.importVat || '';
     document.getElementById('order-courier').value = o.courier || '';
+    receiptSlotRender('order', o);
   } else {
     document.getElementById('order-name').value = '';
     document.getElementById('order-supplier').value = '';
@@ -17521,6 +17531,7 @@ function openOrderModal(id, defaultDate){
     document.getElementById('order-notes').value = '';
     _orderItemsDraft = [{ item: '', qty: 1, cost: '' }];
     ['order-duty', 'order-vat', 'order-courier'].forEach(i => { document.getElementById(i).value = ''; });
+    receiptSlotRender('order', null);
   }
   renderOrderItemsDraft();
   openModalEl('order-modal');
@@ -18511,6 +18522,90 @@ function saveBizThresholds() {
   if (typeof showToast === 'function') showToast('Saved');
 }
 
+// -------- Receipts (stored privately in Firestore, never in the repo) --------
+const RECEIPT_PART = 700000;               // characters of base64 per Firestore document (limit is 1 MiB)
+const RECEIPT_MAX_PARTS = 8;               // ~4 MB PDF
+const _receiptDraft = {}, _receiptBusy = {}, _receiptCache = {};
+function receiptSlotRender(p, rec) {
+  const el = document.getElementById(p + '-receipt-slot'); if (!el) return;
+  _receiptDraft[p] = ((rec && rec.receipts) || []).map(r => Object.assign({}, r)); _receiptBusy[p] = 0;
+  el.innerHTML = `<div class="form-group"><label>Receipts / invoices</label>
+    <div id="${p}-receipt-list" class="rcpt-list"></div>
+    <label class="btn btn-secondary btn-sm rcpt-add">📎 Attach photo or PDF<input type="file" accept="image/*,application/pdf" multiple onchange="receiptPick('${p}', this)"></label>
+    <span id="${p}-receipt-status" class="rcpt-status"></span></div>`;
+  receiptListRender(p);
+}
+function receiptListRender(p) {
+  const el = document.getElementById(p + '-receipt-list'); if (!el) return;
+  el.innerHTML = (_receiptDraft[p] || []).map((r, i) => `<span class="rcpt-chip"><a href="#" onclick="viewReceipt('${r.id}');return false;">${r.type === 'application/pdf' ? '📄' : '🖼️'} ${escapeHtml(r.name)}</a>
+    <button type="button" title="Unlink from this record (the file stays in your records)" onclick="receiptUnlink('${p}',${i})">×</button></span>`).join('');
+}
+function receiptUnlink(p, i) { _receiptDraft[p].splice(i, 1); receiptListRender(p); }
+function receiptSlotRead(p) {
+  if (_receiptBusy[p]) return { error: 'Wait for the receipt to finish uploading.' };
+  return { receipts: (_receiptDraft[p] || []).slice() };
+}
+function receiptStatus(p, t, bad) { const el = document.getElementById(p + '-receipt-status'); if (el) { el.textContent = t; el.style.color = bad ? '#dc2626' : ''; } }
+function readAsDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); }); }
+// Photos: shrink and re-save as JPEG until it fits in one document.
+async function compressImage(file) {
+  const url = await readAsDataURL(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('This image format can\'t be read here. Try a JPG or PNG.')); i.src = url; });
+  for (const [maxSide, q] of [[2000, 0.85], [1800, 0.75], [1600, 0.65], [1400, 0.55], [1200, 0.5], [1000, 0.45]]) {
+    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const b64 = c.toDataURL('image/jpeg', q).split(',')[1];
+    if (b64.length <= RECEIPT_PART) return { b64, type: 'image/jpeg', name: file.name.replace(/\.[^.]+$/, '') + '.jpg' };
+  }
+  throw new Error('This photo is too large even after shrinking it.');
+}
+async function prepareReceipt(file) {
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    const b64 = (await readAsDataURL(file)).split(',')[1];
+    if (b64.length > RECEIPT_PART * RECEIPT_MAX_PARTS) throw new Error(`${file.name} is too big (max about 4 MB). Try a smaller scan or a photo.`);
+    return { b64, type: 'application/pdf', name: file.name };
+  }
+  if (/^image\//.test(file.type)) return compressImage(file);
+  throw new Error(`${file.name}: only photos and PDFs can be attached.`);
+}
+async function receiptPick(p, input) {
+  const files = [...input.files]; input.value = '';
+  if (!files.length) return;
+  if (!window.receiptUpload || !(window.receiptSignedIn && window.receiptSignedIn())) { receiptStatus(p, 'Sign in to attach receipts (they are kept in your private cloud account).', true); return; }
+  for (const f of files) {
+    _receiptBusy[p] = (_receiptBusy[p] || 0) + 1;
+    receiptStatus(p, `Uploading ${f.name}…`);
+    try {
+      const r = await prepareReceipt(f);
+      const parts = []; for (let i = 0; i < r.b64.length; i += RECEIPT_PART) parts.push(r.b64.slice(i, i + RECEIPT_PART));
+      const meta = { id: 'rc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: r.name, type: r.type,
+        size: Math.floor(r.b64.length * 3 / 4) - (r.b64.match(/=*$/)[0].length), at: new Date().toISOString() };
+      await window.receiptUpload(meta, parts);
+      _receiptCache[meta.id] = { meta, b64: r.b64 };
+      (_receiptDraft[p] = _receiptDraft[p] || []).push({ id: meta.id, name: meta.name, type: meta.type, size: meta.size, at: meta.at });
+      receiptListRender(p);
+      receiptStatus(p, `✓ ${meta.name} uploaded (${(meta.size / 1024).toFixed(0)} KB). Save to link it.`);
+    } catch (err) {
+      receiptStatus(p, (err && err.message) || 'Upload failed.', true);
+    } finally { _receiptBusy[p]--; }
+  }
+}
+function b64ToBlob(b64, type) { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type }); }
+async function viewReceipt(id) {
+  const w = window.open('', '_blank');
+  try {
+    const r = _receiptCache[id] || (_receiptCache[id] = await window.receiptFetch(id));
+    const url = URL.createObjectURL(b64ToBlob(r.b64, r.meta.type));
+    if (w) w.location.href = url; else window.location.href = url;
+  } catch (err) { if (w) w.close(); alert((err && err.message) || 'Could not open the receipt.'); }
+}
+function receiptCellHTML(rec) {
+  const l = (rec && rec.receipts) || [];
+  return l.length ? l.map(r => `<a href="#" class="rcpt-link" title="${escapeHtml(r.name)}" onclick="viewReceipt('${r.id}');return false;">${r.type === 'application/pdf' ? '📄' : '🖼️'}</a>`).join(' ')
+    : '<span style="color:var(--text-muted);">—</span>';
+}
+
 // -------- Business Settings: periods + checking sales against them --------
 const PERIOD_LABEL = { partnership: 'Partnership', sole: 'Sole trader', before: 'Before the partnership', gap: 'Between periods', none: 'No date' };
 function pctText(f) { return Math.round(f * 1000) / 10 + '%'; }
@@ -18688,7 +18783,7 @@ Object.assign(window, {
   renderBizCashFlow: renderCashFlow, renderBizCalendar: renderCalendar, renderBizAnalytics: renderAnalytics,
   renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage, renderBizExpenses: renderExpensesPage,
   renderExpensesPage, openExpenseModal, saveExpense, deleteExpense, expPeriodHint, orderLandedPreview, saleOrderLinkCost,
-  buyerRemember, addDeadlineRow, saveBizThresholds,
+  buyerRemember, addDeadlineRow, saveBizThresholds, receiptPick, receiptUnlink, viewReceipt,
   saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,
@@ -18922,6 +19017,23 @@ window.auditFetch = async function(beforeAt, n) {
   const snap = await getDocs(query(...parts));
   return snap.docs.map(d => d.data());
 };
+
+// Receipts and invoices: users/{uid}/receipts/{id}. Add-only (the rules refuse changes and deletes).
+// A file bigger than one document is split: part 0 in {id} (with the details), the rest in {id}~1, {id}~2, ...
+window.receiptUpload = async function(meta, parts) {
+  if (!_uid) throw new Error('Sign in to attach receipts: they are stored in your private cloud account.');
+  for (let i = parts.length - 1; i >= 1; i--) await setDoc(doc(db, 'users', _uid, 'receipts', meta.id + '~' + i), { id: meta.id, part: i, data: parts[i] });
+  await setDoc(doc(db, 'users', _uid, 'receipts', meta.id), Object.assign({}, meta, { parts: parts.length, part: 0, data: parts[0] }));
+};
+window.receiptFetch = async function(id) {
+  if (!_uid) throw new Error('Sign in to view receipts.');
+  const first = await getDoc(doc(db, 'users', _uid, 'receipts', id));
+  if (!first.exists()) throw new Error('This receipt was not found in your cloud account.');
+  const m = first.data(), data = [m.data];
+  for (let i = 1; i < (m.parts || 1); i++) { const p = await getDoc(doc(db, 'users', _uid, 'receipts', id + '~' + i)); data.push(p.exists() ? p.data().data : ''); }
+  return { meta: m, b64: data.join('') };
+};
+window.receiptSignedIn = () => !!_uid;
 
 // Called by the main app's save() — debounced push to Firestore
 window.cloudSync = function() {
