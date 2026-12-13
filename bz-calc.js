@@ -17,6 +17,13 @@ function fromCents(c) { return (Number(c) || 0) / 100; }
 const DEFAULT_SETTINGS = () => ({
   partnership: { start: '2026-02-01', end: '2026-09-26', partner: '', mySharePct: 50 },
   soleTraderStart: '2026-09-27',
+  // VAT registration threshold for goods and the EU-wide threshold for cross-border sales to consumers (cents).
+  thresholds: { vatGoodsC: 8500000, euDistanceC: 1000000, warnPct: 75, alertPct: 90 },
+  // Yearly deadlines: month-day. {prev} = the year before the deadline, {year} = the deadline's year.
+  deadlines: [
+    { id: 'f11', label: 'Form 11 for {prev} + preliminary tax for {year}', md: '10-31', note: 'File and pay by 31 October (paper or ROS without the extension).' },
+    { id: 'ros', label: 'ROS extended deadline: Form 11 for {prev}', md: '11-18', note: 'Only if you both file and pay on ROS. Revenue sets the date each year (18 Nov in 2026); check revenue.ie and edit it here.' },
+  ],
 });
 
 // Fills in anything missing from saved settings, without touching what's there.
@@ -24,6 +31,8 @@ function withDefaults(saved) {
   const d = DEFAULT_SETTINGS(), s = saved || {};
   const out = Object.assign({}, d, s);
   out.partnership = Object.assign({}, d.partnership, s.partnership || {});
+  out.thresholds = Object.assign({}, d.thresholds, s.thresholds || {});
+  if (!Array.isArray(s.deadlines)) out.deadlines = d.deadlines;
   return out;
 }
 
@@ -300,6 +309,39 @@ function landedCost(order) {
   return { goods, duty, importVat, courier, extras, total: goods + extras, lines };
 }
 
+// ---------- VAT thresholds ----------
+const EU_COUNTRIES = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
+// A sale without a country is counted as Ireland; without a buyer type, as a consumer.
+function saleCountry(s) { return (s.buyerCountry || 'IE').toUpperCase(); }
+function isEuCrossBorderB2C(s) { const c = saleCountry(s); return c !== 'IE' && EU_COUNTRIES.indexOf(c) >= 0 && (s.buyerType || 'consumer') === 'consumer'; }
+function thresholdLevel(pct, t) { return pct >= 100 ? 'over' : pct >= t.alertPct ? 'alert' : pct >= t.warnPct ? 'warn' : 'ok'; }
+// Turnover against the VAT goods threshold and EU cross-border consumer sales against the EU threshold,
+// for a calendar year and the year before.
+function thresholdStatus(sales, settings, year) {
+  const t = withDefaults(settings).thresholds, y = String(year), py = String(Number(year) - 1);
+  const sum = (yy, f) => (sales || []).filter(s => String(s.date || '').slice(0, 4) === yy && (!f || f(s))).reduce((a, s) => a + saleFigures(s).turnover, 0);
+  const meter = (cur, prev, limit) => { const pct = limit ? cur / limit * 100 : 0, prevPct = limit ? prev / limit * 100 : 0;
+    return { cur, prev, limit, pct, prevPct, level: thresholdLevel(Math.max(pct, prevPct), t) }; };
+  return {
+    year: y, prevYear: py,
+    vat: meter(sum(y), sum(py), Number(t.vatGoodsC) || 0),
+    eu: meter(sum(y, isEuCrossBorderB2C), sum(py, isEuCrossBorderB2C), Number(t.euDistanceC) || 0),
+    noCountry: (sales || []).filter(s => [y, py].indexOf(String(s.date || '').slice(0, 4)) >= 0 && !s.buyerCountry).length,
+  };
+}
+
+// ---------- deadlines ----------
+function daysBetween(a, b) { return Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000); }
+// The next date of each yearly deadline on/after today, soonest first.
+function nextDeadlines(deadlines, todayStr) {
+  return (deadlines || []).filter(d => /^\d\d-\d\d$/.test(d.md || '')).map(d => {
+    let y = Number(todayStr.slice(0, 4)), date = y + '-' + d.md;
+    if (date < todayStr) { y++; date = y + '-' + d.md; }
+    const fill = x => String(x || '').replace(/\{prev\}/g, y - 1).replace(/\{year\}/g, y);
+    return { id: d.id, date, label: fill(d.label), note: fill(d.note), daysLeft: daysBetween(todayStr, date) };
+  }).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 // ---------- edit history ----------
 // What changed between two saved copies of the business data (both in the saved, cents form).
 // Lists of records with ids are compared record by record:
@@ -371,7 +413,8 @@ function canPurge(trashEntry, todayStr) {
 
 const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, myShareFor, checkPeriods, shareMismatches, addDays,
   MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge,
-  cents, saleFigures, periodPL, periodRanges, landedCost, orderLines };
+  cents, saleFigures, periodPL, periodRanges, landedCost, orderLines,
+  EU_COUNTRIES, isEuCrossBorderB2C, thresholdStatus, thresholdLevel, nextDeadlines, daysBetween };
 root.BzCalc = BzCalc;
 if (typeof module !== 'undefined' && module.exports) module.exports = BzCalc;
 })(typeof window !== 'undefined' ? window : globalThis);

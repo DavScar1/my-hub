@@ -1407,6 +1407,32 @@ a:hover{text-decoration:underline;}
 .exp-badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap;}
 .order-landed{font-size:12px;color:var(--text-secondary);background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:6px;}
 .order-landed:empty{display:none;}
+.thr-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:20px;}
+.thr-wrap:empty{display:none;}
+.thr-card{margin:0;}
+.thr-edit{font-size:12px;font-weight:600;color:var(--primary);text-decoration:none;}
+.thr-meter{margin-top:12px;}
+.thr-top{display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap;}
+.thr-top span{color:var(--text-secondary);font-size:12px;}
+.thr-bar{height:9px;background:var(--bg);border-radius:99px;overflow:hidden;margin:6px 0 4px;}
+.thr-bar i{display:block;height:100%;background:#16a34a;border-radius:99px;}
+.thr-meter.warn .thr-bar i{background:#f59e0b;} .thr-meter.warn b{color:#b45309;}
+.thr-meter.alert .thr-bar i,.thr-meter.over .thr-bar i{background:#dc2626;} .thr-meter.alert b,.thr-meter.over b{color:#dc2626;}
+.thr-sub{font-size:11.5px;color:var(--text-muted);}
+.thr-help{font-size:12px;margin-top:6px;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,.1);}
+.thr-meter.alert .thr-help,.thr-meter.over .thr-help{background:rgba(220,38,38,.08);}
+.thr-note{font-size:11.5px;color:var(--text-muted);margin-top:12px;}
+.dl-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.dl-row:last-child{border-bottom:none;}
+.dl-date{min-width:50px;text-align:center;font-size:11px;color:var(--text-secondary);text-transform:uppercase;line-height:1.1;}
+.dl-date b{display:block;font-size:20px;color:var(--text);}
+.dl-row > div:nth-child(2){flex:1;font-size:13px;}
+.dl-note{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+.dl-left{font-size:12px;font-weight:700;color:var(--text-secondary);white-space:nowrap;}
+.dl-row.soon .dl-left{color:#dc2626;}
+.dl-edit{display:grid;grid-template-columns:1.6fr 1fr 1.4fr auto;gap:6px;margin-bottom:6px;align-items:center;}
+.dl-edit input{padding:6px 8px;font-size:12.5px;}
+@media (max-width:640px){.dl-edit{grid-template-columns:1fr 1fr;}}
 /* Cross-mode calendar */
 .gcal-viewtoggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
 .gcal-viewtoggle button{border:none;background:none;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);font-family:inherit;}
@@ -1717,7 +1743,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 }
 
 </style>
-<script src="bz-calc.js?v=7"></script>
+<script src="bz-calc.js?v=9"></script>
 </head>
 <body>
 
@@ -3212,6 +3238,7 @@ font-family:'Nunito Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 <div class="page bz" id="page-b-dashboard">
       <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Dashboard</h2><p>Your business at a glance — revenue, profit, stock and upcoming orders.</p></div><button class="btn btn-primary no-print" onclick="openTaxReport()">🧾 Tax Report</button></div>
       <div id="dash-period-alert"></div>
+      <div id="dash-thresholds" class="thr-wrap"></div>
       <div class="grid-4" style="margin-bottom:20px;">
         <div class="stat-card"><div class="stat-value" id="stat-revenue">€0</div><div class="stat-label">Total Revenue</div><div class="stat-sub">All time</div></div>
         <div class="stat-card"><div class="stat-value" id="stat-profit">€0</div><div class="stat-label">Your Profit</div><div class="stat-sub">All time · your share</div></div>
@@ -15358,8 +15385,12 @@ setInterval(initDateGreeting,60000);
       <div id="sale-item-warning" style="display:none;color:#dc2626;font-size:11.5px;margin-top:5px;"></div>
     </div>
     <div class="form-group"><label>Buyer <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label>
-      <input type="text" id="sale-buyer" list="buyer-names" placeholder="e.g. John, @username">
+      <input type="text" id="sale-buyer" list="buyer-names" placeholder="e.g. John, @username" onchange="buyerRemember('sale')">
       <datalist id="buyer-names"></datalist>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Buyer's country</label><select id="sale-country"></select></div>
+      <div class="form-group"><label>Buyer type</label><select id="sale-btype"><option value="consumer">Consumer (private person)</option><option value="business">Business</option></select></div>
     </div>
     <div class="form-row">
       <div class="form-group"><label>Category</label>
@@ -15406,7 +15437,11 @@ setInterval(initDateGreeting,60000);
       <div class="form-group"><label>Platform</label><select id="msale-platform"></select></div>
     </div>
     <div class="form-group"><label>Buyer <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label>
-      <input type="text" id="msale-buyer" list="buyer-names" placeholder="e.g. John, @username">
+      <input type="text" id="msale-buyer" list="buyer-names" placeholder="e.g. John, @username" onchange="buyerRemember('msale')">
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Buyer's country</label><select id="msale-country"></select></div>
+      <div class="form-group"><label>Buyer type</label><select id="msale-btype"><option value="consumer">Consumer (private person)</option><option value="business">Business</option></select></div>
     </div>
     <div class="form-group"><label>Total Order Revenue (€)</label><input type="number" id="msale-revenue" min="0" step="0.01" placeholder="0.00" oninput="computeMultiSalePreview()"></div>
     <div class="form-row">
@@ -16162,6 +16197,7 @@ function renderDashboard(){
   document.getElementById('stat-upcoming').textContent = in30;
   renderFulfilmentsCard();
   renderPeriodAlert();
+  renderThresholdCard();
   updateSettingsBadge();
 
   const recent = [...BZ.sales].sort((a,b) => b.date.localeCompare(a.date)).slice(0,6);
@@ -16297,6 +16333,7 @@ function openSaleModal(id, prefillItem, orderId, dealId, orderItemId){
     populatePlatformSelect('sale-platform', s.platform);
     document.getElementById('sale-item').value = s.item;
     document.getElementById('sale-buyer').value = s.buyer || '';
+    fillBuyerWhere('sale', s);
     document.getElementById('sale-category').value = s.category;
     document.getElementById('sale-qty').value = s.qty;
     document.getElementById('sale-price').value = s.price;
@@ -16313,6 +16350,7 @@ function openSaleModal(id, prefillItem, orderId, dealId, orderItemId){
     populatePlatformSelect('sale-platform', '');
     document.getElementById('sale-item').value = prefillItem || '';
     document.getElementById('sale-buyer').value = '';
+    fillBuyerWhere('sale', null);
     document.getElementById('sale-category').value = 'Booster Box';
     document.getElementById('sale-qty').value = 1;
     document.getElementById('sale-price').value = '';
@@ -16395,6 +16433,8 @@ function saveSale(){
     platform: document.getElementById('sale-platform').value,
     item, qty,
     buyer: document.getElementById('sale-buyer').value.trim(),
+    buyerCountry: document.getElementById('sale-country').value,
+    buyerType: document.getElementById('sale-btype').value,
     category: document.getElementById('sale-category').value,
     price: num(document.getElementById('sale-price').value),
     cost: num(document.getElementById('sale-cost').value),
@@ -16546,6 +16586,7 @@ function openMultiSaleModal(groupId){
     document.getElementById('msale-date').value = members[0].date;
     populatePlatformSelect('msale-platform', members[0].platform);
     document.getElementById('msale-buyer').value = members[0].buyer || '';
+    fillBuyerWhere('msale', members[0]);
     document.getElementById('msale-revenue').value = members.reduce((a,s) => a + s.qty*s.price, 0);
     document.getElementById('msale-shipping').value = members.reduce((a,s) => a + num(s.shipping), 0);
     document.getElementById('msale-fee').value = members.reduce((a,s) => a + num(s.fee), 0);
@@ -16561,6 +16602,7 @@ function openMultiSaleModal(groupId){
     document.getElementById('msale-date').value = todayISO();
     populatePlatformSelect('msale-platform', '');
     document.getElementById('msale-buyer').value = '';
+    fillBuyerWhere('msale', null);
     document.getElementById('msale-revenue').value = '';
     document.getElementById('msale-shipping').value = 0;
     document.getElementById('msale-fee').value = 0;
@@ -16585,6 +16627,7 @@ function saveMultiSale(){
   const date = document.getElementById('msale-date').value || todayISO();
   const platform = document.getElementById('msale-platform').value;
   const buyer = document.getElementById('msale-buyer').value.trim();
+  const buyerCountry = document.getElementById('msale-country').value, buyerType = document.getElementById('msale-btype').value;
   const notes = document.getElementById('msale-notes').value.trim();
   const fulfil = readFulfil('msale', editGroupId ? BZ.sales.filter(s => s.groupId === editGroupId).every(s => s.fulfilDone) : false);
   if (fulfil.error) { alert(fulfil.error); return; }
@@ -16619,7 +16662,7 @@ function saveMultiSale(){
     const invItem = BZ.inventory.find(i => i.name.toLowerCase() === r.item.toLowerCase());
     const price = r.qty > 0 ? revenueByRow[idx] / r.qty : 0;
     const data = {
-      id: uid(), date, platform, item: r.item, qty: r.qty, buyer,
+      id: uid(), date, platform, item: r.item, qty: r.qty, buyer, buyerCountry, buyerType,
       category: (invItem && invItem.category) || 'Booster Box',
       price, cost: r.cost,
       fee: feePerItem, shipping: shippingPerItem, notes,
@@ -18122,11 +18165,14 @@ function renderTaxReport() {
     <div class="note">Money investors put in is a loan or capital, not income. Profit paid out to investors is <strong>not</strong> deducted in the figures above. Ask your accountant whether it can be treated as a business expense.</div>`;
   }
 
-  const vatPct = t.turnover / 85000 * 100;
+  const TS = BzCalc.thresholdStatus(BZ.sales, bzSettings(), year), V = TS.vat, EU = TS.eu;
+  const f11 = (bzSettings().deadlines || []).find(x => x.id === 'f11'), ros = (bzSettings().deadlines || []).find(x => x.id === 'ros');
+  const mdText = md => md ? new Date('2000-' + md + 'T12:00:00').toLocaleString('en-IE', { day: 'numeric', month: 'long' }) : '';
   h += `<h4>${d.invs.length ? 6 : 5}. Thresholds &amp; things to check</h4><ul>
-    <li><strong>VAT:</strong> net turnover is ${m(t.turnover)}, which is ${vatPct.toFixed(1)}% of the €85,000 goods registration threshold. ${vatPct >= 100 ? '<strong>You are over it. You must register for VAT.</strong>' : vatPct >= 70 ? '<strong>Getting close.</strong> Registration is triggered by exceeding it in the current or previous calendar year.' : 'No VAT registration needed yet.'}</li>
+    <li><strong>VAT:</strong> sales turnover in ${year} is ${m(V.cur / 100)}, which is ${V.pct.toFixed(1)}% of the ${m(V.limit / 100)} goods registration threshold (${TS.prevYear}: ${m(V.prev / 100)}, ${V.prevPct.toFixed(1)}%). ${V.level === 'over' ? '<strong>Over it in this or the previous year. You must register for VAT.</strong>' : V.level !== 'ok' ? '<strong>Getting close.</strong> Registration is triggered by going over it in the current or previous calendar year.' : 'No VAT registration needed yet.'}</li>
+    <li><strong>EU sales to consumers:</strong> ${m(EU.cur / 100)} in ${year} to private buyers in other EU countries, ${EU.pct.toFixed(1)}% of the ${m(EU.limit / 100)} EU-wide threshold.${EU.level === 'over' ? ' <strong>Over it: VAT is due in the buyers\' countries (One Stop Shop).</strong>' : ''}${TS.noCountry ? ` ${TS.noCountry} sale${TS.noCountry === 1 ? '' : 's'} have no buyer country recorded and are counted as Ireland.` : ''}</li>
     <li><strong>Register as self-employed:</strong> Revenue says to register for self-assessment if your net income is above €5,000. Net profit for ${year} is ${m(t.net)} (${m(t.mine)} your share).</li>
-    <li><strong>Filing:</strong> the sole-trader return is Form 11, filed through ROS. The deadline is 31 October, usually extended to mid-November for ROS filers. Check the exact date on revenue.ie. Preliminary tax is due at the same time.</li>
+    <li><strong>Filing:</strong> the sole-trader return is Form 11, filed through ROS. The deadline is ${mdText(f11 && f11.md) || '31 October'}${ros ? `, usually extended to about ${mdText(ros.md)} for ROS filers` : ''}. Check the exact date on revenue.ie. Preliminary tax is due at the same time.</li>
     <li><strong>Records:</strong> keep sales records, receipts, invoices and bank statements for at least 6 years.</li>
   </ul>
   <h4>Expenses not logged yet?</h4>
@@ -18366,6 +18412,105 @@ function expensesBetween(from, to) {
   return { total: l.reduce((a, e) => a + num(e.amount), 0), mine: l.reduce((a, e) => a + expenseMine(e), 0), list: l };
 }
 
+// -------- Buyer country/type, VAT thresholds, deadlines --------
+const COUNTRY_NAMES = { IE: 'Ireland', AT: 'Austria', BE: 'Belgium', BG: 'Bulgaria', HR: 'Croatia', CY: 'Cyprus', CZ: 'Czechia', DK: 'Denmark', EE: 'Estonia',
+  FI: 'Finland', FR: 'France', DE: 'Germany', GR: 'Greece', HU: 'Hungary', IT: 'Italy', LV: 'Latvia', LT: 'Lithuania', LU: 'Luxembourg', MT: 'Malta',
+  NL: 'Netherlands', PL: 'Poland', PT: 'Portugal', RO: 'Romania', SK: 'Slovakia', SI: 'Slovenia', ES: 'Spain', SE: 'Sweden',
+  GB: 'United Kingdom', US: 'United States', XX: 'Other (outside the EU)' };
+function countryOptionsHTML(current) {
+  const eu = BzCalc.EU_COUNTRIES.filter(c => c !== 'IE').sort((a, b) => COUNTRY_NAMES[a].localeCompare(COUNTRY_NAMES[b]));
+  const opt = c => `<option value="${c}"${c === current ? ' selected' : ''}>${COUNTRY_NAMES[c]}</option>`;
+  return (current === '' ? '<option value="" selected>Not recorded (counted as Ireland)</option>' : '') + opt('IE')
+    + `<optgroup label="Other EU countries">${eu.map(opt).join('')}</optgroup><optgroup label="Outside the EU">${['GB', 'US', 'XX'].map(opt).join('')}</optgroup>`;
+}
+function fillBuyerWhere(p, sale) {
+  // New sales default to Ireland / consumer; older sales without a country show "not recorded" until you pick one.
+  document.getElementById(p + '-country').innerHTML = countryOptionsHTML(sale ? (sale.buyerCountry || '') : 'IE');
+  document.getElementById(p + '-btype').value = sale ? (sale.buyerType || 'consumer') : 'consumer';
+}
+// Typing a buyer you've sold to before fills in their country and type from their last sale.
+function buyerRemember(p) {
+  const name = document.getElementById(p + '-buyer').value.trim().toLowerCase(); if (!name) return;
+  const last = BZ.sales.filter(x => (x.buyer || '').trim().toLowerCase() === name && x.buyerCountry).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+  if (!last) return;
+  document.getElementById(p + '-country').innerHTML = countryOptionsHTML(last.buyerCountry);
+  document.getElementById(p + '-btype').value = last.buyerType || 'consumer';
+}
+const LEVEL_TXT = { ok: '', warn: 'Getting close', alert: 'Very close', over: 'Over the threshold' };
+function thresholdMeterHTML(title, m, y, py, help) {
+  const pct = Math.max(m.pct, m.prevPct), w = Math.min(100, pct);
+  return `<div class="thr-meter ${m.level}">
+    <div class="thr-top"><strong>${title}</strong><span>${LEVEL_TXT[m.level] ? `<b>${LEVEL_TXT[m.level]}</b> · ` : ''}limit ${fmtMoney(m.limit / 100)}</span></div>
+    <div class="thr-bar"><i style="width:${w}%"></i></div>
+    <div class="thr-sub">${y}: ${fmtMoney(m.cur / 100)} (${m.pct.toFixed(1)}%) · ${py}: ${fmtMoney(m.prev / 100)} (${m.prevPct.toFixed(1)}%)</div>
+    ${m.level !== 'ok' ? `<div class="thr-help">${help}</div>` : ''}
+  </div>`;
+}
+function renderThresholdCard() {
+  const el = document.getElementById('dash-thresholds'); if (!el) return;
+  const st = bzSettings(), T = BzCalc.thresholdStatus(BZ.sales, st, todayISO().slice(0, 4));
+  const dl = BzCalc.nextDeadlines(st.deadlines, todayISO());
+  el.innerHTML = `<div class="card thr-card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">VAT thresholds <a href="#" class="thr-edit" onclick="showPage('b-settings');return false;">Edit</a></div>
+    ${thresholdMeterHTML('Sales turnover vs. VAT registration (goods)', T.vat, T.year, T.prevYear, 'You must register for VAT once turnover goes over the limit in the current <em>or</em> previous calendar year. Talk to your accountant before you reach it.')}
+    ${thresholdMeterHTML('EU cross-border sales to consumers', T.eu, T.year, T.prevYear, 'Above this, VAT on sales to consumers in other EU countries is due in the buyer\'s country (usually through the One Stop Shop).')}
+    ${T.noCountry ? `<div class="thr-note">${T.noCountry} sale${T.noCountry === 1 ? '' : 's'} in ${T.prevYear}–${T.year} have no buyer country and are counted as Ireland. Set the country when you edit a sale.</div>` : ''}
+  </div>
+  <div class="card thr-card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">Tax deadlines <a href="#" class="thr-edit" onclick="showPage('b-settings');return false;">Edit</a></div>
+    ${dl.length ? dl.map(d => `<div class="dl-row ${d.daysLeft <= 30 ? 'soon' : ''}"><div class="dl-date"><b>${d.date.slice(8)}</b>${new Date(d.date + 'T12:00:00').toLocaleString('en-IE', { month: 'short' })} ${d.date.slice(0, 4)}</div>
+      <div><strong>${escapeHtml(d.label)}</strong><div class="dl-note">${escapeHtml(d.note || '')}</div></div><div class="dl-left">${d.daysLeft === 0 ? 'Today' : d.daysLeft + ' days'}</div></div>`).join('') : '<p class="bzset-note">No deadlines set.</p>'}
+  </div>`;
+}
+function thresholdsCardHTML() {
+  const st = bzSettings(), t = st.thresholds;
+  return `<div class="card" style="margin-bottom:20px;">
+    <div class="card-title">VAT thresholds &amp; tax deadlines</div>
+    <div class="bzset-grid">
+      <div class="bzset-box">
+        <h4>📊 Thresholds</h4>
+        <div class="form-row">
+          <div class="form-group"><label>VAT registration, goods (€)</label><input type="number" id="bzset-vat" min="0" step="1" value="${t.vatGoodsC / 100}"></div>
+          <div class="form-group"><label>EU cross-border to consumers (€)</label><input type="number" id="bzset-eu" min="0" step="1" value="${t.euDistanceC / 100}"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Warn at (%)</label><input type="number" id="bzset-warn" min="1" max="100" value="${t.warnPct}"></div>
+          <div class="form-group"><label>Alert at (%)</label><input type="number" id="bzset-alert" min="1" max="100" value="${t.alertPct}"></div>
+        </div>
+        <p class="bzset-note">Defaults: €85,000 for goods (in force since 1 Jan 2025) and the €10,000 EU-wide threshold. Check revenue.ie if they change.</p>
+      </div>
+      <div class="bzset-box">
+        <h4>📅 Deadlines (every year)</h4>
+        <div id="bzset-deadlines">${st.deadlines.map((d, i) => deadlineRowHTML(d, i)).join('')}</div>
+        <button class="btn btn-secondary btn-sm" onclick="addDeadlineRow()">+ Add deadline</button>
+        <p class="bzset-note" style="margin-top:8px;">In the name, {prev} becomes last year and {year} the deadline's year.</p>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px;"><button class="btn btn-primary" onclick="saveBizThresholds()">Save thresholds &amp; deadlines</button></div>
+  </div>`;
+}
+function deadlineRowHTML(d, i) {
+  const md = d.md || '10-31';
+  return `<div class="dl-edit" data-id="${escapeHtml(d.id || uid())}">
+    <input type="text" class="dl-label" value="${escapeHtml(d.label || '')}" placeholder="What's due">
+    <input type="date" class="dl-md" value="${todayISO().slice(0, 4)}-${md}" title="Day and month (the year is ignored)">
+    <input type="text" class="dl-noteinp" value="${escapeHtml(d.note || '')}" placeholder="Note (optional)">
+    <button class="icon-btn" title="Remove" onclick="this.parentElement.remove()">🗑️</button></div>`;
+}
+function addDeadlineRow() { document.getElementById('bzset-deadlines').insertAdjacentHTML('beforeend', deadlineRowHTML({ id: uid(), label: '', md: '01-31', note: '' })); }
+function saveBizThresholds() {
+  const n = id => Number(document.getElementById(id).value);
+  const th = { vatGoodsC: Math.round(n('bzset-vat') * 100), euDistanceC: Math.round(n('bzset-eu') * 100), warnPct: n('bzset-warn'), alertPct: n('bzset-alert') };
+  if (!(th.vatGoodsC > 0) || !(th.euDistanceC > 0)) { alert('Thresholds must be more than €0.'); return; }
+  if (!(th.warnPct > 0 && th.warnPct < th.alertPct && th.alertPct <= 100)) { alert('"Warn at" must be lower than "Alert at", and both between 1 and 100.'); return; }
+  const deadlines = [...document.querySelectorAll('#bzset-deadlines .dl-edit')].map(r => ({ id: r.dataset.id, label: r.querySelector('.dl-label').value.trim(),
+    md: (r.querySelector('.dl-md').value || '').slice(5), note: r.querySelector('.dl-noteinp').value.trim() })).filter(d => d.label && /^\d\d-\d\d$/.test(d.md));
+  rawStore().settings = Object.assign({}, rawStore().settings || {}, { thresholds: th, deadlines });
+  logActivity(`Thresholds: VAT ${fmtMoney(th.vatGoodsC / 100)}, EU ${fmtMoney(th.euDistanceC / 100)} (warn ${th.warnPct}%, alert ${th.alertPct}%); ${deadlines.length} deadline${deadlines.length === 1 ? '' : 's'}`);
+  save();
+  if (typeof showToast === 'function') showToast('Saved');
+}
+
 // -------- Business Settings: periods + checking sales against them --------
 const PERIOD_LABEL = { partnership: 'Partnership', sole: 'Sole trader', before: 'Before the partnership', gap: 'Between periods', none: 'No date' };
 function pctText(f) { return Math.round(f * 1000) / 10 + '%'; }
@@ -18428,7 +18573,7 @@ function renderSettingsPage() {
 
   <div class="card">
     <div class="card-title">Sales vs. periods</div>
-    <p class="bzset-note" style="margin-bottom:12px;">Each sale stores the profit share it was logged with. Until now the hub ended the 50/50 split on <strong>25/10/2026</strong>, but you registered as a sole trader from <strong>27/09/2026</strong>, so sales in between may still be at 50%. Pick for each one; nothing changes unless you click.</p>
+    <p class="bzset-note" style="margin-bottom:12px;">Each sale stores the profit share it was logged with. Sales listed here have a share that doesn't match the period their date falls in. Pick for each one; nothing changes unless you click.</p>
     ${mism.length ? `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
         <strong>${mism.length} sale${mism.length === 1 ? '' : 's'} to review</strong>
@@ -18442,6 +18587,7 @@ function renderSettingsPage() {
       </tbody></table></div>` : `<div class="empty-state" style="padding:18px;"><p>✅ Every sale's profit share matches its period.</p></div>`}
     ${reviewed.length ? `<p class="bzset-note" style="margin-top:12px;">${reviewed.length} sale${reviewed.length === 1 ? '' : 's'} you chose to keep as they are. <a href="#" onclick="unreviewShares();return false;">Check them again</a></p>` : ''}
   </div>
+  ${thresholdsCardHTML()}
   ${recordsCardHTML()}`;
 }
 function recordsCardHTML() {
@@ -18542,6 +18688,7 @@ Object.assign(window, {
   renderBizCashFlow: renderCashFlow, renderBizCalendar: renderCalendar, renderBizAnalytics: renderAnalytics,
   renderBizInvestors: renderInvestorsPage, renderBizSettings: renderSettingsPage, renderBizExpenses: renderExpensesPage,
   renderExpensesPage, openExpenseModal, saveExpense, deleteExpense, expPeriodHint, orderLandedPreview, saleOrderLinkCost,
+  buyerRemember, addDeadlineRow, saveBizThresholds,
   saveBizPeriods, setSaleShare, keepSaleShare, fixAllShares, unreviewShares, bzSettings, downloadEuroBackup,
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,

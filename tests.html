@@ -19,7 +19,7 @@
 <p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=7"></script>
+<script src="bz-calc.js?v=9"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -206,6 +206,40 @@ run('landed cost', () => {
   eq('no import costs: landed = goods', C.landedCost({ items: [{ id: 'x', qty: 3, cost: 9.99 }] }).total, 2997);
   eq('free goods: extras split by units', C.landedCost({ items: [{ id: 'x', qty: 1, cost: 0 }, { id: 'y', qty: 3, cost: 0 }], courier: 8 }).lines.map(l => l.extraC), [200, 600]);
   eq('old single-line order still works', C.landedCost({ id: 'o', item: 'Tin', qty: 2, cost: 10, courier: 3 }).total, 2300);
+});
+
+// ---------------------------------------------------------------
+group('VAT thresholds and deadlines');
+run('thresholds', () => {
+  const sale = (date, price, extra) => Object.assign({ date, qty: 1, price, cost: 0 }, extra || {});
+  const sales = [
+    sale('2026-03-01', 50000), sale('2026-06-01', 15000),                         // €65,000 in 2026 (Ireland, no country stored)
+    sale('2026-07-01', 4000, { buyerCountry: 'DE', buyerType: 'consumer' }),       // EU consumer
+    sale('2026-07-02', 3500, { buyerCountry: 'FR' }),                              // EU, type missing → consumer
+    sale('2026-07-03', 9000, { buyerCountry: 'NL', buyerType: 'business' }),       // EU business: not counted for the €10k
+    sale('2026-07-04', 2000, { buyerCountry: 'GB', buyerType: 'consumer' }),       // UK is outside the EU
+    sale('2026-08-01', 1000, { refunded: true, refundAmount: 1000 }),              // fully refunded
+    sale('2025-11-01', 70000),                                                      // previous year
+  ];
+  const T = C.thresholdStatus(sales, null, 2026);
+  eq('2026 turnover €83,500', T.vat.cur, 8350000);
+  eq('2025 turnover €70,000', T.vat.prev, 7000000);
+  eq('VAT threshold defaults to €85,000', T.vat.limit, 8500000);
+  eq('98.2% of the VAT threshold → alert', [Math.round(T.vat.pct * 10) / 10, T.vat.level], [98.2, 'alert']);
+  eq('EU consumer sales €7,500 (DE + FR; not NL business, not UK)', T.eu.cur, 750000);
+  eq('75% of €10,000 → warning', T.eu.level, 'warn');
+  eq('sales without a country are counted', T.noCountry, 4);
+  eq('over 100% → over', C.thresholdLevel(100, { warnPct: 75, alertPct: 90 }), 'over');
+  eq('an edited threshold is used', C.thresholdStatus(sales, { thresholds: { vatGoodsC: 10000000 } }, 2026).vat.level, 'warn');
+  eq('last year counts too: 2025 at 82% → warn for 2026', C.thresholdStatus([sale('2025-05-01', 70000)], null, 2026).vat.level, 'warn');
+});
+run('deadlines', () => {
+  const d = C.nextDeadlines(C.withDefaults(null).deadlines, '2026-12-13');
+  eq('next Form 11 deadline is 31 Oct 2027', d[0].date, '2027-10-31');
+  eq('label names the years', d[0].label, 'Form 11 for 2026 + preliminary tax for 2027');
+  eq('days left', d[0].daysLeft, 322);
+  eq('before 31 Oct the same year is used', C.nextDeadlines([{ id: 'x', md: '10-31', label: 'L {prev}' }], '2026-10-01')[0].label, 'L 2025');
+  eq('on the day it shows 0 days', C.nextDeadlines([{ id: 'x', md: '10-31' }], '2026-10-31')[0].daysLeft, 0);
 });
 
 // ---------------------------------------------------------------
