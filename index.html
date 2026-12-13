@@ -8872,13 +8872,17 @@ let _lkTab = 'myday', _lkDate = '', _lkOpenWhy = {};
 function lkData() {
   if (!DB.looks) {
     const t = today();
-    DB.looks = { items: LK_STARTER.map(([slot, cat, name, detail, notes, days, track]) => ({ id: uid(), slot, cat, name, detail, notes, days: days || [], track, stock: track ? 'full' : '', created: t, removed: '', improves: lkGuessImproves(name, cat) })), log: {}, checkins: [], impV1: true, impV2: true };
+    DB.looks = { items: LK_STARTER.map(([slot, cat, name, detail, notes, days, track]) => ({ id: uid(), slot, cat, name, detail, notes, days: days || [], track, stock: track ? 'full' : '', created: t, removed: '', improves: lkGuessImproves(name, cat) })), log: {}, checkins: [], impV1: true, impV2: true, impV3: true };
     save();
   }
   if (!DB.looks.log) DB.looks.log = {};
   if (!DB.looks.checkins) DB.looks.checkins = [];
   if (!DB.looks.wake) DB.looks.wake = '04:30';
   if (!DB.looks.bed) DB.looks.bed = '20:30';
+  if (!DB.looks.impV3) {
+    DB.looks.items.forEach(i => { if (lkGuessImproves(i.name, i.cat).includes('eyes') && !(i.improves || []).includes('eyes')) i.improves = (i.improves || []).concat('eyes'); });
+    DB.looks.impV3 = true;
+  }
   if (!DB.looks.impV2) {
     DB.looks.items.forEach(i => {
       const kept = (i.improves || []).filter(t => LK_IMPROVES[t]);
@@ -9036,21 +9040,22 @@ function lkMove(id, dir) {
 
 // ---- "improves" tags: what each item does for you ----
 const LK_IMPROVES = {
-  hair: ['💇', 'Hair', '#7c3aed'], skin: ['🧴', 'Skin', '#0d9488'], face: ['🙂', 'Face & jaw', '#db2777'],
+  hair: ['💇', 'Hair', '#7c3aed'], skin: ['🧴', 'Skin', '#0d9488'], face: ['🙂', 'Face & jaw', '#db2777'], eyes: ['👁️', 'Eyes', '#4f46e5'],
   physique: ['💪', 'Physique', '#ea580c'], teeth: ['🦷', 'Teeth', '#0284c7'],
 };
 const LK_IMP_RULES = [
   [/cleanser|moistur|sunscreen|spf|serum|acne|skin|retinol|exfoliat|lip balm|pillowcase|cleanse face/i, ['skin']],
   [/teeth|tooth|floss|interdental|mouthwash/i, ['teeth']],
   [/hair|shampoo|conditioner|haircut/i, ['hair']],
-  [/lights out|sleep|bed ?time/i, ['skin']],
+  [/lights out|sleep|bed ?time/i, ['skin', 'eyes']],
+  [/\bscreens?\b|phone|eye/i, ['eyes']],
   [/water|drink|hydrat/i, ['skin']],
   [/posture|stretch|mobility|yoga/i, ['physique']],
   [/strength|gym|lift|weights|workout|press|squat|cardio|run|walk|jog|movement|steps|swim|cycl/i, ['physique']],
   [/breakfast|lunch|dinner|meal|protein|creatine/i, ['physique']],
   [/groom|shave|beard|brow|jaw|chew|mew/i, ['face']],
 ];
-const LK_CAT_IMPROVES = { skin: ['skin'], hair: ['hair'], teeth: ['teeth'], body: ['physique'], food: [], sleep: [] };
+const LK_CAT_IMPROVES = { skin: ['skin'], hair: ['hair'], teeth: ['teeth'], body: ['physique'], food: [], sleep: ['eyes'] };
 function lkGuessImproves(name, cat) {
   const tags = [...new Set(LK_IMP_RULES.filter(([re]) => re.test(name || '')).flatMap(([, t]) => t))];
   return tags.length ? tags : (LK_CAT_IMPROVES[cat] || []).slice();
