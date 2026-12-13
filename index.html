@@ -1962,6 +1962,62 @@ html{overflow-x:clip;}
 #page-b-sales table.tbl td:nth-child(2){min-width:150px;}
 @media(max-width:1440px) and (min-width:861px){.page,.page.bz{padding:28px 24px 56px;}}
 #page-b-sales table.tbl td:nth-child(8){font-size:13px;}
+
+/* ============================================================
+   COLOUR LAYER — colour that means something
+   Each area tints its own pages; figures and tags are coloured
+   by what they measure; charts use one shared categorical set.
+============================================================ */
+:root{
+  --hue-blue:#2f6fd6; --hue-green:#1f8a4c; --hue-amber:#a86a00; --hue-teal:#0f8080;
+  --hue-plum:#8b4fb3; --hue-rose:#cc3f66; --hue-red:#d0342c; --hue-orange:#dd5b1e;
+  --tint:#f6f7fb; --tint-2:#e6ecf8; --tint-ink:#22479c;
+}
+body[data-mode="college"]{--tint:#f3f6fd;--tint-2:#e2eafa;--tint-ink:#1f4597;}
+body[data-mode="life"]{--tint:#f2f8f4;--tint-2:#dceee2;--tint-ink:#2c5c3a;}
+body[data-mode="business"]{--tint:#fdf5f1;--tint-2:#f8e2d8;--tint-ink:#8f3412;}
+body,.bz{--bg:var(--tint);}
+body{background:var(--tint);}
+body .bz{--bg:var(--tint);}
+
+/* Sidebar: white sheet, the area colour marks where you are */
+.sidebar{background:var(--surface);}
+.mode-switcher{background:var(--tint);border-color:var(--tint-2);}
+.mode-btn.active,.mode-btn.college-btn.active,.mode-btn.life-btn.active,.mode-btn.business-btn.active{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);}
+.mode-btn.active .ic{color:#fff;}
+.mode-btn:not(.active):hover{background:var(--tint-2);color:var(--tint-ink);}
+.sidebar-sub{color:var(--tint-ink);font-weight:600;}
+.nav-item:hover{background:var(--tint);color:var(--tint-ink);}
+.nav-item.active{background:var(--tint-2);color:var(--tint-ink);font-weight:600;box-shadow:none;}
+.nav-item.active .icon,.nav-item:hover .icon{color:var(--accent);}
+
+/* Controls pick up the area */
+.tabs{background:var(--tint-2);}
+.tab-btn{color:var(--tint-ink);}
+.tab-btn.active{color:var(--text);}
+.bz table.tbl tr:hover,.bz .hud-panel table.tbl tr:hover{background:var(--tint);}
+.bz .progress-bar,.thr-bar{background:var(--tint-2);}
+.btn-secondary:hover,.bz .btn-secondary:hover{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,transparent);color:var(--tint-ink);}
+.thr-edit{color:var(--accent);}
+.page-header p a,.card a:not(.btn){color:var(--accent);}
+
+/* Stat cards: the figure takes the colour of what it counts (set by tintStatCards) */
+.stat-card[data-hue]{background:color-mix(in srgb,var(--c) 5%,#fff);border-color:color-mix(in srgb,var(--c) 18%,transparent);}
+.stat-card[data-hue] .stat-value{color:var(--c);}
+.stat-card[data-hue] .stat-label::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;background:var(--c);vertical-align:1px;}
+.stat-card[data-hue="blue"]{--c:var(--hue-blue);} .stat-card[data-hue="green"]{--c:var(--hue-green);}
+.stat-card[data-hue="amber"]{--c:var(--hue-amber);} .stat-card[data-hue="teal"]{--c:var(--hue-teal);}
+.stat-card[data-hue="plum"]{--c:var(--hue-plum);} .stat-card[data-hue="orange"]{--c:var(--hue-orange);}
+.stat-card[data-hue="rose"]{--c:var(--hue-rose);} .stat-card[data-hue="red"]{--c:var(--hue-red);}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{background-color:var(--surface);}
+
+/* Status and category tags: fuller tints, darker ink */
+.bz .pill-green,.badge-green{background:#e3f4ea;color:#17703d;border-color:#c5e8d3;}
+.bz .pill-yellow,.badge-amber{background:#fbf0d9;color:#8a5a00;border-color:#f2dcae;}
+.bz .pill-red,.badge-red{background:#fbe5e4;color:#ad2620;border-color:#f3c7c4;}
+.bz .pill-blue,.badge-blue{background:#e5eefc;color:#1f4fa8;border-color:#c8d9f6;}
+.bz .pill-gray{background:#efefec;color:#46463f;}
+.dl-row.soon .dl-left{color:var(--hue-red);}
 </style>
 </head>
 <body>
@@ -3592,7 +3648,7 @@ html{overflow-x:clip;}
       <div class="card" style="margin-bottom:20px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
           <div class="an-section-title" style="margin:0;">Monthly summary</div>
-          <input type="month" id="month-picker" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:500;background:var(--bg);" onchange="renderAnalytics()">
+          <input type="month" id="month-picker" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:500;background:var(--surface);" onchange="renderAnalytics()">
         </div>
         <div id="month-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;"></div>
       </div>
@@ -3603,9 +3659,9 @@ html{overflow-x:clip;}
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
           <div class="an-section-title" style="margin:0;">Custom date range</div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <input type="date" id="an-range-start" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:500;background:var(--bg);" onchange="renderAnalytics()">
+            <input type="date" id="an-range-start" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:500;background:var(--surface);" onchange="renderAnalytics()">
             <span style="color:var(--text-muted);font-size:13px;">to</span>
-            <input type="date" id="an-range-end" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:500;background:var(--bg);" onchange="renderAnalytics()">
+            <input type="date" id="an-range-end" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:500;background:var(--surface);" onchange="renderAnalytics()">
           </div>
         </div>
         <div id="an-range-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;"></div>
@@ -4943,6 +4999,7 @@ let currentMode = 'college';
 
 function setMode(mode) {
   currentMode = mode;
+  document.body.dataset.mode = mode;
   document.getElementById('nav-college').style.display  = mode==='college'  ? '' : 'none';
   document.getElementById('nav-life').style.display     = mode==='life'     ? '' : 'none';
   document.getElementById('nav-business').style.display = mode==='business' ? '' : 'none';
@@ -18094,14 +18151,14 @@ function buildTrendChartSVG(monthly){
       ${gridLines}
       <polygon points="${areaPts}" fill="url(#trendFill)"/>
       <polyline points="${revPts}" fill="none" stroke="#b4441c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      <polyline points="${profPts}" fill="none" stroke="#57574f" stroke-width="1.5" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+      <polyline points="${profPts}" fill="none" stroke="#1f8a4c" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round"/>
       ${n ? `<circle cx="${x(lastIdx)}" cy="${y(monthly[lastIdx].revenue)}" r="4" fill="#b4441c"/>
-      <circle cx="${x(lastIdx)}" cy="${y(monthly[lastIdx].profit)}" r="3.5" fill="#57574f"/>` : ''}
+      <circle cx="${x(lastIdx)}" cy="${y(monthly[lastIdx].profit)}" r="3.5" fill="#1f8a4c"/>` : ''}
       ${labels}
     </svg>
     <div class="hud-legend">
       <span><span class="hud-legend-dot" style="background:#b4441c;"></span>Revenue</span>
-      <span><span class="hud-legend-dot" style="background:#57574f;"></span>Profit</span>
+      <span><span class="hud-legend-dot" style="background:#1f8a4c;"></span>Profit</span>
     </div>`;
 }
 
@@ -18117,7 +18174,7 @@ function buildRevenueBarsHTML(rows){
     return `<div style="display:grid;grid-template-columns:110px 1fr 68px;gap:10px;align-items:center;margin-bottom:8px;font-size:13px;">
       <div style="color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(name)}</div>
       <div style="height:8px;background:#efefec;border-radius:4px;overflow:hidden;">
-        <div style="height:100%;width:${pct}%;border-radius:4px;background:${i === 0 ? 'var(--b-accent)' : '#a8a8a0'};"></div>
+        <div style="height:100%;width:${pct}%;border-radius:4px;background:var(--b-accent);opacity:${i === 0 ? 1 : Math.max(.35, 1 - i * .1)};"></div>
       </div>
       <div style="font-family:var(--font-mono);color:var(--text);text-align:right;">${fmtMoney(d.revenue)}</div>
     </div>`;
@@ -18126,7 +18183,7 @@ function buildRevenueBarsHTML(rows){
 
 function buildChannelDonutSVG(rows){
   if (!rows.length) return '';
-  const palette = ['#b4441c','#4a4a44','#7a7a72','#a8a8a0','#c9c9c2','#dfdfd9','#626259','#bcbcb5'];
+  const palette = ['#c2461b','#2f6fd6','#1f8a4c','#d08a07','#0f8a8a','#8b4fb3','#d14d72','#8a8a82'];
   const top = rows.slice(0,6);
   const rest = rows.slice(6);
   const restRevenue = rest.reduce((a,[,d]) => a + d.revenue, 0);
@@ -19755,6 +19812,40 @@ window.cloudSync = function() {
   }, 1200);
 };
 
+</script>
+
+<script>
+/* Colour each stat card by what it measures, from its label */
+(function(){
+  const RULES = [
+    ['red', /refund|reach|out of stock|overdue|money out/],
+    ['orange', /streak/],
+    ['green', /profit|margin|safety|habits|net|total points/],
+    ['amber', /cost|fee|expense|low stock|need to buy|awaiting|match/],
+    ['teal', /inventory|stock|on hand|balance|sat/],
+    ['blue', /revenue|sale value|colleges|total/],
+    ['rose', /cao|bonus|h1/],
+    ['plum', /order|sales|units|upcoming|outfit|transit|planned|activit|applying/]
+  ];
+  function tint(root){
+    (root || document).querySelectorAll('.stat-card').forEach(card => {
+      const l = card.querySelector('.stat-label'); if (!l) return;
+      const t = l.textContent.trim().toLowerCase();
+      const hit = RULES.find(r => r[1].test(t));
+      if (hit) { if (card.dataset.hue !== hit[0]) card.dataset.hue = hit[0]; }
+      else if (card.dataset.hue) delete card.dataset.hue;
+    });
+  }
+  window.tintStatCards = tint;
+  let queued = false;
+  const run = () => { queued = false; tint(); };
+  const start = () => {
+    tint();
+    new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } })
+      .observe(document.querySelector('.main') || document.body, { childList: true, subtree: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
 </script>
 </body>
 </html>
