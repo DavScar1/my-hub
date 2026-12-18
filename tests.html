@@ -16,10 +16,11 @@
 </head>
 <body>
 <h1>Business calculation tests</h1>
-<p>Checks the money maths in <code>bz-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
+<p>Checks the money maths in <code>bz-calc.js</code> and <code>money-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
 <script src="bz-calc.js?v=13"></script>
+<script src="money-calc.js?v=1"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -385,6 +386,81 @@ run('share mismatches', () => {
     { id: 'f', date: '2026-10-03' },                            // no stored share = 100%: right
   ];
   eq('finds only b and d', C.shareMismatches(sales, S).map(s => s.id), ['b', 'd']);
+});
+
+// ---------------------------------------------------------------
+const M = window.MoneyCalc;
+group('Personal money');
+run('money dates', () => {
+  eq('month maths crosses a year end', [M.addMonths('2026-11', 3), M.addMonths('2026-02', -3)], ['2027-02', '2025-11']);
+  eq('February ends on the 29th in a leap year', M.monthEnd('2028-02'), '2028-02-29');
+  eq('8 years after 20 Dec 2026', M.addYears('2026-12-20', 8), '2034-12-20');
+  eq('29 Feb moves to 28 Feb when there is no 29th', M.addYears('2092-02-29', 8), '2100-02-28');
+  eq('"€1,250.50" is 125050 cents', M.toCents('€1,250.50'), 125050);
+});
+run('money balances', () => {
+  const s = [{ accId: 'a', date: '2026-10-05', amountC: 100 }, { accId: 'a', date: '2026-12-02', amountC: 300 }, { accId: 'b', date: '2026-11-20', amountC: 50 }];
+  eq('balance on a date is the newest before it', M.balanceAt(s, 'a', '2026-11-30').amountC, 100);
+  eq('no balance before the first one', M.balanceAt(s, 'b', '2026-11-01'), null);
+  eq('month ends carry balances forward and mark missing accounts', M.history(s, ['a', 'b'], '2026-12-18').map(h => [h.month, h.totalC, h.complete]),
+    [['2026-10', 100, false], ['2026-11', 150, true], ['2026-12', 350, true]]);
+});
+run('money plan', () => {
+  const m = { lines: [{ kind: 'in', amountC: 120000, every: 'month' }, { kind: 'need', amountC: 12000, every: 'year' }, { kind: 'fun', amountC: 3000, every: 'week' }], invest: { monthlyC: 50000 }, pots: [{ monthlyC: 10000 }] };
+  eq('weekly and yearly amounts become monthly, and the rest is left over', M.planSummary(m), { inC: 120000, needC: 1000, funC: 13000, investC: 50000, potsC: 10000, leftC: 46000 });
+  eq('months to fill a pot', [M.monthsToFill(20000, 95000, 10000), M.monthsToFill(95000, 95000, 0), M.monthsToFill(0, 100, 0)], [8, 0, null]);
+});
+run('exit tax', () => {
+  eq('rates by date: 2025, 2026, 2027', ['2025-12-31', '2026-12-31', '2027-01-01'].map(M.exitRate), [41, 38, 35]);
+  eq('an Irish fund is under exit tax, a US one is not assumed to be', [M.exitTaxFund({ isin: 'IE00TEST0001' }), M.exitTaxFund({ isin: 'US0000000001' })], [true, false]);
+});
+run('holdings', () => {
+  const t = [{ id: '1', type: 'buy', date: '2026-01-10', isin: 'IE1', shares: 10, amountC: 10000 }, { id: '2', type: 'buy', date: '2026-02-10', isin: 'IE1', shares: 10, amountC: 12000 },
+    { id: '3', type: 'sell', date: '2026-03-10', isin: 'IE1', shares: 15, amountC: 20000 }];
+  const h = M.holdings(t);
+  eq('oldest shares are sold first', h.lots.map(l => [l.id, l.leftC, l.leftShares]), [['2', 6000, 5]]);
+  eq('gain on the sale is proceeds less the cost of those shares', h.sales[0].gainC, 4000);
+  eq('a sale without share counts is flagged, not guessed', M.holdings([{ id: '1', type: 'buy', date: '2026-01-10', name: 'X', amountC: 100 }, { id: '2', type: 'sell', date: '2026-02-10', name: 'X', amountC: 50 }]).problems, ['2']);
+  eq('8-year dates are grouped by year', M.eightYearDates(M.holdings(t.slice(0, 2)).lots, '2026-12-18').map(g => [g.year, g.first, g.count]), [['2034', '2034-01-10', 2]]);
+  eq('after the first 8 years the next date is 16 years on', M.eightYearDates(M.holdings(t.slice(0, 1)).lots, '2035-01-01')[0].first, '2042-01-10');
+});
+run('streak', () => {
+  const b = (date, amountC) => ({ type: 'buy', date, amountC });
+  eq('a month still in progress does not break the streak', M.streak([b('2026-10-02', 500), b('2026-11-02', 300), b('2026-11-20', 200)], 500, '2026-12-18'), 2);
+  eq('a missed month does', M.streak([b('2026-09-02', 500), b('2026-11-02', 500), b('2026-12-02', 500)], 500, '2026-12-18'), 2);
+});
+run('projection', () => {
+  const end = o => { const r = M.project(o).rows; return r[r.length - 1]; };
+  eq('no growth: you end with what you put in', end({ monthlyC: 50000, ratePct: 0, years: 4 }), { year: 4, putC: 2400000, ordinaryC: 2400000, accountC: 2400000 });
+  eq('12% for a year on €10,000 leaves €10,780 after 35% tax', end({ startC: 1000000, ratePct: 12, years: 1 }).ordinaryC, 1078000);
+  eq('8 years at 5%: the 8-year tax and a sale that day are the same, not taxed twice', end({ startC: 1000000, ratePct: 5, years: 8 }).ordinaryC, 1310346);
+  eq('Investment Account: 1% on the average above €50,000', end({ monthlyC: 100000, ratePct: 0, years: 5 }).accountC, 5995500);
+  eq('what you put in counts cost, not today\'s value', end({ startC: 182000, startCostC: 160000, monthlyC: 0, ratePct: 0, years: 1 }), { year: 1, putC: 160000, ordinaryC: 174300, accountC: 174300 });
+  eq('over €12,000 a year is flagged', [M.project({ monthlyC: 100000, years: 1 }).overLimit, M.project({ monthlyC: 100100, years: 1 }).overLimit], [false, true]);
+});
+run('statement files', () => {
+  const rev = M.parseCSV('Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance\n' +
+    'TOPUP,Current,2026-11-01 09:00:00,2026-11-01 09:00:01,Payment from A Person,1000.00,0.00,EUR,COMPLETED,1000.00\n' +
+    'CARD_PAYMENT,Current,2026-11-02 09:00:00,2026-11-03 09:00:00,"Shop, The",-20.50,0.50,EUR,COMPLETED,979.00\n' +
+    'CARD_REFUND,Current,2026-11-04 09:00:00,2026-11-04 09:00:00,"Shop, The",5.00,0.00,EUR,COMPLETED,984.00\n' +
+    'TRANSFER,Current,2026-11-05 09:00:00,2026-11-05 09:00:00,Trading 212,-500.00,0.00,EUR,COMPLETED,484.00\n' +
+    'TRANSFER,Current,2026-11-06 09:00:00,2026-11-06 09:00:00,To pocket EUR Trip,-100.00,0.00,EUR,COMPLETED,384.00\n' +
+    'CARD_PAYMENT,Current,2026-11-07 09:00:00,,Cafe,-3.00,0.00,EUR,PENDING,\n');
+  const r = M.readRevolut(rev.rows);
+  eq('Revolut file is recognised', M.fileKind(rev.head), 'revolut');
+  eq('fees count as spending, refunds reduce it, investing is separate, pockets are ignored', r.months, [{ m: '2026-11', inC: 100000, outC: 1600, invC: 50000, n: 4 }]);
+  eq('closing balance is the last completed row', r.closing, { date: '2026-11-06', amountC: 38400 });
+  const t = M.parseCSV('Action,Time,ISIN,Ticker,Name,No. of shares,Price / share,Currency (Price / share),Exchange rate,Total,Currency (Total),ID\n' +
+    'Deposit,2026-11-05 10:00:00,,,,,,,,500.00,EUR,D1\nMarket buy,2026-11-06 10:00:00,IE00TEST0001,TST,Test Fund,2.5,100.00,EUR,1,250.00,EUR,B1\n' +
+    'Market buy,2026-11-06 10:05:00,IE00TEST0001,TST,Test Fund,2.4,104.1666,EUR,1,250.00,EUR,B2\n');
+  const p = M.readT212(t.rows);
+  eq('Trading 212 file is recognised', M.fileKind(t.head), 't212');
+  eq('buys of one fund on one day become one entry', p.trades.map(x => [x.date, x.shares, x.amountC]), [['2026-11-06', 4.9, 50000]]);
+  let n = 0; const once = M.mergeTrades([], p.trades, () => 'id' + (++n)), twice = M.mergeTrades(once.list, p.trades, () => 'x');
+  eq('importing the same file twice adds nothing', [once.added, twice.added, twice.updated, twice.list.length], [1, 0, 0, 1]);
+  eq('an unknown file is refused', M.fileKind(['a', 'b']), '');
+  eq('a fuller month replaces a partial one, never the reverse', M.mergeMonths([{ m: '2026-11', n: 9 }], [{ m: '2026-11', n: 3 }, { m: '2026-12', n: 1 }]).map(x => x.n), [9, 1]);
+  eq('average uses finished months and drops the partial first one', M.averageMonth([{ m: '2026-09', inC: 1, outC: 1, invC: 0 }, { m: '2026-10', inC: 100, outC: 40, invC: 0 }, { m: '2026-11', inC: 200, outC: 60, invC: 0 }, { m: '2026-12', inC: 9, outC: 9, invC: 0 }], '2026-12-18'), { months: 2, inC: 150, outC: 50, invC: 0 });
 });
 
 // ---------------------------------------------------------------
