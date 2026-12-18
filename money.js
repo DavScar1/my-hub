@@ -20,8 +20,9 @@ const thisMonth = () => today().slice(0, 7), thisYear = () => +today().slice(0, 
 function store() {
   const m = DB.money = DB.money || {};
   if (!m.accounts) m.accounts = [{ id: 'bank', name: 'Revolut savings', kind: 'bank', savings: true }, { id: 'etf', name: 'Trading 212', kind: 'invest' }, { id: 'biz', name: 'Business bank', kind: 'business' }];
-  ['snaps', 'lines', 'pots', 'trades', 'flows', 'trash'].forEach(k => { if (!m[k]) m[k] = []; });
+  ['snaps', 'lines', 'pots', 'trades', 'flows', 'moves', 'trash'].forEach(k => { if (!m[k]) m[k] = []; });
   if (!m.invest) m.invest = { monthlyC: 0, priorCostC: null };
+  if (!m.cycle) m.cycle = { targetC: 0, orderMinC: 0, orderMaxC: 0 };
   if (!m.look) m.look = { ratePct: 5, years: 10 };
   if (!m.safetyMonths) m.safetyMonths = 3;
   if (!m.v) { // pages set up before savings accounts existed
@@ -52,6 +53,14 @@ function bizTax() {
     return { parts: list, totalC: list.reduce((a, p) => a + p.c, 0), partner, differs };
   } catch (e) { console.warn('Tax estimate not available', e); return null; }
 }
+// Savings hold the business's spare cash and its tax as well, so this works out what is really free.
+const mainSavings = () => byKind('bank').find(a => a.savings) || byKind('bank')[0];
+const mainBusiness = () => byKind('business')[0];
+function cycle(T) {
+  const m = store(), taxC = T ? T.totalC : 0, savingsC = total('bank'), potsC = m.pots.reduce((a, p) => a + (p.savedC || 0), 0);
+  return Object.assign({ savingsC, taxC, potsC }, m.cycle, C.savingsPlan(Object.assign({ savingsC, taxC, potsC }, m.cycle)));
+}
+const orderText = c => c.orderMinC && c.orderMaxC && c.orderMinC !== c.orderMaxC ? `${eur(c.orderMinC)} to ${eur(c.orderMaxC)}` : eur(c.orderMaxC || c.orderMinC);
 function investStats() {
   const m = store(), H = C.holdings(m.trades), valueC = total('invest');
   const cashC = byKind('invest').reduce((s, a) => { const b = latest(a); return s + (b && b.cashC || 0); }, 0);
@@ -117,13 +126,13 @@ function accRow(a, colour) {
   return `<li><button type="button" class="mn-acc" onclick="mnBalances('${a.id}')"><span class="mn-key" style="background:${colour}"></span><span class="mn-acc-n">${esc(a.name)}</span><span class="mn-acc-d">${b ? (b.date === today() ? 'Updated today' : 'Updated ' + dShort(b.date)) : 'No balance yet'}</span><span class="mn-acc-v">${b ? eur(b.amountC) : 'Add'}</span></button></li>`;
 }
 function heroHtml() {
-  const list = personal(), sum = total('bank') + total('invest');
+  const list = personal(), sum = total('bank') + total('invest'), T = bizTax();
   const h = C.history(store().snaps, list.map(a => a.id), today(), 24), prev = h.length > 1 ? h[h.length - 2] : null;
   const diff = prev && prev.complete ? sum - prev.totalC : null;
   return `<section class="card mn-hero" aria-label="Your own money">
-    <div class="mn-label">Your own money</div>
+    <div class="mn-label">Savings and investments</div>
     <div class="mn-big">${eur(sum)}</div>
-    <div class="mn-sub">${diff == null ? 'Your accounts added together, without the business' : `${diff >= 0 ? 'Up' : 'Down'} ${eur(Math.abs(diff))} since the end of ${mon(prev.month)}`}</div>
+    <div class="mn-sub">${diff == null ? 'Includes business money kept in your savings' : `${diff >= 0 ? 'Up' : 'Down'} ${eur(Math.abs(diff))} since the end of ${mon(prev.month)}`}${T && T.totalC ? `. ${eur(sum - T.totalC)} once tax is paid` : ''}</div>
     ${sum > 0 ? `<div class="mn-split thin" aria-hidden="true">${list.map(a => { const b = latest(a); return b && b.amountC > 0 ? `<span style="flex:${b.amountC};background:${accColour(a)}"></span>` : ''; }).join('')}</div>` : ''}
     <ul class="mn-accs">${list.map(a => accRow(a, accColour(a))).join('')}</ul>
     <div class="mn-chart" id="mn-hist"></div>
@@ -136,9 +145,10 @@ function businessHtml() {
   return `<section class="card mn-biz" aria-label="Business account">
     <div class="mn-label">Business account</div>
     ${accs.length ? `<ul class="mn-accs">${accs.map(a => accRow(a, COL.biz)).join('')}</ul>` : '<p class="mn-sub">No business account added</p>'}
-    ${some && T ? `<dl class="mn-sum">${T.parts.length ? T.parts.map(p => `<div><dt>Tax estimate, ${p.year}${p.year === y ? ' so far' : ''}</dt><dd>${eur(-p.c)}</dd></div>`).join('') : '<div><dt>Tax estimate</dt><dd>€0</dd></div>'}<div class="tot"><dt>After tax</dt><dd>${eur(sum - T.totalC)}</dd></div></dl>` : ''}
-    <p class="mn-note">${some && T && sum < T.totalC ? '<strong class="mn-warn">This account holds less than the tax estimate.</strong> ' : ''}Not counted in your own money. What's left after tax also has to cover stock and fees.${T && T.partner ? ` The estimate counts your sole trader profit and your partnership share${T.differs ? '. The Business dashboard leaves the share out unless you turn it on in settings, so its figure is lower' : ''}.` : ''}</p>
-    <div class="mn-btns">${last ? `<button class="btn btn-secondary btn-sm" onclick="mnTaxPaid(${last.year})">Mark ${last.year} tax as paid</button>` : ''}<button class="mn-link" onclick="setMode('business')">Open Business</button></div>
+    ${some && mainSavings() ? `<p class="mn-sub">${sum > 0 ? `${eur(sum)} is waiting to go to savings.` : 'Nothing waiting. Everything is in savings.'}</p>` : ''}
+    ${T ? `<dl class="mn-sum">${T.parts.length ? T.parts.map(p => `<div><dt>Tax estimate, ${p.year}${p.year === y ? ' so far' : ''}<small>Due 31 October ${p.year + 1}</small></dt><dd>${eur(p.c)}</dd></div>`).join('') : '<div><dt>Tax estimate</dt><dd>€0</dd></div>'}</dl>` : ''}
+    <p class="mn-note">Moving money between your accounts doesn't change your tax. Tax is on profit.${T && T.partner ? ` The estimate counts your sole trader profit and your partnership share${T.differs ? '. The Business dashboard leaves the share out unless you turn it on in settings, so its figure is lower' : ''}.` : ''}</p>
+    <div class="mn-btns">${sum > 0 && mainSavings() ? `<button class="btn btn-primary btn-sm" onclick="mnMove('sweep')">Move to savings</button>` : ''}${last ? `<button class="btn btn-secondary btn-sm" onclick="mnTaxPaid(${last.year})">Mark ${last.year} tax as paid</button>` : ''}<button class="mn-link" onclick="setMode('business')">Open Business</button></div>
   </section>`;
 }
 function mnTaxPaid(y) {
@@ -155,8 +165,19 @@ function bar(now, of, label) {
 function planHtml() {
   const m = store(), P = C.planSummary(m), I = investStats(), mo = thisMonth(), T = bizTax(), sp = safetyPot(), steps = [];
   const btn = (fn, t) => `<button class="btn btn-secondary btn-sm" onclick="${fn}">${t}</button>`;
-  if (byKind('business').length) steps.push({ t: 'Keep business tax apart', d: T ? (T.totalC ? `${eur(T.totalC)} estimated so far. Leave it in the business account.` : 'Nothing estimated yet.') : 'The estimate comes from your Business pages.' });
-  if (sp) {
+  const cy = cycle(T), wait = total('business'), big = cy.orderMaxC || cy.orderMinC;
+  if (mainSavings()) steps.push({ t: cy.targetC ? `Keep about ${eur(cy.targetC)} in savings` : 'Keep a steady amount in savings', done: cy.near, b: cy.targetC ? bar(cy.savingsC, cy.targetC, 'Savings') : '',
+    a: cy.targetC ? '' : btn('mnPlan()', 'Set amount'),
+    d: cy.targetC ? `${eur(cy.savingsC)} now${Math.round(cy.diffC / 100) ? `, ${eur(Math.abs(cy.diffC))} ${cy.diffC < 0 ? 'under' : 'over'}` : ''}. ${cy.near ? '' : 'It fills back up as sales come in.'}` : 'Choose how much to hold, so it earns interest until you need it.' });
+  if (mainBusiness() && mainSavings()) {
+    steps.push({ t: 'Pay suppliers from savings', a: btn("mnMove('order')", 'Pay for an order'),
+      d: `${big ? `When an order is due, move ${orderText(cy)} to the business account and pay from there.` : 'When an order is due, move the money to the business account and pay from there.'} ${cy.freeC > 0 ? eur(cy.freeC) : '€0'} is free to use now.`,
+      w: big && !cy.covers ? `Not enough for ${cy.orderMaxC && cy.orderMinC && cy.freeC >= cy.orderMinC ? 'your biggest order' : `a ${eur(cy.orderMinC || big)} order`}${cy.taxC || cy.potsC ? ` once ${[cy.taxC && 'tax', cy.potsC && 'pots'].filter(Boolean).join(' and ')} money is left alone` : ''}.` : '' });
+    steps.push({ t: 'Send business money back the same day', done: !!latest(mainBusiness()) && wait <= 0, a: btn("mnMove('sweep')", 'Move to savings'),
+      d: wait > 0 ? `${eur(wait)} is in the business account now.` : 'When a customer pays you, move it straight to savings.' });
+  }
+  if (T) steps.push({ t: T.totalC ? `Leave ${eur(T.totalC)} for tax` : 'Leave money for tax', d: T.totalC ? `It sits in savings with the rest, but it isn't yours to spend. Due ${T.parts.map(p => '31 October ' + (p.year + 1)).join(' and ')}, and it grows as you make profit.` : 'Nothing estimated yet.' });
+  if (sp && (sp.savedC > 0 || sp.monthlyC > 0)) {
     const tg = potTarget(sp), left = C.monthsToFill(sp.savedC, tg, sp.monthlyC);
     steps.push({ t: 'Build a safety fund', done: tg > 0 && sp.savedC >= tg, a: btn(`mnPot('${sp.id}')`, 'Edit'), b: tg > 0 ? bar(sp.savedC, tg, 'Safety fund') : '',
       d: tg > 0 ? `${eur(sp.savedC)} of ${eur(tg)}, which is ${plural(m.safetyMonths, 'month')} of needs.${left ? ` Full by ${mLong(C.addMonths(mo, left))} at ${eur(sp.monthlyC)} a month.` : left === null ? ' No monthly amount set.' : ''}` : 'Add your needs to the plan to get a target.' });
@@ -173,7 +194,7 @@ function planHtml() {
   return `<section class="card mn-plan" aria-label="Your plan">
     <div class="mn-head"><h3 class="mn-h">Your plan</h3><button class="btn btn-secondary btn-sm" onclick="mnPlan()">${icon('pencil')} Edit plan</button></div>
     <div class="mn-plan-grid">
-      <ol class="mn-steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : ''}"><span class="mn-n">${s.done ? icon('check') + '<span class="sr-only">Done</span>' : i + 1}</span><div class="mn-step"><div class="mn-step-t">${esc(s.t)}</div><div class="mn-step-d">${esc(s.d)}</div>${s.b || ''}</div>${s.a || ''}</li>`).join('')}</ol>
+      <ol class="mn-steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : ''}"><span class="mn-n">${s.done ? icon('check') + '<span class="sr-only">Done</span>' : i + 1}</span><div class="mn-step"><div class="mn-step-t">${esc(s.t)}</div><div class="mn-step-d">${esc(s.d)}${s.w ? ` <strong class="mn-warn">${esc(s.w)}</strong>` : ''}</div>${s.b || ''}</div>${s.a || ''}</li>`).join('')}${movesHtml()}</ol>
       <div class="mn-month">
         <h4>Jobs for ${mon(mo)}</h4>${jobsHtml(mo, P, I)}
         <h4>Where a month goes</h4>
@@ -185,9 +206,40 @@ function planHtml() {
       </div>
     </div></section>`;
 }
+function movesHtml() {
+  const mv = store().moves; if (!mv.length) return '';
+  return `<li class="mn-moves"><details class="mn-more" data-k="moves"><summary>${plural(mv.length, 'move')} between savings and the business</summary><table class="mn-table"><tbody>${mv.slice().reverse().slice(0, 12).map((x, i) => `<tr><td>${dShort(x.date)}</td><td>${x.way === 'order' ? 'Out for an order' : 'Back to savings'}${x.note ? `, ${esc(x.note)}` : ''}</td><td class="num">${x.way === 'order' ? '−' : '+'}${eur2(x.amountC)}</td><td class="num">${i === 0 && canUndo(x) ? '<button class="mn-link" onclick="mnUndoMove()">Undo</button>' : ''}</td></tr>`).join('')}</tbody></table></details></li>`;
+}
+// Undo only while both balances are still what the move left them at.
+function canUndo(x) {
+  const now = id => { const b = C.balanceAt(store().snaps, id, today()); return b ? b.amountC : null; };
+  return x.after && now(x.after.s) === x.after.sC && now(x.after.b) === x.after.bC;
+}
+function mnUndoMove() {
+  const m = store(), x = m.moves[m.moves.length - 1]; if (!x || !canUndo(x)) return;
+  setBalance(x.after.s, today(), x.after.sC + (x.way === 'order' ? x.amountC : -x.amountC), 0); setBalance(x.after.b, today(), x.was, 0);
+  m.moves.pop(); commit();
+}
+function mnMove(way) {
+  const m = store(), s = mainSavings(), b = mainBusiness(), sb = s && latest(s), bb = b && latest(b), order = way === 'order', cy = cycle(bizTax());
+  if (!sb) { mnBalances(s && s.id); return; }
+  const bal = bb ? bb.amountC : 0;
+  dialog(order ? 'Pay for an order' : 'Move to savings', `<p class="mn-sub">${order ? `${esc(s.name)} has ${eur(sb.amountC)}. ${eur(Math.max(0, cy.freeC))} is free after tax and pots.` : `${bal > 0 ? `${esc(b.name)} has ${eur(bal)}.` : 'Enter what came in.'} It goes to ${esc(s.name)}.`} Make the transfer in your bank's app first. This only updates your balances here.</p>
+    <div class="form-row">${field('mnm-amt', 'Amount (€)', amt('mnm-amt', order ? null : bal > 0 ? bal : null))}${field('mnm-note', order ? 'Supplier or order' : 'Where it came from', '<input type="text" id="mnm-note" maxlength="40" placeholder="Optional">')}</div>
+    ${order ? '<label class="mn-check"><input type="checkbox" id="mnm-paid" checked> The supplier is paid, so the money has left the business account</label><p class="mn-note">Add the order itself in Business as usual, so it counts as a cost for tax.</p>' : ''}`, () => {
+    const c = C.toCents(val('mnm-amt')); if (c <= 0) return err('Enter an amount above zero.', 'mnm-amt');
+    if (order && c > sb.amountC) return err(`That's more than the ${eur2(sb.amountC)} in ${s.name}.`, 'mnm-amt');
+    const r = C.moveMoney(sb.amountC, bal, c, way, order && $('mnm-paid').checked);
+    setBalance(s.id, today(), r.savingsC, 0); setBalance(b.id, today(), r.businessC, 0);
+    m.moves.push({ id: uid(), date: today(), way, amountC: c, note: val('mnm-note'), was: bal, after: { s: s.id, sC: r.savingsC, b: b.id, bC: r.businessC } });
+    if (m.moves.length > 200) m.moves.splice(0, m.moves.length - 200);
+  }, { focus: '#mnm-amt', save: order ? 'Save payment' : 'Save move' });
+}
 function jobsHtml(mo, P, I) {
   const m = store(), jobs = [], stale = m.accounts.filter(a => { const b = latest(a); return !b || b.date.slice(0, 7) !== mo; });
   jobs.push([!stale.length, stale.length && stale.length < m.accounts.length ? 'Update ' + stale.map(a => a.name).join(' and ') : 'Update balances', `mnBalances(${stale.length ? `'${stale[0].id}'` : ''})`]);
+  const waiting = total('business');
+  if (mainBusiness() && waiting > 0) jobs.push([false, `Move ${eur(waiting)} from ${mainBusiness().name} to savings`, "mnMove('sweep')"]);
   if (P.investC) jobs.push([I.monthC >= P.investC, I.monthC && I.monthC < P.investC ? `Invest ${eur(P.investC - I.monthC)} more` : `Invest ${eur(P.investC)}`, 'mnTrade()']);
   m.pots.filter(p => p.monthlyC > 0).forEach(p => jobs.push([p.lastAdd === mo || (potTarget(p) > 0 && p.savedC >= potTarget(p)), `Move ${eur(p.monthlyC)} to ${p.name}`, `mnPotAdd('${p.id}')`]));
   return `<ul class="mn-jobs">${jobs.map(([done, t, fn]) => done ? `<li class="done">${icon('check')}<span>${esc(t)}</span><span class="mn-dim">Done</span></li>` : `<li><button type="button" onclick="${fn}"><i class="mn-box"></i><span>${esc(t)}</span>${icon('chevron-right')}</button></li>`).join('')}</ul>`;
@@ -224,9 +276,9 @@ function interestHtml(a) {
   return `<div class="mn-int">${i ? `<span>${many}<strong>${eur2(i.netC)} a year in interest</strong> after ${eur2(i.dirtC)} DIRT, at today's balance and rate</span>` : `<span>${many}Add your interest rate to see what your savings earn</span>`}<button class="mn-link" onclick="mnRate('${a.id}')">${i ? 'Change rate' : 'Add rate'}</button></div>`;
 }
 function potsHtml() {
-  const m = store(), bank = total('bank'), saving = byKind('bank').filter(a => a.savings), all = saving.length === byKind('bank').length, used = m.pots.reduce((a, p) => a + (p.savedC || 0), 0), free = bank - used;
+  const m = store(), bank = total('bank'), saving = byKind('bank').filter(a => a.savings), all = saving.length === byKind('bank').length, T = bizTax(), cy = cycle(T), used = cy.potsC, free = cy.freeC;
   return `<section class="card" aria-label="Pots">
-    <div class="mn-head"><div><h3 class="mn-h">What your ${all ? 'savings are' : 'bank money is'} for</h3><p class="mn-sub">${eur(bank)} in ${all ? 'savings' : 'the bank'}. ${free < 0 ? `<strong class="mn-warn">Your pots add up to ${eur(-free)} more than that.</strong>` : `${eur(used)} set aside, ${eur(free)} not for anything yet.`}</p></div><button class="btn btn-secondary btn-sm" onclick="mnPot()">New pot</button></div>
+    <div class="mn-head"><div><h3 class="mn-h">What your ${all ? 'savings are' : 'bank money is'} for</h3><p class="mn-sub">${eur(bank)} in ${all ? 'savings' : 'the bank'}. ${cy.taxC ? `${eur(cy.taxC)} is for tax. ` : ''}${used ? `${eur(used)} is in pots. ` : ''}${free < 0 ? `<strong class="mn-warn">That's ${eur(-free)} more than you have.</strong>` : `${eur(free)} is free for supplier orders.`}</p></div><button class="btn btn-secondary btn-sm" onclick="mnPot()">New pot</button></div>
     ${saving.map(interestHtml).join('')}
     <div class="mn-pots">${m.pots.map(p => { const tg = potTarget(p); return `<button type="button" class="mn-pot" onclick="mnPot('${p.id}')"><span class="mn-pot-n">${esc(p.name)}</span><span class="mn-pot-v">${eur(p.savedC)}</span><span class="mn-pot-d">${tg ? `of ${eur(tg)}` : 'Add your needs to set a target'}${p.monthlyC ? `, ${eur(p.monthlyC)} a month` : ''}</span>${tg ? bar(p.savedC, tg, p.name) : ''}</button>`; }).join('')}</div>
   </section>`;
@@ -425,6 +477,8 @@ function mnPlan() {
   window._mnLine = k => { const g = document.querySelector(`.mn-lines[data-kind="${k}"]`); g.insertAdjacentHTML('beforeend', row({ id: uid(), name: '' })); g.lastElementChild.querySelector('input').focus(); };
   const group = (k, t, h) => { const own = m.lines.filter(l => l.kind === k); return `<fieldset class="mn-group"><legend>${t}</legend><small class="mn-hint">${h}</small><div class="mn-lines" data-kind="${k}">${(own.length ? own : [{ id: uid(), name: '' }]).map(row).join('')}</div><button type="button" class="mn-link" onclick="_mnLine('${k}')">Add a line</button></fieldset>`; };
   dialog('Edit plan', `${A ? `<p class="mn-sub">From your statements: ${eur(A.inC)} in and ${eur(A.outC)} spent in an average month.</p>` : ''}
+    <fieldset class="mn-group"><legend>Savings and supplier orders</legend><div class="form-row">${field('mnp-keep', 'Keep in savings, about (€)', amt('mnp-keep', m.cycle.targetC || null))}<div></div></div>
+      <div class="form-row">${field('mnp-omin', 'Usual order, from (€)', amt('mnp-omin', m.cycle.orderMinC || null))}${field('mnp-omax', 'Up to (€)', amt('mnp-omax', m.cycle.orderMaxC || null))}</div></fieldset>
     ${group('in', 'Money in', 'Pay you take from the business, a job, allowance')}${group('need', 'Needs', 'What you have to pay. This sets the safety fund target')}${group('fun', 'Everything else', 'Going out, clothes, subscriptions')}
     <div class="form-row">${field('mnp-inv', 'Invest each month (€)', amt('mnp-inv', m.invest.monthlyC || null))}${field('mnp-safe', 'Safety fund covers', `<select id="mnp-safe">${options([1, 2, 3, 4, 5, 6, 9, 12].map(n => [n, plural(n, 'month') + ' of needs']), m.safetyMonths)}</select>`, 'The <a href="https://ccpc.ie/consumers/money/jargon-buster" target="_blank" rel="noopener">CCPC</a> suggests three to six')}</div>`, () => {
     const lines = [];
@@ -435,7 +489,10 @@ function mnPlan() {
       lines.push({ id: r.dataset.id, kind: r.parentNode.dataset.kind, name, amountC: c, every: r.querySelector('select').value });
     }
     const inv = C.toCents(val('mnp-inv')); if (inv < 0) return err('Investing can\'t be below zero.', 'mnp-inv');
-    m.lines = lines; m.invest.monthlyC = inv; m.safetyMonths = +val('mnp-safe');
+    const cy = { targetC: C.toCents(val('mnp-keep')), orderMinC: C.toCents(val('mnp-omin')), orderMaxC: C.toCents(val('mnp-omax')) };
+    if (Object.values(cy).some(v => v < 0)) return err('Amounts can\'t be below zero.', 'mnp-keep');
+    if (cy.orderMaxC && cy.orderMinC > cy.orderMaxC) return err('The smaller order should come first.', 'mnp-omin');
+    m.cycle = cy; m.lines = lines; m.invest.monthlyC = inv; m.safetyMonths = +val('mnp-safe');
   });
 }
 function mnTrade(id) {
@@ -483,10 +540,11 @@ let _imp = null;
 function mnImport() {
   _imp = null;
   dialog('Import a file', `<p class="mn-sub">Choose a CSV file: an account statement from Revolut (for what you spend), or your history export from Trading 212. It's read on this device. Only monthly totals and fund purchases are saved, never your individual payments.</p>
-    ${field('mni-file', 'CSV file', '<input type="file" id="mni-file" accept=".csv,text/csv" onchange="mnRead(this)">')}<div id="mni-out" aria-live="polite"></div>`, () => {
+    ${field('mni-file', 'CSV file', '<input type="file" id="mni-file" accept=".csv,text/csv" onchange="mnRead()">')}${field('mni-own', 'Your business account\'s name on the statement', `<input type="text" id="mni-own" maxlength="60" value="${esc(store().bizName || '')}" placeholder="Optional" onchange="mnRead()">`, 'For Revolut files. Moves to and from it won\'t count as income or spending')}<div id="mni-out" aria-live="polite"></div>`, () => {
     if (!_imp) return err('Choose a file first.', 'mni-file');
     const m = store();
     if (_imp.kind === 'revolut') {
+      m.bizName = val('mni-own');
       m.flows = C.mergeMonths(m.flows, _imp.r.months);
       closings(_imp.r).forEach(([a, b]) => { const k = $('mni-bal-' + a.id); if (k && k.checked) setBalance(a.id, b.date, b.amountC, 0); });
     } else {
@@ -495,16 +553,16 @@ function mnImport() {
     }
   }, { save: 'Import' });
 }
-async function mnRead(input) {
-  const f = input.files[0], out = $('mni-out'); _imp = null; $('mn-err').textContent = ''; out.innerHTML = ''; if (!f) return;
+async function mnRead() {
+  const f = $('mni-file').files[0], out = $('mni-out'); _imp = null; $('mn-err').textContent = ''; out.innerHTML = ''; if (!f) return;
   if (f.size > 20e6) return err('That file is too big to be a statement.');
   const p = C.parseCSV(await f.text()), kind = C.fileKind(p.head), m = store(), li = (n, t) => n ? `<li>${t}</li>` : '';
   if (!kind) return err('This doesn\'t look like a Revolut personal statement or a Trading 212 history file. Check that it\'s the CSV version.');
   if (kind === 'revolut') {
-    const r = C.readRevolut(p.rows); if (!r.months.length) return err('No finished euro payments found in that file.');
+    const r = C.readRevolut(p.rows, val('mni-own')); if (!r.months.length) return err('No finished euro payments found in that file.');
     const found = closings(r), missed = byKind('bank').some(a => a.savings) && !r.savings;
     out.innerHTML = `<div class="mn-found"><strong>Revolut, ${dLong(r.from)} to ${dLong(r.to)}</strong><table class="mn-table"><thead><tr><th>Month</th><th class="num">In</th><th class="num">Spent</th><th class="num">Invested</th></tr></thead><tbody>${r.months.slice(-12).map(x => `<tr><td>${mShort(x.m)}</td><td class="num">${eur(x.inC)}</td><td class="num">${eur(x.outC)}</td><td class="num">${eur(x.invC)}</td></tr>`).join('')}</tbody></table>
-      <ul class="mn-note">${li(r.skipped.own, `Left out ${plural(r.skipped.own, 'move')} between your own pockets or currencies`)}${li(r.skipped.pending, `Left out ${r.skipped.pending} not completed`)}${li(r.skipped.currency, `Left out ${r.skipped.currency} in other currencies`)}</ul>
+      <ul class="mn-note">${li(r.skipped.own, `Left out ${plural(r.skipped.own, 'move')} between your own pockets or currencies`)}${li(r.skipped.business, `Left out ${plural(r.skipped.business, 'move')} to or from your business account`)}${li(r.skipped.pending, `Left out ${r.skipped.pending} not completed`)}${li(r.skipped.currency, `Left out ${r.skipped.currency} in other currencies`)}</ul>
       ${found.map(([a, b]) => { const c = C.balanceAt(m.snaps, a.id, b.date); return `<label class="mn-check"><input type="checkbox" id="mni-bal-${a.id}" checked> Save ${eur2(b.amountC)} as the ${esc(a.name)} balance on ${dShort(b.date)}${c && c.date === b.date ? ', replacing that day\'s figure' : ''}</label>`; }).join('')}
       ${missed ? '<p class="mn-note">This file has no savings balance in it, so your savings figure stays as it is. Change it with Update balances.</p>' : ''}</div>`;
     _imp = { kind, r };
@@ -517,5 +575,5 @@ async function mnRead(input) {
   }
 }
 
-Object.assign(window, { renderMoney, mnSetup, mnBalances, mnAccounts, mnRate, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
+Object.assign(window, { renderMoney, mnSetup, mnBalances, mnAccounts, mnRate, mnMove, mnUndoMove, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
 })();

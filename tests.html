@@ -20,7 +20,7 @@
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
 <script src="bz-calc.js?v=13"></script>
-<script src="money-calc.js?v=2"></script>
+<script src="money-calc.js?v=3"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -411,6 +411,15 @@ run('savings interest', () => {
   eq('below the limit the first rate covers it all', M.savingsInterest(100000, { ratePct: 2.5, limitC: 250000, aboveRatePct: 1 }).grossC, 2500);
   eq('an empty or overdrawn account earns nothing', [M.savingsInterest(0, { ratePct: 2 }).netC, M.savingsInterest(-5000, { ratePct: 2 }).netC], [0, 0]);
 });
+run('savings that fund the business', () => {
+  const p = M.savingsPlan({ savingsC: 400000, taxC: 80000, potsC: 20000, targetC: 450000, orderMinC: 100000, orderMaxC: 350000 });
+  eq('tax and pots come off what is free', p, { diffC: -50000, freeC: 300000, afterOrderC: 50000, covers: false, near: false });
+  eq('within 5% of the target counts as there', M.savingsPlan({ savingsC: 96000, targetC: 100000 }).near, true);
+  eq('paying an order takes it from savings only', M.moveMoney(500000, 1000, 200000, 'order', true), { savingsC: 300000, businessC: 1000 });
+  eq('an order not paid yet sits in the business account', M.moveMoney(500000, 1000, 200000, 'order', false), { savingsC: 300000, businessC: 201000 });
+  eq('a sweep empties the business account', M.moveMoney(300000, 90000, 90000, 'sweep'), { savingsC: 390000, businessC: 0 });
+  eq('a sweep of money never entered does not go below zero', M.moveMoney(300000, 0, 90000, 'sweep'), { savingsC: 390000, businessC: 0 });
+});
 run('money plan', () => {
   const m = { lines: [{ kind: 'in', amountC: 120000, every: 'month' }, { kind: 'need', amountC: 12000, every: 'year' }, { kind: 'fun', amountC: 3000, every: 'week' }], invest: { monthlyC: 50000 }, pots: [{ monthlyC: 10000 }] };
   eq('weekly and yearly amounts become monthly, and the rest is left over', M.planSummary(m), { inC: 120000, needC: 1000, funC: 13000, investC: 50000, potsC: 10000, leftC: 46000 });
@@ -456,6 +465,8 @@ run('statement files', () => {
   eq('Revolut file is recognised', M.fileKind(rev.head), 'revolut');
   eq('fees count as spending, refunds reduce it, investing is separate, pockets are ignored', r.months, [{ m: '2026-11', inC: 100000, outC: 1600, invC: 50000, n: 4 }]);
   eq('closing balance is the last completed row', r.closing, { date: '2026-11-06', amountC: 38400 });
+  const biz = M.readRevolut(rev.rows, 'a person');
+  eq('moves from your own business account are not income', [biz.months[0].inC, biz.skipped.business, biz.months[0].n], [0, 1, 4]);
   eq('a current account file reports no savings balance', r.savings, null);
   const sv = M.readRevolut([{ Type: 'TRANSFER', Product: 'Savings', 'Completed Date': '2026-11-06 09:00:00', Description: 'To savings', Amount: '100', Fee: '0', Currency: 'EUR', State: 'COMPLETED', Balance: '900.00' }, { Type: 'CARD_PAYMENT', Product: 'Current', 'Completed Date': '2026-11-07 09:00:00', Description: 'Cafe', Amount: '-3', Fee: '0', Currency: 'EUR', State: 'COMPLETED', Balance: '20.00' }]);
   eq('savings and current balances are kept apart', [sv.savings.amountC, sv.closing.amountC], [90000, 2000]);

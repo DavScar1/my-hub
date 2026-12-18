@@ -54,6 +54,19 @@ function savingsInterest(amountC, t) {
   return { grossC, dirtC, netC: grossC - dirtC };
 }
 
+// ---------- savings that also fund the business ----------
+// What the savings balance is spoken for, and what a supplier order would leave behind.
+function savingsPlan(o) {
+  const bal = o.savingsC || 0, freeC = bal - (o.taxC || 0) - (o.potsC || 0), order = o.orderMaxC || o.orderMinC || 0;
+  return { diffC: bal - (o.targetC || 0), freeC, afterOrderC: bal - order, covers: freeC >= order,
+    near: !!o.targetC && bal >= o.targetC * 0.95 };
+}
+// New balances after a move. Money swept the day it arrives may never have been entered as a business balance, so that side stops at zero.
+function moveMoney(savingsC, businessC, amountC, way, paid) {
+  return way === 'order' ? { savingsC: savingsC - amountC, businessC: paid ? businessC : businessC + amountC }
+    : { savingsC: savingsC + amountC, businessC: Math.min(businessC, Math.max(0, businessC - amountC)) };
+}
+
 // ---------- monthly plan ----------
 function perMonthC(line) {
   const a = line.amountC || 0;
@@ -174,8 +187,9 @@ function fileKind(head) {
   return '';
 }
 // Revolut personal statement: monthly totals plus the closing balance of the current and savings accounts. Nothing else is kept.
-function readRevolut(rows) {
-  const by = {}, skipped = { pending: 0, currency: 0, own: 0 }; let last = null, lastSaved = null, from = '', to = '';
+// `ownName` is how the user's business account shows on the statement. Moves to and from it are neither income nor spending.
+function readRevolut(rows, ownName) {
+  const own = String(ownName || '').trim().toLowerCase(), by = {}, skipped = { pending: 0, currency: 0, own: 0 }; let last = null, lastSaved = null, from = '', to = '';
   rows.forEach(r => {
     if (r.State && r.State !== 'COMPLETED') { skipped.pending++; return; }
     if (r.Product && !/^current$/i.test(r.Product)) {
@@ -192,6 +206,7 @@ function readRevolut(rows) {
     if (/^exchange/i.test(r.Type || '') || /^(to|from) .*(pocket|savings|vault|instant access)/i.test(d)) { skipped.own++; return; }
     const x = by[m] = by[m] || { m, inC: 0, outC: 0, invC: 0, n: 0 };
     x.n++;
+    if (own && d.toLowerCase().includes(own)) { skipped.business = (skipped.business || 0) + 1; return; }
     if (/trading\s*212/i.test(d)) x.invC -= netC;
     else if (netC > 0 && !/refund/i.test(r.Type || '')) x.inC += netC;
     else x.outC -= netC;
@@ -240,6 +255,6 @@ function mergeTrades(old, add, newId) {
   return { list, added, updated };
 }
 
-root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, savingsInterest, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
+root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, savingsInterest, savingsPlan, moveMoney, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
   eightYearDates, investedIn, streak, project, parseCSV, isoDate, fileKind, readRevolut, mergeMonths, averageMonth, readT212, mergeTrades };
 })(typeof window !== 'undefined' ? window : globalThis);
