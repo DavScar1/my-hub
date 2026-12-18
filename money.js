@@ -602,5 +602,8 @@ async function mnRead() {
   }
 }
 
-Object.assign(window, { renderMoney, mnSetup, mnBalances, mnAccounts, mnRate, mnRatePlan, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
+// For the Business map: savings, what is free for orders, and anything still in the business account.
+function mnCycle() { return DB.money && DB.money.snaps && DB.money.snaps.length ? Object.assign(cycle(bizTax()), { waitingC: total('business') }) : null; }
+
+Object.assign(window, { renderMoney, mnCycle, mnSetup, mnBalances, mnAccounts, mnRate, mnRatePlan, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
 })();

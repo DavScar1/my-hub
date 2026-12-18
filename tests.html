@@ -21,6 +21,7 @@
 <div id="out"></div>
 <script src="bz-calc.js?v=13"></script>
 <script src="money-calc.js?v=4"></script>
+<script src="bizmap.js?v=1"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -415,6 +416,24 @@ run('savings interest', () => {
   eq('Revolut savings get the published rate', [sp[0].rate, sp[1].rate], [rt, undefined]);
   eq('an existing spending account and a rate you set are kept', M.splitPockets([{ id: 'a', name: 'Revolut savings', kind: 'bank', savings: true, rate: { ratePct: 3 } }, { id: 'b', name: 'Daily', kind: 'bank' }], rt).map(a => [a.id, a.rate && a.rate.ratePct]), [['a', 3], ['b', undefined]]);
   eq('an empty or overdrawn account earns nothing', [M.savingsInterest(0, { ratePct: 2 }).netC, M.savingsInterest(-5000, { ratePct: 2 }).netC], [0, 0]);
+});
+run('business map', () => {
+  const X = BizMapCore, day = '2026-12-18', F = { partnership: true }, all = X.checks({}, F), topics = X.MAP.flatMap(b => b.topics.map(t => [b.id + '.' + t.id, t]));
+  eq('a tick lasts for its week, month or year', ['week', 'month', 'year', 'once'].map(e => X.periodKey(e, day)), ['2026-12-14', '2026-12', '2026', 'done']);
+  eq('a week runs Monday to Sunday, across new year', ['2026-12-28', '2027-01-03', '2027-01-04'].map(d => X.periodKey('week', d)), ['2026-12-28', '2026-12-28', '2027-01-04']);
+  const m = all.find(c => c.every === 'month'), o = all.find(c => c.every === 'once');
+  eq('monthly ticks clear next month, one-off ticks stay', [[m, '2026-12', day], [m, '2026-12', '2027-01-01'], [o, 'done', '2029-01-01']].map(([c, k, d]) => X.isDone(c, { done: { [c.id]: k } }, d)), [true, false, true]);
+  eq('open checks are counted for a branch or a topic', [['stock.count', 'stock'], ['stock.count', 'stock.count'], ['stock.count', 'sto'], ['stock.count', '']].map(([k, q]) => X.under({ key: k }, q)), [true, true, false, true]);
+  eq('every check has its own id', new Set(all.map(c => c.id)).size, all.length);
+  eq('every check has a known rhythm', all.filter(c => !X.EVERY[c.every]).length, 0);
+  eq('no branch has more than five topics', X.MAP.filter(b => b.topics.length > 5).map(b => b.id), []);
+  eq('every topic says why and what to do', topics.filter(([, t]) => !t.why || !(t.each || t.do)).map(x => x[0]), []);
+  eq('every source exists and is a secure link', topics.flatMap(([k, t]) => (t.know || []).filter(n => n[1] && !(X.SRC[n[1]] && X.SRC[n[1]][1].startsWith('https://'))).map(() => k)), []);
+  eq('no source is left unused', Object.keys(X.SRC).filter(s => !topics.some(([, t]) => (t.know || []).some(n => n[1] === s))), []);
+  eq('partnership jobs show only after a partnership has ended', [F, {}].map(f => X.checks({}, f).some(c => c.key === 'tax.partner')), [true, false]);
+  eq('your own checks are added and can be hidden', X.checks({ own: [{ id: 'own1', key: 'tax.vat', every: 'week', text: 'Mine' }], hide: { own1: 1 } }, F).filter(c => c.own).map(c => [c.text, c.hidden]), [['Mine', true]]);
+  eq('search finds a word in a title first', X.search('vat', F)[0].key, 'tax.vat');
+  eq('search with nothing to find', [X.search('', F).length, X.search('zebra', F).length], [0, 0]);
 });
 run('savings that fund the business', () => {
   const p = M.savingsPlan({ savingsC: 400000, taxC: 80000, potsC: 20000, targetC: 450000, orderMinC: 100000, orderMaxC: 350000 });
