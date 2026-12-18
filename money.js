@@ -19,11 +19,15 @@ const thisMonth = () => today().slice(0, 7), thisYear = () => +today().slice(0, 
 
 function store() {
   const m = DB.money = DB.money || {};
-  if (!m.accounts) m.accounts = [{ id: 'bank', name: 'Revolut', kind: 'bank' }, { id: 'etf', name: 'Trading 212', kind: 'invest' }, { id: 'biz', name: 'Business bank', kind: 'business' }];
+  if (!m.accounts) m.accounts = [{ id: 'bank', name: 'Revolut savings', kind: 'bank', savings: true }, { id: 'etf', name: 'Trading 212', kind: 'invest' }, { id: 'biz', name: 'Business bank', kind: 'business' }];
   ['snaps', 'lines', 'pots', 'trades', 'flows', 'trash'].forEach(k => { if (!m[k]) m[k] = []; });
   if (!m.invest) m.invest = { monthlyC: 0, priorCostC: null };
   if (!m.look) m.look = { ratePct: 5, years: 10 };
   if (!m.safetyMonths) m.safetyMonths = 3;
+  if (!m.v) { // pages set up before savings accounts existed
+    const a = m.accounts.find(x => x.id === 'bank'); if (a && a.name === 'Revolut') { a.name = 'Revolut savings'; a.savings = true; }
+    m.v = 2;
+  }
   return m;
 }
 const byKind = k => store().accounts.filter(a => a.kind === k);
@@ -214,10 +218,16 @@ function investHtml() {
 }
 
 // ---------- pots ----------
+function interestHtml(a) {
+  const b = latest(a); if (!b) return '';
+  const t = a.rate, i = t && C.savingsInterest(b.amountC, t), many = byKind('bank').filter(x => x.savings).length > 1 ? esc(a.name) + ': ' : '';
+  return `<div class="mn-int">${i ? `<span>${many}<strong>${eur2(i.netC)} a year in interest</strong> after ${eur2(i.dirtC)} DIRT, at today's balance and rate</span>` : `<span>${many}Add your interest rate to see what your savings earn</span>`}<button class="mn-link" onclick="mnRate('${a.id}')">${i ? 'Change rate' : 'Add rate'}</button></div>`;
+}
 function potsHtml() {
-  const m = store(), bank = total('bank'), used = m.pots.reduce((a, p) => a + (p.savedC || 0), 0), free = bank - used;
+  const m = store(), bank = total('bank'), saving = byKind('bank').filter(a => a.savings), all = saving.length === byKind('bank').length, used = m.pots.reduce((a, p) => a + (p.savedC || 0), 0), free = bank - used;
   return `<section class="card" aria-label="Pots">
-    <div class="mn-head"><div><h3 class="mn-h">What your bank money is for</h3><p class="mn-sub">${eur(bank)} in the bank. ${free < 0 ? `<strong class="mn-warn">Your pots add up to ${eur(-free)} more than that.</strong>` : `${eur(used)} set aside, ${eur(free)} free to use.`}</p></div><button class="btn btn-secondary btn-sm" onclick="mnPot()">New pot</button></div>
+    <div class="mn-head"><div><h3 class="mn-h">What your ${all ? 'savings are' : 'bank money is'} for</h3><p class="mn-sub">${eur(bank)} in ${all ? 'savings' : 'the bank'}. ${free < 0 ? `<strong class="mn-warn">Your pots add up to ${eur(-free)} more than that.</strong>` : `${eur(used)} set aside, ${eur(free)} not for anything yet.`}</p></div><button class="btn btn-secondary btn-sm" onclick="mnPot()">New pot</button></div>
+    ${saving.map(interestHtml).join('')}
     <div class="mn-pots">${m.pots.map(p => { const tg = potTarget(p); return `<button type="button" class="mn-pot" onclick="mnPot('${p.id}')"><span class="mn-pot-n">${esc(p.name)}</span><span class="mn-pot-v">${eur(p.savedC)}</span><span class="mn-pot-d">${tg ? `of ${eur(tg)}` : 'Add your needs to set a target'}${p.monthlyC ? `, ${eur(p.monthlyC)} a month` : ''}</span>${tg ? bar(p.savedC, tg, p.name) : ''}</button>`; }).join('')}</div>
   </section>`;
 }
@@ -257,7 +267,7 @@ function actualHtml() {
 const RULES = [
   { d: '2027-01-01', t: 'Tax on ETF gains drops from 38% to 35%', x: 'You work it out and declare it yourself. The 8-year rule stays.', s: 'KPMG', u: 'https://kpmg.com/ie/en/insights/tax/finance-bill-2026/investment-funds-life-assurance.html' },
   { d: '2027-07-01', t: 'The new Investment Account is due to open', x: 'For Irish residents aged 18 or over. Up to €12,000 a year in, no tax on the first €50,000 of value, then 1% a year on the part above. No 8-year rule inside it. ETFs you already own can\'t be moved in without selling them first.', s: 'etf.ie', u: 'https://etf.ie/investment-account/' },
-  { d: '2027-10-31', t: 'Tax return and payment for 2026', x: 'Form 11 covers your sole trader profit. ETF sales and 8-year tax are due by 31 October of the year after they happen.', s: 'etf.ie', u: 'https://etf.ie/blog/8-year-deemed-disposal/' },
+  { d: '2027-10-31', t: 'Tax return and payment for 2026', x: 'Form 11 covers your sole trader profit. ETF sales and 8-year tax are due by 31 October of the year after they happen. Savings interest goes on the return too, as the amount before DIRT.', s: 'etf.ie', u: 'https://etf.ie/blog/8-year-deemed-disposal/' },
 ];
 function rulesHtml() {
   return `<section class="card" aria-label="Dates and rules"><h3 class="mn-h">Dates that affect this plan</h3>
@@ -382,12 +392,31 @@ function mnBalances(focusId) {
 const options = (list, sel) => list.map(k => `<option value="${k[0]}"${String(k[0]) === String(sel) ? ' selected' : ''}>${k[1]}</option>`).join('');
 const removeBtn = t => `<button type="button" class="mn-x" aria-label="${t}" onclick="this.parentNode.remove()">${icon('x')}</button>`;
 function mnAccounts() {
-  const m = store(), row = a => `<div class="mn-line" data-id="${a.id}"><input type="text" aria-label="Account name" value="${esc(a.name)}" maxlength="40"><select aria-label="Type">${options([['bank', 'My bank'], ['invest', 'My investments'], ['business', 'Business']], a.kind)}</select>${removeBtn('Remove account')}</div>`;
+  const m = store(), row = a => `<div class="mn-line" data-id="${a.id}"><input type="text" aria-label="Account name" value="${esc(a.name)}" maxlength="40"><select aria-label="Type">${options([['bank', 'Current account'], ['savings', 'Savings account'], ['invest', 'Investments'], ['business', 'Business']], a.savings ? 'savings' : a.kind)}</select>${removeBtn('Remove account')}</div>`;
   window._mnAccRow = () => { const l = $('mna-list'); l.insertAdjacentHTML('beforeend', row({ id: uid(), name: '', kind: 'bank' })); l.lastElementChild.querySelector('input').focus(); };
   dialog('Accounts', `<div id="mna-list">${m.accounts.map(row).join('')}</div><button type="button" class="btn btn-secondary btn-sm" onclick="_mnAccRow()">Add account</button><p class="mn-note">If you remove an account its balances are kept, and you can bring it back from Recently deleted.</p>`, () => {
-    const rows = [...document.querySelectorAll('#mna-list .mn-line')].map(r => ({ id: r.dataset.id, name: r.querySelector('input').value.trim(), kind: r.querySelector('select').value }));
+    const rows = [...document.querySelectorAll('#mna-list .mn-line')].map(r => {
+      const k = r.querySelector('select').value, a = Object.assign({}, m.accounts.find(x => x.id === r.dataset.id), { id: r.dataset.id, name: r.querySelector('input').value.trim(), kind: k === 'savings' ? 'bank' : k });
+      if (k === 'savings') a.savings = true; else { delete a.savings; delete a.rate; }
+      return a;
+    });
     if (!rows.length || rows.some(r => !r.name)) return err('Every account needs a name.');
     m.accounts.filter(a => !rows.some(r => r.id === a.id)).forEach(a => bin('accounts', a)); m.accounts = rows;
+  });
+}
+function mnRate(id) {
+  const m = store(), a = m.accounts.find(x => x.id === id), t = a.rate || {}, pct = (i, v) => `<input type="number" id="${i}" step="0.01" min="0" max="20" inputmode="decimal" value="${v == null ? '' : v}" placeholder="%">`;
+  dialog('Interest on ' + a.name, `<p class="mn-sub">Use the yearly rate (AER) shown in your bank's app. Rates change, so check it now and then.</p>
+    ${field('mni-r', 'Interest rate (% a year)', pct('mni-r', t.ratePct))}
+    <div class="form-row">${field('mni-l', 'Only on the first (€)', amt('mni-l', t.limitC || null, ' '), 'Leave blank if one rate covers it all')}${field('mni-a', 'Rate above that (%)', pct('mni-a', t.limitC ? t.aboveRatePct : null))}</div>
+    <p class="mn-note">The bank takes 33% DIRT before paying you. The interest still goes on your tax return, as the amount before DIRT, and PRSI can apply to it. <a href="https://www.revenue.ie/en/additional-incomes/dirt/how-do-you-declare-deposit-interest.aspx" target="_blank" rel="noopener">Revenue</a></p>
+    <p class="mn-note">This is for a savings account. A Revolut Flexible Cash Fund is an investment and is taxed differently.</p>`, () => {
+    if (val('mni-r') === '') { delete a.rate; return; }
+    const r = +val('mni-r'), l = C.toCents(val('mni-l')), x = +val('mni-a') || 0;
+    if (!(r >= 0 && r <= 20)) return err('Enter a rate between 0 and 20.', 'mni-r');
+    if (l < 0) return err('The limit can\'t be below zero.', 'mni-l');
+    if (!(x >= 0 && x <= 20)) return err('Enter a rate between 0 and 20.', 'mni-a');
+    a.rate = l ? { ratePct: r, limitC: l, aboveRatePct: x } : { ratePct: r };
   });
 }
 function mnPlan() {
@@ -445,16 +474,21 @@ function mnPot(id) {
 function mnPotAdd(id) { const p = store().pots.find(x => x.id === id); if (!p) return; p.savedC = (p.savedC || 0) + p.monthlyC; p.lastAdd = thisMonth(); commit(); }
 
 // ---------- import ----------
+// Pairs each statement balance with the right account, so a current account figure never lands on savings.
+function closings(r) {
+  const b = byKind('bank');
+  return [[b.find(a => a.savings), r.savings], [b.find(a => !a.savings), r.closing]].filter(x => x[0] && x[1]);
+}
 let _imp = null;
 function mnImport() {
   _imp = null;
-  dialog('Import a file', `<p class="mn-sub">Choose a CSV file: an account statement from Revolut, or your history export from Trading 212. It's read on this device. Only monthly totals and fund purchases are saved, never your individual payments.</p>
+  dialog('Import a file', `<p class="mn-sub">Choose a CSV file: an account statement from Revolut (for what you spend), or your history export from Trading 212. It's read on this device. Only monthly totals and fund purchases are saved, never your individual payments.</p>
     ${field('mni-file', 'CSV file', '<input type="file" id="mni-file" accept=".csv,text/csv" onchange="mnRead(this)">')}<div id="mni-out" aria-live="polite"></div>`, () => {
     if (!_imp) return err('Choose a file first.', 'mni-file');
     const m = store();
     if (_imp.kind === 'revolut') {
       m.flows = C.mergeMonths(m.flows, _imp.r.months);
-      const k = $('mni-bal'), b = _imp.r.closing, a = byKind('bank')[0]; if (b && a && k && k.checked) setBalance(a.id, b.date, b.amountC, 0);
+      closings(_imp.r).forEach(([a, b]) => { const k = $('mni-bal-' + a.id); if (k && k.checked) setBalance(a.id, b.date, b.amountC, 0); });
     } else {
       m.trades = C.mergeTrades(m.trades, _imp.r.trades, uid).list;
       const k = $('mni-all'); if (k && k.checked) m.invest.priorCostC = null;
@@ -468,10 +502,11 @@ async function mnRead(input) {
   if (!kind) return err('This doesn\'t look like a Revolut personal statement or a Trading 212 history file. Check that it\'s the CSV version.');
   if (kind === 'revolut') {
     const r = C.readRevolut(p.rows); if (!r.months.length) return err('No finished euro payments found in that file.');
-    const bank = byKind('bank')[0], cur = bank && r.closing && C.balanceAt(m.snaps, bank.id, r.closing.date);
+    const found = closings(r), missed = byKind('bank').some(a => a.savings) && !r.savings;
     out.innerHTML = `<div class="mn-found"><strong>Revolut, ${dLong(r.from)} to ${dLong(r.to)}</strong><table class="mn-table"><thead><tr><th>Month</th><th class="num">In</th><th class="num">Spent</th><th class="num">Invested</th></tr></thead><tbody>${r.months.slice(-12).map(x => `<tr><td>${mShort(x.m)}</td><td class="num">${eur(x.inC)}</td><td class="num">${eur(x.outC)}</td><td class="num">${eur(x.invC)}</td></tr>`).join('')}</tbody></table>
       <ul class="mn-note">${li(r.skipped.own, `Left out ${plural(r.skipped.own, 'move')} between your own pockets or currencies`)}${li(r.skipped.pending, `Left out ${r.skipped.pending} not completed`)}${li(r.skipped.currency, `Left out ${r.skipped.currency} in other currencies`)}</ul>
-      ${r.closing && bank ? `<label class="mn-check"><input type="checkbox" id="mni-bal" checked> Save ${eur2(r.closing.amountC)} as the ${esc(bank.name)} balance on ${dShort(r.closing.date)}${cur && cur.date === r.closing.date ? ', replacing that day\'s figure' : ''}</label>` : ''}</div>`;
+      ${found.map(([a, b]) => { const c = C.balanceAt(m.snaps, a.id, b.date); return `<label class="mn-check"><input type="checkbox" id="mni-bal-${a.id}" checked> Save ${eur2(b.amountC)} as the ${esc(a.name)} balance on ${dShort(b.date)}${c && c.date === b.date ? ', replacing that day\'s figure' : ''}</label>`; }).join('')}
+      ${missed ? '<p class="mn-note">This file has no savings balance in it, so your savings figure stays as it is. Change it with Update balances.</p>' : ''}</div>`;
     _imp = { kind, r };
   } else {
     const r = C.readT212(p.rows); if (!r.trades.length) return err('No euro purchases or sales found in that file.');
@@ -482,5 +517,5 @@ async function mnRead(input) {
   }
 }
 
-Object.assign(window, { renderMoney, mnSetup, mnBalances, mnAccounts, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
+Object.assign(window, { renderMoney, mnSetup, mnBalances, mnAccounts, mnRate, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
 })();

@@ -45,6 +45,15 @@ function history(snaps, accIds, today, maxMonths) {
   return out;
 }
 
+// ---------- savings interest ----------
+// A year of interest at today's balance, less DIRT (33%, taken by the bank). Some banks pay less above a set amount.
+const DIRT = 33;
+function savingsInterest(amountC, t) {
+  const a = Math.max(0, amountC || 0), first = t.limitC ? Math.min(a, t.limitC) : a;
+  const grossC = Math.round(first * (t.ratePct || 0) / 100 + (a - first) * (t.aboveRatePct || 0) / 100), dirtC = Math.round(grossC * DIRT / 100);
+  return { grossC, dirtC, netC: grossC - dirtC };
+}
+
 // ---------- monthly plan ----------
 function perMonthC(line) {
   const a = line.amountC || 0;
@@ -164,12 +173,16 @@ function fileKind(head) {
   if (head.includes('Action') && head.includes('ISIN') && head.some(h => /^Total/.test(h))) return 't212';
   return '';
 }
-// Revolut personal statement: monthly totals and the closing balance. Nothing else is kept.
+// Revolut personal statement: monthly totals plus the closing balance of the current and savings accounts. Nothing else is kept.
 function readRevolut(rows) {
-  const by = {}, skipped = { pending: 0, currency: 0, own: 0 }; let last = null, from = '', to = '';
+  const by = {}, skipped = { pending: 0, currency: 0, own: 0 }; let last = null, lastSaved = null, from = '', to = '';
   rows.forEach(r => {
     if (r.State && r.State !== 'COMPLETED') { skipped.pending++; return; }
-    if (r.Product && !/^current$/i.test(r.Product)) { skipped.own++; return; }
+    if (r.Product && !/^current$/i.test(r.Product)) {
+      const when = r['Completed Date'], d = isoDate(when);
+      if (/saving|deposit/i.test(r.Product) && d && (r.Currency || 'EUR') === 'EUR' && r.Balance && (!lastSaved || when >= lastSaved.when)) lastSaved = { when, date: d, amountC: toCents(r.Balance) };
+      skipped.own++; return;
+    }
     if (r.Currency && r.Currency !== 'EUR') { skipped.currency++; return; }
     const date = isoDate(r['Completed Date']); if (!date) { skipped.pending++; return; }
     const netC = toCents(r.Amount) - toCents(r.Fee), d = r.Description || '', m = date.slice(0, 7);
@@ -183,7 +196,7 @@ function readRevolut(rows) {
     else if (netC > 0 && !/refund/i.test(r.Type || '')) x.inC += netC;
     else x.outC -= netC;
   });
-  return { months: Object.values(by).sort((a, b) => a.m < b.m ? -1 : 1), from, to, closing: last && { date: last.date, amountC: last.amountC }, skipped };
+  return { months: Object.values(by).sort((a, b) => a.m < b.m ? -1 : 1), from, to, closing: last && { date: last.date, amountC: last.amountC }, savings: lastSaved && { date: lastSaved.date, amountC: lastSaved.amountC }, skipped };
 }
 // Keeps the fuller version of a month when statements overlap.
 function mergeMonths(old, add) {
@@ -227,6 +240,6 @@ function mergeTrades(old, add, newId) {
   return { list, added, updated };
 }
 
-root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
+root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, savingsInterest, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
   eightYearDates, investedIn, streak, project, parseCSV, isoDate, fileKind, readRevolut, mergeMonths, averageMonth, readT212, mergeTrades };
 })(typeof window !== 'undefined' ? window : globalThis);
