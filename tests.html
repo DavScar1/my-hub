@@ -20,7 +20,7 @@
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
 <script src="bz-calc.js?v=13"></script>
-<script src="money-calc.js?v=3"></script>
+<script src="money-calc.js?v=4"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -409,6 +409,11 @@ run('savings interest', () => {
   eq('€1,000 at 2% is €20, less €6.60 DIRT', M.savingsInterest(100000, { ratePct: 2 }), { grossC: 2000, dirtC: 660, netC: 1340 });
   eq('a lower rate applies only above the limit', M.savingsInterest(500000, { ratePct: 2.5, limitC: 250000, aboveRatePct: 1 }).grossC, 8750);
   eq('below the limit the first rate covers it all', M.savingsInterest(100000, { ratePct: 2.5, limitC: 250000, aboveRatePct: 1 }).grossC, 2500);
+  eq('two rates shown as one', [M.blendedRate(500000, { ratePct: 2.5, limitC: 250000, aboveRatePct: 1 }), M.blendedRate(100000, { ratePct: 2.5, limitC: 250000, aboveRatePct: 1 }), M.blendedRate(0, { ratePct: 2.5 })], [1.75, 2.5, 2.5]);
+  const rt = { ratePct: 2.5, limitC: 250000, aboveRatePct: 1 }, old = [{ id: 'bank', name: 'Revolut savings', kind: 'bank', savings: true }, { id: 'biz', name: 'B', kind: 'business' }], sp = M.splitPockets(old, rt);
+  eq('spending is added next to savings', sp.map(a => a.id + (a.savings ? '+' : '')), ['bank+', 'spend', 'biz']);
+  eq('Revolut savings get the published rate', [sp[0].rate, sp[1].rate], [rt, undefined]);
+  eq('an existing spending account and a rate you set are kept', M.splitPockets([{ id: 'a', name: 'Revolut savings', kind: 'bank', savings: true, rate: { ratePct: 3 } }, { id: 'b', name: 'Daily', kind: 'bank' }], rt).map(a => [a.id, a.rate && a.rate.ratePct]), [['a', 3], ['b', undefined]]);
   eq('an empty or overdrawn account earns nothing', [M.savingsInterest(0, { ratePct: 2 }).netC, M.savingsInterest(-5000, { ratePct: 2 }).netC], [0, 0]);
 });
 run('savings that fund the business', () => {

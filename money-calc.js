@@ -50,8 +50,22 @@ function history(snaps, accIds, today, maxMonths) {
 const DIRT = 33;
 function savingsInterest(amountC, t) {
   const a = Math.max(0, amountC || 0), first = t.limitC ? Math.min(a, t.limitC) : a;
-  const grossC = Math.round(first * (t.ratePct || 0) / 100 + (a - first) * (t.aboveRatePct || 0) / 100), dirtC = Math.round(grossC * DIRT / 100);
+  const firstC = Math.round(first * (t.ratePct || 0) / 100), restC = Math.round((a - first) * (t.aboveRatePct || 0) / 100);
+  const grossC = firstC + restC, dirtC = Math.round(grossC * DIRT / 100);
   return { grossC, dirtC, netC: grossC - dirtC };
+}
+
+// The single rate a bank shows when two rates apply to one balance.
+function blendedRate(amountC, t) {
+  return amountC > 0 ? Math.round(savingsInterest(amountC, t).grossC / amountC * 10000) / 100 : (t.ratePct || 0);
+}
+// Adds the spending account to pages that only had savings, and the published Revolut rate where none was entered.
+function splitPockets(accounts, rate) {
+  const i = accounts.findIndex(a => a.kind === 'bank' && a.savings), list = accounts.map(a => Object.assign({}, a));
+  if (i < 0) return list;
+  if (!list[i].rate && /revolut/i.test(list[i].name)) list[i].rate = Object.assign({}, rate);
+  if (!list.some(a => a.kind === 'bank' && !a.savings)) list.splice(i + 1, 0, { id: 'spend', name: /revolut/i.test(list[i].name) ? 'Revolut spending' : 'Spending', kind: 'bank' });
+  return list;
 }
 
 // ---------- savings that also fund the business ----------
@@ -255,6 +269,6 @@ function mergeTrades(old, add, newId) {
   return { list, added, updated };
 }
 
-root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, savingsInterest, savingsPlan, moveMoney, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
+root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, savingsInterest, blendedRate, splitPockets, savingsPlan, moveMoney, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
   eightYearDates, investedIn, streak, project, parseCSV, isoDate, fileKind, readRevolut, mergeMonths, averageMonth, readT212, mergeTrades };
 })(typeof window !== 'undefined' ? window : globalThis);

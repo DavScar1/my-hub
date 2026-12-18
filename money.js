@@ -17,6 +17,13 @@ const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
 const COL = { blue: '#2f6fd6', amber: '#d08a07', green: '#1f8a4c', plum: '#8b4fb3', grey: '#8a8a82', biz: '#b4441c' };
 const thisMonth = () => today().slice(0, 7), thisYear = () => +today().slice(0, 4);
 
+// Revolut's published Irish rates for Instant Access Savings. Check the sheet when Revolut announces a change.
+const REVOLUT = { asOf: '2026-10-05', url: 'https://www.revolut.com/en-IE/legal/pre-contractual-information-instant-access-savings-account/', plans: [
+  ['standard', 'Standard, Plus or 16-17', { ratePct: 2.5, limitC: 250000, aboveRatePct: 1 }],
+  ['premium', 'Premium', { ratePct: 2.5, limitC: 500000, aboveRatePct: 1.25 }],
+  ['metal', 'Metal', { ratePct: 2.5 }],
+  ['ultra', 'Ultra', { ratePct: 2.75, limitC: 10000000, aboveRatePct: 2.5 }]] };
+
 function store() {
   const m = DB.money = DB.money || {};
   if (!m.accounts) m.accounts = [{ id: 'bank', name: 'Revolut savings', kind: 'bank', savings: true }, { id: 'etf', name: 'Trading 212', kind: 'invest' }, { id: 'biz', name: 'Business bank', kind: 'business' }];
@@ -29,6 +36,7 @@ function store() {
     const a = m.accounts.find(x => x.id === 'bank'); if (a && a.name === 'Revolut') { a.name = 'Revolut savings'; a.savings = true; }
     m.v = 2;
   }
+  if (m.v < 3) { m.accounts = C.splitPockets(m.accounts, REVOLUT.plans[0][2]); m.v = 3; } // savings and spending kept apart
   return m;
 }
 const byKind = k => store().accounts.filter(a => a.kind === k);
@@ -54,10 +62,12 @@ function mnOpenTax() {
   requestAnimationFrame(() => { const t = document.querySelector('#page-b-dashboard .tax-big'), c = t && t.closest('.card'); if (c) c.scrollIntoView({ block: 'center' }); });
 }
 // Savings hold the business's spare cash and its tax as well, so this works out what is really free.
-const mainSavings = () => byKind('bank').find(a => a.savings) || byKind('bank')[0];
+const savingAccs = () => { const b = byKind('bank'), s = b.filter(a => a.savings); return s.length ? s : b.slice(0, 1); };
+const savingsTotal = () => savingAccs().reduce((s, a) => { const b = latest(a); return s + (b ? b.amountC : 0); }, 0);
+const mainSavings = () => savingAccs()[0];
 const mainBusiness = () => byKind('business')[0];
 function cycle(T) {
-  const m = store(), taxC = T ? T.totalC : 0, savingsC = total('bank'), potsC = m.pots.reduce((a, p) => a + (p.savedC || 0), 0);
+  const m = store(), taxC = T ? T.totalC : 0, savingsC = savingsTotal(), potsC = m.pots.reduce((a, p) => a + (p.savedC || 0), 0);
   return Object.assign({ savingsC, taxC, potsC }, m.cycle, C.savingsPlan(Object.assign({ savingsC, taxC, potsC }, m.cycle)));
 }
 const orderText = c => c.orderMinC && c.orderMaxC && c.orderMinC !== c.orderMaxC ? `${eur(c.orderMinC)} to ${eur(c.orderMaxC)}` : eur(c.orderMaxC || c.orderMinC);
@@ -90,15 +100,18 @@ function renderMoney() {
 }
 function draw() { drawHistory(); drawInvest(); drawLook(); }
 
+// The setup form asks for the first account of each type.
+const setupAccs = () => [['mns-bank', mainSavings()], ['mns-spend', byKind('bank').find(a => a !== mainSavings())], ['mns-etf', byKind('invest')[0]], ['mns-biz', mainBusiness()]].filter(x => x[1]);
+const SETUP_HINT = { 'mns-bank': 'The pocket that earns interest', 'mns-spend': 'What you pay day to day things from', 'mns-etf': 'Total account value', 'mns-biz': 'Kept apart from your own money' };
 function setupHtml() {
-  const a = store().accounts;
+  const S = setupAccs();
   const row = (id, label, hint) => `<div class="mn-field"><label for="${id}">${label}</label><div class="mn-eur"><span aria-hidden="true">€</span><input type="number" id="${id}" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>${hint ? `<small>${hint}</small>` : ''}</div>`;
   return `<form class="card mn-setup" onsubmit="mnSetup(event)">
     <h3 class="mn-h">Set up your money page</h3>
-    <p class="mn-sub">Eight numbers, and rough ones are fine. You can change all of them later.</p>
+    <p class="mn-sub">A few numbers, and rough ones are fine. You can change all of them later.</p>
     <div class="mn-setup-grid">
       <fieldset><legend>In each account today</legend>
-        ${row('mns-bank', esc(a[0].name))}${row('mns-etf', esc(a[1].name), 'Total account value')}${row('mns-cost', `Put into ${esc(a[1].name)} so far`, 'Without gains or losses. Leave it blank if you\'re not sure')}${row('mns-biz', esc(a[2].name), 'Kept apart from your own money')}
+        ${S.map(([id, a]) => row(id, esc(a.name), SETUP_HINT[id]) + (id === 'mns-etf' ? row('mns-cost', `Put into ${esc(a.name)} so far`, 'Without gains or losses. Leave it blank if you\'re not sure') : '')).join('')}
       </fieldset>
       <fieldset><legend>A normal month</legend>
         ${row('mns-in', 'Money in', 'Pay from the business, a job, allowance')}${row('mns-need', 'Needs', 'Phone, transport, food, anything you have to pay')}${row('mns-fun', 'Everything else', 'Going out, clothes, subscriptions')}${row('mns-inv', 'Investing', 'What you plan to invest each month')}
@@ -110,10 +123,11 @@ function setupHtml() {
 function mnSetup(ev) {
   ev.preventDefault();
   const m = store(), v = id => $(id).value.trim(), c = id => C.toCents(v(id));
-  if (!['mns-bank', 'mns-etf', 'mns-biz'].some(v)) { alert('Enter at least one balance to start. Use 0 if an account is empty.'); $('mns-bank').focus(); return; }
-  [['mns-bank', 0], ['mns-etf', 1], ['mns-biz', 2]].forEach(([id, i]) => { if (v(id)) m.snaps.push({ id: uid(), accId: m.accounts[i].id, date: today(), amountC: c(id) }); });
+  const S = setupAccs();
+  if (!S.some(([id]) => v(id))) { alert('Enter at least one balance to start. Use 0 if an account is empty.'); $('mns-bank').focus(); return; }
+  S.forEach(([id, a]) => { if (v(id)) m.snaps.push({ id: uid(), accId: a.id, date: today(), amountC: c(id) }); });
   [['mns-in', 'in', 'Money in'], ['mns-need', 'need', 'Needs'], ['mns-fun', 'fun', 'Everything else']].forEach(([id, kind, name]) => { if (c(id) > 0) m.lines.push({ id: uid(), kind, name, amountC: c(id), every: 'month' }); });
-  m.invest.monthlyC = c('mns-inv'); if (v('mns-cost')) m.invest.priorCostC = c('mns-cost');
+  m.invest.monthlyC = c('mns-inv'); if ($('mns-cost') && v('mns-cost')) m.invest.priorCostC = c('mns-cost');
   if (!safetyPot()) m.pots.push({ id: uid(), kind: 'safety', name: 'Safety fund', savedC: 0, monthlyC: 0 });
   commit(); window.scrollTo(0, 0);
 }
@@ -168,7 +182,7 @@ function planHtml() {
   const cy = cycle(T), wait = total('business'), big = cy.orderMaxC || cy.orderMinC;
   if (mainSavings()) steps.push({ t: cy.targetC ? `Keep about ${eur(cy.targetC)} in savings` : 'Keep a steady amount in savings', done: cy.near, b: cy.targetC ? bar(cy.savingsC, cy.targetC, 'Savings') : '',
     a: cy.targetC ? '' : btn('mnPlan()', 'Set amount'),
-    d: cy.targetC ? `${eur(cy.savingsC)} now${Math.round(cy.diffC / 100) ? `, ${eur(Math.abs(cy.diffC))} ${cy.diffC < 0 ? 'under' : 'over'}` : ''}. ${cy.near ? '' : 'It fills back up as sales come in.'}` : 'Choose how much to hold, so it earns interest until you need it.' });
+    d: cy.targetC ? `${eur(cy.savingsC)} now${Math.round(cy.diffC / 100) ? `, ${eur(Math.abs(cy.diffC))} ${cy.diffC < 0 ? 'under' : 'over'}` : ''}. ${cy.near ? '' : 'It fills back up as sales come in.'}${earns()}` : 'Choose how much to hold, so it earns interest until you need it.' });
   if (mainBusiness() && mainSavings()) {
     steps.push({ t: 'Pay suppliers from savings', a: btn("mnMove('order')", 'Pay for an order'),
       d: `${big ? `When an order is due, move ${orderText(cy)} to the business account and pay from there.` : 'When an order is due, move the money to the business account and pay from there.'} ${cy.freeC > 0 ? eur(cy.freeC) : '€0'} is free to use now.`,
@@ -270,15 +284,21 @@ function investHtml() {
 }
 
 // ---------- pots ----------
+// Short line for the plan: what the savings earn in a year once DIRT is taken.
+function earns() {
+  const n = savingAccs().reduce((s, a) => { const b = latest(a); return s + (b && a.rate ? C.savingsInterest(b.amountC, a.rate).netC : 0); }, 0);
+  return n ? ` Earns about ${eur(n)} a year after tax.` : '';
+}
 function interestHtml(a) {
   const b = latest(a); if (!b) return '';
-  const t = a.rate, i = t && C.savingsInterest(b.amountC, t), many = byKind('bank').filter(x => x.savings).length > 1 ? esc(a.name) + ': ' : '';
-  return `<div class="mn-int">${i ? `<span>${many}<strong>${eur2(i.netC)} a year in interest</strong> after ${eur2(i.dirtC)} DIRT, at today's balance and rate</span>` : `<span>${many}Add your interest rate to see what your savings earn</span>`}<button class="mn-link" onclick="mnRate('${a.id}')">${i ? 'Change rate' : 'Add rate'}</button></div>`;
+  const t = a.rate, i = t && C.savingsInterest(b.amountC, t), many = savingAccs().length > 1 ? esc(a.name) + ': ' : '', over = t && t.limitC ? Math.max(0, b.amountC - t.limitC) : 0;
+  if (!i) return `<div class="mn-int"><span>${many}Add your interest rate to see what your savings earn</span><button class="mn-link" onclick="mnRate('${a.id}')">Add rate</button></div>`;
+  return `<div class="mn-int"><span>${many}<strong>${eur2(i.netC)} a year in interest</strong> after ${eur2(i.dirtC)} DIRT, at today's balance.<small>${over ? `${eur(t.limitC)} earns ${t.ratePct}% and the other ${eur(over)} earns ${t.aboveRatePct || 0}%. Your app may show this as one rate, about ${C.blendedRate(b.amountC, t)}%.` : `All of it earns ${t.ratePct}%.${t.limitC ? ` Anything over ${eur(t.limitC)} would earn ${t.aboveRatePct || 0}%.` : ''}`}</small></span><button class="mn-link" onclick="mnRate('${a.id}')">Change rate</button></div>`;
 }
 function potsHtml() {
-  const m = store(), bank = total('bank'), saving = byKind('bank').filter(a => a.savings), all = saving.length === byKind('bank').length, T = bizTax(), cy = cycle(T), used = cy.potsC, free = cy.freeC;
+  const m = store(), saving = savingAccs(), T = bizTax(), cy = cycle(T), used = cy.potsC, free = cy.freeC;
   return `<section class="card" aria-label="Pots">
-    <div class="mn-head"><div><h3 class="mn-h">What your ${all ? 'savings are' : 'bank money is'} for</h3><p class="mn-sub">${eur(bank)} in ${all ? 'savings' : 'the bank'}. ${cy.taxC ? `${eur(cy.taxC)} is for tax. ` : ''}${used ? `${eur(used)} is in pots. ` : ''}${free < 0 ? `<strong class="mn-warn">That's ${eur(-free)} more than you have.</strong>` : `${eur(free)} is free for supplier orders.`}</p></div><button class="btn btn-secondary btn-sm" onclick="mnPot()">New pot</button></div>
+    <div class="mn-head"><div><h3 class="mn-h">What your savings are for</h3><p class="mn-sub">${eur(cy.savingsC)} in savings. ${cy.taxC ? `${eur(cy.taxC)} is for tax. ` : ''}${used ? `${eur(used)} is in pots. ` : ''}${free < 0 ? `<strong class="mn-warn">That's ${eur(-free)} more than you have.</strong>` : `${eur(free)} is free for supplier orders.`}</p></div><button class="btn btn-secondary btn-sm" onclick="mnPot()">New pot</button></div>
     ${saving.map(interestHtml).join('')}
     <div class="mn-pots">${m.pots.map(p => { const tg = potTarget(p); return `<button type="button" class="mn-pot" onclick="mnPot('${p.id}')"><span class="mn-pot-n">${esc(p.name)}</span><span class="mn-pot-v">${eur(p.savedC)}</span><span class="mn-pot-d">${tg ? `of ${eur(tg)}` : 'Add your needs to set a target'}${p.monthlyC ? `, ${eur(p.monthlyC)} a month` : ''}</span>${tg ? bar(p.savedC, tg, p.name) : ''}</button>`; }).join('')}</div>
   </section>`;
@@ -444,7 +464,7 @@ function mnBalances(focusId) {
 const options = (list, sel) => list.map(k => `<option value="${k[0]}"${String(k[0]) === String(sel) ? ' selected' : ''}>${k[1]}</option>`).join('');
 const removeBtn = t => `<button type="button" class="mn-x" aria-label="${t}" onclick="this.parentNode.remove()">${icon('x')}</button>`;
 function mnAccounts() {
-  const m = store(), row = a => `<div class="mn-line" data-id="${a.id}"><input type="text" aria-label="Account name" value="${esc(a.name)}" maxlength="40"><select aria-label="Type">${options([['bank', 'Current account'], ['savings', 'Savings account'], ['invest', 'Investments'], ['business', 'Business']], a.savings ? 'savings' : a.kind)}</select>${removeBtn('Remove account')}</div>`;
+  const m = store(), row = a => `<div class="mn-line" data-id="${a.id}"><input type="text" aria-label="Account name" value="${esc(a.name)}" maxlength="40"><select aria-label="Type">${options([['savings', 'Savings'], ['bank', 'Spending or current'], ['invest', 'Investments'], ['business', 'Business']], a.savings ? 'savings' : a.kind)}</select>${removeBtn('Remove account')}</div>`;
   window._mnAccRow = () => { const l = $('mna-list'); l.insertAdjacentHTML('beforeend', row({ id: uid(), name: '', kind: 'bank' })); l.lastElementChild.querySelector('input').focus(); };
   dialog('Accounts', `<div id="mna-list">${m.accounts.map(row).join('')}</div><button type="button" class="btn btn-secondary btn-sm" onclick="_mnAccRow()">Add account</button><p class="mn-note">If you remove an account its balances are kept, and you can bring it back from Recently deleted.</p>`, () => {
     const rows = [...document.querySelectorAll('#mna-list .mn-line')].map(r => {
@@ -456,9 +476,16 @@ function mnAccounts() {
     m.accounts.filter(a => !rows.some(r => r.id === a.id)).forEach(a => bin('accounts', a)); m.accounts = rows;
   });
 }
+const planOf = t => { const p = t && REVOLUT.plans.find(x => x[2].ratePct === t.ratePct && (x[2].limitC || 0) === (t.limitC || 0) && (x[2].aboveRatePct || 0) === (t.aboveRatePct || 0)); return p ? p[0] : ''; };
+function mnRatePlan(key) {
+  const p = REVOLUT.plans.find(x => x[0] === key), t = p ? p[2] : {};
+  $('mni-r').value = t.ratePct || ''; $('mni-l').value = t.limitC ? t.limitC / 100 : ''; $('mni-a').value = t.aboveRatePct || '';
+  if (!p) $('mni-r').focus();
+}
 function mnRate(id) {
   const m = store(), a = m.accounts.find(x => x.id === id), t = a.rate || {}, pct = (i, v) => `<input type="number" id="${i}" step="0.01" min="0" max="20" inputmode="decimal" value="${v == null ? '' : v}" placeholder="%">`;
-  dialog('Interest on ' + a.name, `<p class="mn-sub">Use the yearly rate (AER) shown in your bank's app. Rates change, so check it now and then.</p>
+  dialog('Interest on ' + a.name, `<p class="mn-sub">Pick your Revolut plan, or type the yearly rate (AER) from your bank's app.</p>
+    ${field('mni-plan', 'Revolut plan', `<select id="mni-plan" onchange="mnRatePlan(this.value)">${options(REVOLUT.plans.map(p => [p[0], p[1]]).concat([['', 'Another rate']]), planOf(a.rate))}</select>`, `From Revolut's <a href="${REVOLUT.url}" target="_blank" rel="noopener">rate sheet</a>, updated ${dLong(REVOLUT.asOf)}. Joint and Kids & Teens savings have different rates`)}
     ${field('mni-r', 'Interest rate (% a year)', pct('mni-r', t.ratePct))}
     <div class="form-row">${field('mni-l', 'Only on the first (€)', amt('mni-l', t.limitC || null, ' '), 'Leave blank if one rate covers it all')}${field('mni-a', 'Rate above that (%)', pct('mni-a', t.limitC ? t.aboveRatePct : null))}</div>
     <p class="mn-note">The bank takes 33% DIRT before paying you. The interest still goes on your tax return, as the amount before DIRT, and PRSI can apply to it. <a href="https://www.revenue.ie/en/additional-incomes/dirt/how-do-you-declare-deposit-interest.aspx" target="_blank" rel="noopener">Revenue</a></p>
@@ -575,5 +602,5 @@ async function mnRead() {
   }
 }
 
-Object.assign(window, { renderMoney, mnSetup, mnBalances, mnAccounts, mnRate, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
+Object.assign(window, { renderMoney, mnSetup, mnBalances, mnAccounts, mnRate, mnRatePlan, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
 })();
