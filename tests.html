@@ -19,9 +19,10 @@
 <p>Checks the money maths in <code>bz-calc.js</code> and <code>money-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=14"></script>
-<script src="money-calc.js?v=4"></script>
-<script src="bizmap.js?v=2"></script>
+<script src="bz-calc.js?v=15"></script>
+<script src="money-calc.js?v=5"></script>
+<script src="bizmap.js?v=3"></script>
+<script src="where.js?v=1"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -454,10 +455,52 @@ run('savings that fund the business', () => {
   const p = M.savingsPlan({ savingsC: 400000, taxC: 80000, potsC: 20000, targetC: 450000, orderMinC: 100000, orderMaxC: 350000 });
   eq('tax and pots come off what is free', p, { diffC: -50000, freeC: 300000, afterOrderC: 50000, covers: false, near: false });
   eq('within 5% of the target counts as there', M.savingsPlan({ savingsC: 96000, targetC: 100000 }).near, true);
-  eq('paying an order takes it from savings only', M.moveMoney(500000, 1000, 200000, 'order', true), { savingsC: 300000, businessC: 1000 });
-  eq('an order not paid yet sits in the business account', M.moveMoney(500000, 1000, 200000, 'order', false), { savingsC: 300000, businessC: 201000 });
-  eq('a sweep empties the business account', M.moveMoney(300000, 90000, 90000, 'sweep'), { savingsC: 390000, businessC: 0 });
-  eq('a sweep of money never entered does not go below zero', M.moveMoney(300000, 0, 90000, 'sweep'), { savingsC: 390000, businessC: 0 });
+});
+run('balances that follow your moves', () => {
+  const S = (accId, date, amountC, t, x) => Object.assign({ id: accId + date, accId, date, amountC, t }, x), mv = (date, t, fx) => ({ date, t, fx });
+  const bal = (snaps, moves, date = '2026-12-31') => ['sav', 'biz'].map(a => { const b = M.balanceAt(M.settle(snaps, moves), a, date); return b ? b.amountC : null; });
+  const base = [S('sav', '2026-12-10', 500000, 10), S('biz', '2026-12-10', 0, 10)], pay = mv('2026-12-15', 20, { sav: -300000 });
+  eq('a payment comes off savings once', bal(base, [pay]), [200000, 0]);
+  const once = M.settle(base, [pay]);
+  eq('working it out again changes nothing', M.settle(M.settle(once, [pay]), [pay]), once);
+  eq('taking the payment away puts the balance back', bal(once, []), [500000, 0]);
+  eq('a payment from before the balance is already in it', bal(base, [mv('2026-12-09', 99, { sav: -300000 })]), [500000, 0]);
+  eq('a balance typed in afterwards wins', bal(once.concat(S('sav', '2026-12-16', 210000, 30)), [pay]), [210000, 0]);
+  eq('same day: only moves logged after the balance count', bal([S('sav', '2026-12-15', 400000, 15)], [pay, mv('2026-12-15', 14, { sav: -5000 })]), [100000, null]);
+  const same = M.settle([S('sav', '2026-12-15', 400000, 15)], [pay]);
+  eq('and the balance you typed is kept underneath', [same[0].amountC, same[0].baseC, M.settle(same, [])[0]], [100000, 400000, S('sav', '2026-12-15', 400000, 15)]);
+  eq('money in, then swept to savings', bal(base, [mv('2026-12-12', 11, { biz: 20000 }), mv('2026-12-12', 12, { sav: 20000, biz: -20000 })]), [520000, 0]);
+  eq('an account with no balance is left alone', M.settle([], [pay]), []);
+  const many = M.settle(base, [mv('2026-12-11', 1, { sav: -100 }), mv('2026-12-12', 2, { sav: -100 }), mv('2027-01-05', 3, { sav: -100 })]).filter(s => s.auto);
+  eq('one worked-out balance is kept per month', many.map(s => [s.date, s.amountC]), [['2026-12-12', 499800], ['2027-01-05', 499700]]);
+  eq('does a date change the balance?', ['2026-12-09', '2026-12-10', '2026-12-11'].map(d => M.covers(once, 'sav', d)).concat(M.covers(once, 'x', '2026-12-11')), ['later', 'same', 'yes', 'none']);
+  eq('old moves are only dropped if no balance needs them', [M.trimMoves([pay, mv('2026-12-01', 1, { sav: 5 })], base, 1), M.trimMoves([pay, pay], base, 1).length], [[pay], 2]);
+});
+run('money events from the business', () => {
+  const mv = { s: 'sav', b: 'biz', t: 5 }, inb = { b: 'biz', t: 6 }, ev = bz => C.moneyEvents(bz).map(e => [e.kind, e.amountC, e.fx]);
+  eq('a supplier payment passes through the business account', ev({ orders: [{ id: 'o', payments: [{ id: 'p', date: '2026-12-15', amount: 3000, mv }] }] }), [['order', -300000, { sav: -300000 }]]);
+  eq('money back goes in, and unlinked payments do nothing', ev({ orders: [{ id: 'o', payments: [{ id: 'p', date: '2026-12-15', amount: -50.5, mv }, { id: 'q', date: '2026-12-15', amount: 10 }] }] }), [['order', 5050, { sav: 5050 }]]);
+  const s = { id: 's', item: 'Box', qty: 2, price: 50, fee: 5, shipping: 10, date: '2026-12-01', cashStatus: 'received', cashInDate: '2026-12-15', mv: inb };
+  eq('a paid sale adds what reached you', ev({ sales: [s] }), [['sale', 8500, { biz: 8500 }]]);
+  eq('nothing until it is paid', ev({ sales: [Object.assign({}, s, { cashStatus: 'pending' })] }), []);
+  eq('a refund after payment is its own move', ev({ sales: [Object.assign({}, s, { refunded: true, refundAmount: 100, refundShippingCost: 4, refundDate: '2026-12-17', rmv: mv })] }), [['refund', -10400, { sav: -10400 }], ['sale', 8500, { biz: 8500 }]]);
+  eq('a refund before payment just lowers the sale', ev({ sales: [Object.assign({}, s, { refunded: true, refundAmount: 20 })] }), [['sale', 6500, { biz: 6500 }]]);
+  eq('lines of one sale are added before rounding', ev({ sales: [1, 2, 3].map(i => Object.assign({}, s, { id: 's' + i, groupId: 'g', qty: 1, price: 33.333333, fee: 0, shipping: 0 })) }), [['sale', 10000, { biz: 10000 }]]);
+  eq('costs and investors', ev({ expenses: [{ id: 'e', date: '2026-12-15', amount: 12.34, mv: inb }], investments: [{ id: 'i', date: '2026-12-15', amount: 500, mvIn: inb, status: 'Paid', paidDate: '2026-12-16', mv: Object.assign({ c: 55000 }, mv) }] }),
+    [['cost', -1234, { biz: -1234 }], ['investIn', 50000, { biz: 50000 }], ['investOut', -55000, { sav: -55000 }]]);
+  eq('an investor not paid back yet takes nothing out', ev({ investments: [{ id: 'i', date: '2026-12-15', amount: 500, status: 'Unpaid', mv: { s: 'sav', c: 55000 } }] }), []);
+  const o = { status: 'Arrived', date: '2026-12-01', arrival: '2026-12-10', supplier: 'A (test)', items: [{ id: 'a', item: 'Box', qty: 3, cost: 10 }], rec: { who: 'A (test)', date: '2026-12-02', at: '2026-12-03', note: 'x '.repeat(400) } };
+  eq('your own purchase record counts as proof of what you bought', C.orderProof(o).missing, ['payment']);
+  const pdf = new TextDecoder('latin1').decode(C.purchaseRecordPDF(o, {}));
+  eq('and the PDF says it is not an invoice', [pdf.startsWith('%PDF'), /This is not an invoice/.test(pdf), /A \\\(test\\\)/.test(pdf), /INVOICE/.test(pdf)], [true, true, true, false]);
+});
+run('where do I', () => {
+  const W = WhereCore, top = q => (W.find(q)[0] || {}).id;
+  eq('everyday wording finds the right job', ['pay my supplier', 'where do I log a sale', 'boxes arrived', 'customer paid me', 'move money to savings', 'bank statement', 'no receipt', 'tax', 'postage', 'refund', 'update balance', 'invoice'].map(top),
+    ['pay', 'sale', 'arrived', 'paid', 'sweep', 'proof', 'record', 'tax', 'cost', 'refund', 'balances', 'invoice']);
+  eq('every job has its own id, a place and something to do', [new Set(W.JOBS.map(j => j.id)).size === W.JOBS.length, W.JOBS.every(j => j.where && typeof j.go === 'function' && W.GROUPS.includes(j.group))], [true, true]);
+  eq('the shortcuts exist', W.QUICK.every(q => W.JOBS.some(j => j.id === q)), true);
+  eq('nonsense and filler words find nothing', [W.find('zebra').length, W.find('where do i').length], [0, 0]);
 });
 run('money plan', () => {
   const m = { lines: [{ kind: 'in', amountC: 120000, every: 'month' }, { kind: 'need', amountC: 12000, every: 'year' }, { kind: 'fun', amountC: 3000, every: 'week' }], invest: { monthlyC: 50000 }, pots: [{ monthlyC: 10000 }] };

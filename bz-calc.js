@@ -326,12 +326,39 @@ function orderMoney(order) {
   const L = landedCost(order), list = (order && order.payments) || [], sentC = list.reduce((a, p) => a + cents(p.amount), 0);
   return { count: list.length, sentC, goodsC: L.goods, totalC: L.total, toSendC: Math.max(0, L.goods - sentC), overC: list.length ? Math.max(0, sentC - L.total) : 0 };
 }
-// Papers worth having for an order: you paid, the boxes were bought, and a customs bill if there were import costs.
+// Papers worth having for an order: you paid, what was bought (a receipt, or your own record in order.rec), and a customs bill if there were import costs.
 function orderProof(order) {
   if (!order || order.status === 'Cancelled' || order.status === 'Not Ordered') return { need: [], missing: [] };
-  const need = ['payment', 'purchase'].concat(cents(order.duty) || cents(order.importVat) ? ['import'] : []), have = (order.receipts || []).map(r => r.kind);
+  const need = ['payment', 'purchase'].concat(cents(order.duty) || cents(order.importVat) ? ['import'] : []), have = (order.receipts || []).map(r => r.kind).concat(order.rec ? ['purchase'] : []);
   return { need, missing: need.filter(k => have.indexOf(k) < 0) };
 }
+// Everything in the business that moved a bank balance, for the Money page. Worked out from the records themselves,
+// so editing, deleting, restoring or undoing one moves the balance with it and nothing can be counted twice.
+// mv says which account: { s } savings, { b } business account, { s, b } savings with the business account in between. No mv, no effect.
+function moneyEvents(bz) {
+  const out = [], sales = {}, r100 = v => Math.round(fix6(Number(v || 0) * 100));
+  const add = (ref, kind, date, t, mv, c, label, go) => { const acc = mv && (mv.s || mv.b); if (acc && c && date) out.push({ ref, kind, date, t: t || 0, amountC: c, fx: { [acc]: c }, label, go }); };
+  (bz.orders || []).forEach(o => (o.payments || []).forEach(p => add('pay' + p.id, 'order', p.date, p.mv && p.mv.t, p.mv, -r100(p.amount), o.name || o.supplier || 'Order', ['order', o.id])));
+  // Lines of one sale are added up before rounding, so the total matches what the buyer paid.
+  (bz.sales || []).forEach(s => {
+    if (s.cashStatus !== 'received') return;
+    const refund = s.refunded ? Number(s.refundAmount || 0) + Number(s.refundShippingCost || 0) : 0, name = s.item || 'Sale';
+    if (s.mv) {
+      const d = s.cashInDate || s.date, k = (s.groupId || s.id) + '|' + d + '|' + (s.mv.s || s.mv.b), g = sales[k] = sales[k] || { id: s.groupId || s.id, d, mv: s.mv, v: 0, names: [] };
+      g.v += s.qty * s.price - Number(s.fee || 0) - Number(s.shipping || 0) - (s.rmv ? 0 : refund); g.names.push(name);
+    }
+    if (refund && s.rmv) add('ref' + s.id, 'refund', s.refundDate, s.rmv.t, s.rmv, -r100(refund), name, ['sale', s.id]);
+  });
+  Object.keys(sales).forEach(k => { const g = sales[k]; add('sale' + k, 'sale', g.d, g.mv.t, g.mv, r100(g.v), g.names.length > 1 ? g.names.length + ' items' : g.names[0], ['sale', g.id]); });
+  (bz.expenses || []).forEach(e => add('exp' + e.id, 'cost', e.date, e.mv && e.mv.t, e.mv, -r100(e.amount), e.description || 'Cost', ['expense', e.id]));
+  (bz.investments || []).forEach(v => {
+    add('in' + v.id, 'investIn', v.date, v.mvIn && v.mvIn.t, v.mvIn, r100(v.amount), v.name || 'Investor', ['investor', v.id]);
+    if (v.status === 'Paid') add('out' + v.id, 'investOut', v.paidDate, v.mv && v.mv.t, v.mv, -((v.mv && v.mv.c) || 0), v.name || 'Investor', ['investor', v.id]); // the amount is fixed on the day it was paid
+  });
+  return out;
+}
+// What reached you from one sale line: price less fee and postage, and less anything already refunded.
+function saleNetC(s) { return Math.round(fix6((s.qty * s.price - Number(s.fee || 0) - Number(s.shipping || 0) - (s.refunded ? Number(s.refundAmount || 0) + Number(s.refundShippingCost || 0) : 0)) * 100)); }
 // How long orders usually take: the middle of past waits, in days (0 if there's nothing to go on).
 function usualWait(orders) {
   const d = (orders || []).filter(o => o && o.status === 'Arrived' && o.date && o.arrival > o.date).map(o => daysBetween(o.date, o.arrival)).sort((a, b) => a - b);
@@ -555,6 +582,31 @@ function invoicePDF(inv, settings) {
   return buildPDF(pages, `Invoice ${inv.number}`);
 }
 
+// Your own note of a purchase, for when the supplier gives no receipt. It says so at the top: it is not an invoice.
+function purchaseRecordPDF(order, settings) {
+  const b = withDefaults(settings).business, r = order.rec || {}, D = landedCost(order), L = 50, R = 545, pages = []; let ops = [], y = 790;
+  const text = (t, x, size, bold, align, gray) => ops.push({ t, x, y, size, bold, align, gray });
+  const room = h => { if (y - h < 60) { pages.push(ops); ops = []; y = 790; } };
+  const para = (t, size, gray) => wrapText(t, size, R - L).forEach(l => { room(14); text(l, L, size, false, null, gray); y -= size + 3.5; });
+  const head = t => { room(60); y -= 14; text(t, L, 11.5, true); y -= 17; };
+  const row = (k, v) => { const ls = wrapText(v || 'Not recorded', 10, R - 190); room(ls.length * 13); ls.forEach((l, i) => { if (!i) text(k, L, 10, false, null, 0.4); text(l, 190, 10); y -= 13; }); y -= 3; };
+  const sum = (k, c, bold) => { room(16); wrapText(k, 10, 380, bold).forEach((l, i) => { text(l, L, 10, bold); if (!i) text(eur(c), R, 10, bold, 'right'); y -= 13; }); y -= 3; };
+  text('Purchase record', L, 18, true); y -= 20;
+  para('Written by the buyer, because the supplier gave no receipt or invoice. This is not an invoice and was not issued by the supplier.', 10, 0.35); y -= 8;
+  row('Buyer', b.name); if (b.address) row('Address', String(b.address).replace(/\s*\n\s*/g, ', '));
+  row('Bought through', r.who || order.supplier); if (r.where) row('Bought from', r.where);
+  row('Date bought', fmtD(r.date || order.date)); if (order.status === 'Arrived') row('Arrived', fmtD(order.arrival));
+  head('Boxes'); D.lines.forEach(l => sum(`${l.item}, ${l.qty} at ${eur(Math.round(l.unit * 100))}`, l.goodsC));
+  [['Customs duty', D.duty], ['Import VAT', D.importVat], ['Delivery and fees', D.courier]].filter(x => x[1]).forEach(x => sum(x[0], x[1]));
+  ops.push({ line: [L, y + 8, R, y + 8] }); y -= 6; sum('Total cost', D.total, true);
+  const pays = (order.payments || []).slice().sort((a, c) => a.date < c.date ? -1 : 1);
+  head('Money sent'); if (pays.length) pays.forEach(p => sum(`${fmtD(p.date)}${cents(p.amount) < 0 ? ', money back' : ''}${p.from ? ', from ' + String(p.from).toLowerCase() : ''}`, cents(p.amount))); else para('No payments logged.', 10, 0.35);
+  head('Backed up by'); if ((order.receipts || []).length) order.receipts.forEach(f => para(f.name, 10)); else para('No files uploaded yet.', 10, 0.35);
+  if (r.note) { head('Notes'); para(r.note, 10); }
+  y -= 12; room(14); text(`Record written on ${fmtD(r.at)}`, L, 9, false, null, 0.4);
+  pages.push(ops); return buildPDF(pages, 'Purchase record');
+}
+
 // ---------- CSV + ZIP (for the accountant pack) ----------
 // CSV for Excel: UTF-8 with BOM, every field quoted, CRLF line ends.
 function toCSV(rows) { return '﻿' + rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n') + '\r\n'; }
@@ -657,7 +709,7 @@ function canPurge(trashEntry, todayStr) {
 
 const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, myShareFor, checkPeriods, shareMismatches, addDays,
   MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge,
-  cents, saleFigures, periodPL, periodRanges, landedCost, orderLines, orderMoney, orderProof, usualWait,
+  cents, saleFigures, periodPL, periodRanges, landedCost, orderLines, orderMoney, orderProof, moneyEvents, saleNetC, purchaseRecordPDF, usualWait,
   EU_COUNTRIES, isEuCrossBorderB2C, thresholdStatus, thresholdLevel, nextDeadlines, daysBetween,
   incomeTaxOn, uscOn, prsiOn, taxEstimate, marginalRate, stockAt, stockSnapshotTargets,
   invoiceNumber, nextInvoiceSeq, invoiceTotals, duplicateInvoiceNumbers, invoicePDF, buildPDF, textWidth, wrapText,

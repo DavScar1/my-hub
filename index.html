@@ -1756,7 +1756,7 @@ font-family:inherit;color:var(--text);font-size:15px;box-sizing:border-box;}
 }
 
 </style>
-<script src="bz-calc.js?v=14"></script>
+<script src="bz-calc.js?v=15"></script>
 <style id="design-layer">
 /* ============================================================
    DESIGN LAYER — one ramp, one accent per area, quiet chrome.
@@ -1784,7 +1784,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
 
 /* ---------- Sidebar: the densest part, on a 4px rhythm ---------- */
 .sidebar{width:256px;background:#f3f3f1;border-right:1px solid var(--hair);}
-.main{margin-left:256px;}
+.main{margin-left:256px;min-width:0;}
 .sidebar-header{padding:20px 16px 12px;border-bottom:none;}
 .sidebar-header h1{font-size:17px;font-weight:600;line-height:20px;}
 .sidebar-header p{font-size:13px;line-height:16px;color:var(--text-muted);margin-top:4px;}
@@ -2565,6 +2565,46 @@ ul.mn-note{padding-left:18px;}
 .so-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px;align-items:end;}
 .so-three .form-group{margin:0;}
 .so-last{margin-top:16px;}
+.so-add #so-say{grid-column:1/-1;}
+.so-say{margin:4px 0 0;font-size:15px;line-height:22px;color:var(--text);}
+.so-say.warn{color:#8a4b00;}
+.so-add form .so-had,.bz .modal .so-had{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;font-size:15px;line-height:22px;font-weight:400;color:var(--text);}
+.so-add .so-had input,.bz .modal .so-had input{width:18px;height:18px;margin:2px 0 0;flex:none;}
+.so-kind-b{display:flex;gap:8px;flex:none;}
+.so-rec{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:15px;line-height:22px;}
+.so-rec span{flex:1 1 240px;min-width:0;overflow-wrap:anywhere;}
+.so-rform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 4px;}
+.so-rform .w{grid-column:1/-1;}
+.so-rform label{display:grid;gap:4px;min-width:0;margin:0;font-size:14px;font-weight:500;color:var(--text-secondary);}
+.so-rform input,.so-rform textarea{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:15px;color:var(--text);}
+.so-rform .so-hint{margin:0;}
+#sales-list,#cf-list{overflow-x:auto;} /* wide tables scroll inside their card, not the page */
+.mn-moves td:first-child{white-space:nowrap;}
+.cf-bank{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--hair);font-size:15px;line-height:22px;}
+#toast{position:fixed;left:50%;bottom:24px;z-index:10000;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:12px 16px;border-radius:12px;background:#22221f;color:#fff;font-size:15px;line-height:22px;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;visibility:hidden;transform:translate(-50%,8px);transition:opacity .16s ease-out,transform .16s ease-out,visibility .16s;}
+#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0);}
+#toast button{padding:2px 0;border:0;background:none;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+#toast button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px;}
+.card.wh-card{padding:16px 20px;margin-bottom:20px;}
+.wh-card h3{margin:0 0 12px;font-size:16px;line-height:22px;font-weight:600;}
+.wh-quick{display:flex;flex-wrap:wrap;gap:8px;}
+.wh-quick .btn{margin:0;}
+#wh-modal{align-items:flex-start;padding:8vh 16px 16px;}
+#wh-modal .modal{display:flex;flex-direction:column;width:100%;max-width:600px;max-height:80vh;padding:20px 12px 8px;overflow:hidden;}
+#wh-modal h3{margin:0 8px 12px;font-size:20px;line-height:28px;font-weight:600;}
+#wh-q{flex:none;width:auto;height:44px;margin:0 8px 8px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font:inherit;font-size:16px;color:var(--text);}
+#wh-list{overflow-y:auto;padding-bottom:8px;}
+#wh-list h4{margin:12px 8px 4px;font-size:14px;line-height:20px;font-weight:600;color:var(--text-secondary);}
+#wh-list ul{list-style:none;margin:0;padding:0;}
+#wh-list button{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:2px 12px;align-items:center;width:100%;padding:10px 8px;border:0;border-radius:8px;background:none;font:inherit;font-size:16px;line-height:22px;text-align:left;color:var(--text);cursor:pointer;}
+#wh-list button:hover{background:#f6f6f4;}
+#wh-list button:focus-visible,#wh-q:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+#wh-list small{font-size:14px;color:var(--text-secondary);}
+#wh-list .ic{color:var(--text-muted);}
+#wh-list p{margin:12px 8px;font-size:15px;color:var(--text-secondary);}
+.wh-flash{outline:3px solid #2f6fd6!important;outline-offset:4px;border-radius:8px;}
+@media (max-width:600px){#wh-list button{grid-template-columns:minmax(0,1fr) 16px;}#wh-list button small{grid-row:2;grid-column:1;}#wh-list button .ic{grid-row:1/3;grid-column:2;}.so-rform{grid-template-columns:minmax(0,1fr);}.so-kind-h{flex-wrap:wrap;}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none;}}
 @media (max-width:860px){.so-row{grid-template-columns:minmax(0,1fr) auto 16px;gap:8px 12px;}.so-row:not(.gap) .so-tags{grid-column:1/3;grid-row:2;justify-content:flex-start;}.bz .so-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px;}.so-stats>div:nth-child(odd){border-left:0;}}
 @media (max-width:600px){.so-btns{width:100%;}.so-btns .btn{flex:1;justify-content:center;}.so-tabs{width:100%;}.so-tabs button{flex:1;padding:0 8px;}.so-steps{grid-template-columns:repeat(2,1fr);}.so-three,.so-add form{grid-template-columns:minmax(0,1fr);}.so-add input,.so-add select,.so-act input{font-size:16px;}.so-act label,.so-act .btn{width:100%;justify-content:center;}.so-act label{justify-content:stretch;}}
 </style>
@@ -2614,6 +2654,7 @@ ul.mn-note{padding-left:18px;}
 
   <!-- Cross-mode nav (always visible) -->
   <div class="sidebar-nav-pinned" style="border-bottom:1px solid var(--border-light);">
+    <button class="nav-item" onclick="whereOpen()"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></span>Where do I…</button>
     <button class="nav-item" onclick="showPage('calendar')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>Calendar</button>
     <button class="nav-item" onclick="showPage('gc')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-calendar-days"/></svg></span>Google Calendar</button>
     <button class="nav-item" onclick="showPage('insights')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-chart-column"/></svg></span>Insights</button>
@@ -4073,6 +4114,7 @@ ul.mn-note{padding-left:18px;}
   <!-- Business (ported from the old Pokémon Resell Hub) -->
 <div class="page bz" id="page-b-dashboard">
       <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Dashboard</h2><p>Revenue, profit, stock and upcoming orders</p></div><div class="ph-actions"><div class="tabs pv-toggle no-print" role="group" aria-label="Profit shown"><button class="tab-btn" data-pv="before" onclick="setProfitView(false)" title="Profit from sales only">Before expenses</button><button class="tab-btn" data-pv="after" onclick="setProfitView(true)" title="Profit from sales minus your share of expenses">After expenses</button></div><button class="btn btn-primary no-print" onclick="openTaxReport()">Tax report</button></div></div>
+      <div class="card wh-card" id="dash-do"></div>
       <div id="dash-period-alert"></div>
       <div id="dash-thresholds" class="thr-wrap"></div>
       <div class="grid-4" style="margin-bottom:20px;">
@@ -4163,7 +4205,7 @@ ul.mn-note{padding-left:18px;}
         <div class="stat-card"><div class="stat-value" id="cf-onhand">€0</div><div class="stat-label">Unsold stock</div><div class="stat-sub">Arrived, not sold</div></div>
         <div class="stat-card"><div class="stat-value" id="cf-awaiting">€0</div><div class="stat-label">Awaiting payment</div><div class="stat-sub">Your profit, not confirmed</div></div>
         <div class="stat-card"><div class="stat-value" id="cf-net">€0</div><div class="stat-label">Your profit</div><div class="stat-sub">Your share · sold &amp; paid, after cost</div></div>
-        <div class="stat-card"><div class="stat-value" id="cf-balance">€0</div><div class="stat-label">Current balance</div><div class="stat-sub" id="cf-balance-sub">All time</div></div>
+        <div class="stat-card"><div class="stat-value" id="cf-balance">€0</div><div class="stat-label">Sales less orders</div><div class="stat-sub" id="cf-balance-sub">All time</div></div>
       </div>
 
       <div class="cf-pipeline" id="cf-pipeline"></div>
@@ -5641,6 +5683,21 @@ function showPage(id) {
   if (typeof renderPage === 'function') renderPage(id);
   closeSidebar();
   window.scrollTo(0, 0);
+}
+
+// A short message at the bottom of the screen. actions: [[label, function]]
+let _toastTimer = null;
+function showToast(text, actions) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el);
+    const hold = () => clearTimeout(_toastTimer), go = () => { hold(); _toastTimer = setTimeout(() => el.classList.remove('on'), 4000); };
+    el.addEventListener('pointerenter', hold); el.addEventListener('pointerleave', go); el.addEventListener('focusin', hold); el.addEventListener('focusout', go);
+  }
+  el.textContent = ''; const p = document.createElement('span'); p.textContent = text; el.appendChild(p);
+  (actions || []).forEach(([label, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { el.classList.remove('on'); fn(); }; el.appendChild(b); });
+  el.classList.add('on'); clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('on'), actions && actions.length ? 12000 : 4000);
 }
 
 function toggleSidebar() {
@@ -16888,13 +16945,12 @@ setInterval(initDateGreeting,60000);
     <h3 id="exp-modal-title">Add expense</h3>
     <input type="hidden" id="exp-id">
     <div class="form-row">
-      <div class="form-group"><label>Date</label><input type="date" id="exp-date" oninput="expPeriodHint()"></div>
-      <div class="form-group"><label>Amount (€)</label><input type="number" id="exp-amount" step="0.01" min="0" placeholder="0.00"></div>
+      <div class="form-group"><label>Date</label><input type="date" id="exp-date" oninput="expPeriodHint();expSay()"></div>
+      <div class="form-group"><label>Amount (€)</label><input type="number" id="exp-amount" step="0.01" min="0" placeholder="0.00" oninput="expSay()"></div>
     </div>
     <div class="form-group"><label>Category</label><select id="exp-category"></select></div>
     <div class="form-group"><label>Description</label><input type="text" id="exp-desc" placeholder="e.g. 200 toploaders, table at Dublin card show"></div>
-    <div class="form-group"><label>Paid from</label><input type="text" id="exp-paidfrom" list="exp-paidfrom-list" placeholder="e.g. Business account, Personal card, Cash">
-      <datalist id="exp-paidfrom-list"></datalist></div>
+    <div class="form-group"><label for="exp-paidfrom">Paid from</label><select id="exp-paidfrom" onchange="expSay()"></select><div id="exp-say"></div></div>
     <div class="form-group"><label>Notes <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label><input type="text" id="exp-notes"></div>
     <div id="exp-receipt-slot"></div>
     <div id="exp-period-hint" class="bzset-note" style="margin-top:4px;"></div>
@@ -17063,6 +17119,7 @@ function save(skipUndoSnapshot) {
   }
   _lastPersisted = JSON.stringify(rawStore());
   auditRecord();
+  if (window.mnSettle) mnSettle(); // bank balances follow the records, undo included
   window.save();
   renderCurrentPage();
   updateUndoButtonState();
@@ -17229,15 +17286,17 @@ function markSaleCashReceived(id){
   if (!s) return;
   s.cashStatus = 'received';
   s.cashInDate = todayISO();
+  const c = BzCalc.saleNetC(s), mv = mvIn(c, s.cashInDate); if (mv) s.mv = mv;
   logActivity(`Marked cash received: ${s.item} × ${s.qty} — ${fmtMoney(saleRevenue(s))}`);
   save();
+  if (mv) showToast(`${soC(c)} added to ${mnAccs().b.name}, after fees and postage.`, [['Move to savings', () => { showPage('money'); mnMove(); }], ['Don\'t add it', () => bzLeave('sale', id)]]);
 }
 
 function markSaleCashPending(id){
   const s = BZ.sales.find(x => x.id === id);
   if (!s) return;
   s.cashStatus = 'pending';
-  s.cashInDate = '';
+  s.cashInDate = ''; delete s.mv; delete s.rmv;
   logActivity(`Marked cash awaiting: ${s.item} × ${s.qty} — ${fmtMoney(saleRevenue(s))}`);
   save();
 }
@@ -17709,6 +17768,7 @@ function saveSale(){
       // Converted from an already-agreed, already-paid deal — no need to wait on confirmation.
       data.cashStatus = 'received';
       data.cashInDate = todayISO();
+      const mv = mvIn(BzCalc.saleNetC(data), data.cashInDate); if (mv) data.mv = mv;
     } else {
       data.cashStatus = 'unshipped';
       data.cashInDate = '';
@@ -17883,13 +17943,13 @@ function saveMultiSale(){
   const feePerItem = totalFee / n;
   const revenueByRow = allocateMultiSaleRevenue(rows, totalRevenue);
 
-  let cashStatus = 'unshipped', cashInDate = '';
+  let cashStatus = 'unshipped', cashInDate = '', mv = null;
   if (editGroupId) {
     // Reverse the old inventory deduction, then remove the old rows outright (this is an
     // edit, not a delete, so they shouldn't land in Recently Deleted) before recreating them.
     const oldMembers = BZ.sales.filter(s => s.groupId === editGroupId);
     if (oldMembers.length) {
-      if (oldMembers.every(saleCashReceived)) { cashStatus = 'received'; cashInDate = oldMembers[0].cashInDate || todayISO(); }
+      if (oldMembers.every(saleCashReceived)) { cashStatus = 'received'; cashInDate = oldMembers[0].cashInDate || todayISO(); mv = oldMembers.every(x => x.mv) ? oldMembers[0].mv : null; }
       else if (oldMembers.every(s => salePaymentStage(s) === 'unshipped')) { cashStatus = 'unshipped'; }
       else { cashStatus = 'pending'; }
     }
@@ -17913,6 +17973,7 @@ function saveMultiSale(){
       orderId: orderId || '', orderItemId: orderItemId || '',
       groupId, __order: idx, loggedBy: currentUserEmail(), cashStatus, cashInDate, profitShare: shareForDate(date), ...fulfil.fields,
     };
+    if (mv) data.mv = Object.assign({}, mv);
     if (!data.orderId) {
       const match = findAvailableOrderItem(r.item, r.qty, date);
       if (match) { data.orderId = match.o.id; data.orderItemId = match.it.id; }
@@ -17980,6 +18041,8 @@ function saveRefund(){
   s.refundDate = document.getElementById('refund-date').value || todayISO();
   s.refundNotes = document.getElementById('refund-notes').value.trim();
   s.refundRestocked = nowRestocked;
+  const refundC = Math.round((refundAmount + refundShippingCost) * 100);
+  let out = null; if (!isEdit && saleCashReceived(s) && (out = mvOut(refundC, s.refundDate))) s.rmv = out.mv;
 
   // Only touch Inventory if the restock checkbox actually changed -- covers both "forgot to
   // check it the first time" (now ticking it) and "changed my mind" (now unticking it).
@@ -18003,13 +18066,14 @@ function saveRefund(){
   logActivity(`${isEdit ? 'Edited' : 'Processed'} refund: ${s.item} × ${s.qty} — ${fmtMoney(refundAmount)} back to buyer${refundShippingCost ? ` + ${fmtMoney(refundShippingCost)} return label` : ''}`);
   closeModal('refund-modal');
   save();
+  if (out) showToast(`${soC(refundC)} taken off ${out.name}.`, [['Don\'t take it off', () => bzLeave('refund', id)]]);
 }
 
 function undoRefund(id){
   const s = BZ.sales.find(x => x.id === id);
   if (!s) return;
   if (!confirm('Undo this refund? Revenue and profit will go back to normal. (Any inventory added back from restocking will NOT be automatically removed.)')) return;
-  s.refunded = false;
+  s.refunded = false; delete s.rmv;
   logActivity(`Undid refund: ${s.item} × ${s.qty}`);
   save();
 }
@@ -18248,14 +18312,17 @@ function renderCashFlow(){
   document.getElementById('cf-baseline-banner').innerHTML = baselineDate ? `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div><strong>Starting balance: ${fmtMoney(BZ.balanceBaseline||0)}</strong> as of ${fmtDate(baselineDate)}
-        <div style="color:var(--text-secondary);font-size:14px;margin-top:2px;">Current Balance only counts cash in/out from after this date — but every order and sale below still shows up and can still be actioned, whenever it happened.</div></div>
+        <div style="color:var(--text-secondary);font-size:14px;margin-top:2px;">Sales less orders counts from this date. Every order and sale still shows below.</div></div>
       <button class="btn btn-secondary btn-sm" onclick="openBalanceModal()">Edit</button>
     </div>` : `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div><strong>No starting balance set</strong>
-        <div style="color:var(--text-secondary);font-size:14px;margin-top:2px;">Current Balance is tracking your full order/sale history. Once your historical supplier orders are hard to fully reconstruct, set a starting balance to switch to simple cash-in/cash-out from a known date.</div></div>
+        <div style="color:var(--text-secondary);font-size:14px;margin-top:2px;">Sales less orders covers everything you've ever logged. Set a starting balance to count from a date you choose.</div></div>
       <button class="btn btn-secondary btn-sm" onclick="openBalanceModal()">Set starting balance</button>
     </div>`;
+  const A = window.mnAccs && mnAccs(), bank = document.createElement('p'); bank.className = 'cf-bank';
+  bank.innerHTML = `${A ? `<span>In the bank: ${[A.s, A.b].filter(x => x && x.known).map(x => `<strong>${soC(x.c)}</strong> in ${escapeHtml(x.name)}`).join(', ') || 'no balances entered yet'}</span>` : '<span>Your real bank balances are kept on the Money page</span>'}<button type="button" class="so-link" onclick="showPage('money')">Open Money</button>`;
+  document.getElementById('cf-baseline-banner').appendChild(bank);
 
   // The pipeline/order cards below always show every order, regardless of the baseline — you
   // still need to log sales and mark payments against stock you bought before that date. Only
@@ -18298,8 +18365,8 @@ function renderCashFlow(){
   document.getElementById('cf-net').textContent = fmtMoney(totalProfit);
   document.getElementById('cf-balance').textContent = fmtMoney(currentBalance);
   document.getElementById('cf-balance-sub').textContent = baselineDate
-    ? `Since ${fmtDate(baselineDate)}: baseline + received − paid`
-    : 'All-time: received − paid to suppliers';
+    ? `Since ${fmtDate(baselineDate)}, not a bank balance`
+    : 'All time, not a bank balance';
 
   // ---- Pipeline strip ----
   document.getElementById('cf-pipeline').innerHTML = `
@@ -18354,7 +18421,7 @@ function renderCashFlow(){
     let action = '';
     if (stage === 'notyet') {
       action = o.status === 'Not Ordered'
-        ? `<button class="btn btn-secondary btn-sm" style="margin-top:12px;width:100%;" onclick="markOrderPlaced('${o.id}')">Mark as ordered</button>`
+        ? `<button class="btn btn-secondary btn-sm" style="margin-top:12px;width:100%;" onclick="bzPay('${o.id}')">Pay for this order</button>`
         : `<div class="cf-card-sub" style="margin-top:12px;">Becomes "Ordered" automatically on ${fmtDate(o.date)}.</div>`;
     } else if (stage === 'ordered') {
       action = `<button class="btn btn-secondary btn-sm" style="margin-top:12px;width:100%;" onclick="markOrderArrived('${o.id}')">Mark arrived</button>`;
@@ -18448,13 +18515,63 @@ function changeCalMonth(delta){
 // Files are stored once in the private receipts store and listed on every order they cover; the rest sit in BZ.docs.
 const DOC_KINDS = {
   payment: ['Proof you paid', 'Bank statement or transfer screenshot'],
-  purchase: ['Proof of purchase', 'Shop receipt or invoice for the boxes'],
+  purchase: ['Purchase record', 'What you bought and through who. No receipt needed'],
   import: ['Customs and delivery', 'Customs bill, courier invoice or tracking'],
   other: ['Anything else', 'Messages, agreements or photos'],
 };
 const DOC_ACCEPT = 'image/*,application/pdf,.csv,.xlsx';
-const PAY_FROM = ['Business account', 'Revolut', 'Cash', 'Other'];
-const _so = { view: 'orders', id: null, up: null, doc: null };
+const PAY_FROM = ['Savings', 'Business account', 'Cash', 'Other'];
+const payLabel = v => v === 'Savings' ? 'Savings, through the business account' : v || '';
+const _so = { view: 'orders', id: null, up: null, doc: null, rec: false };
+
+// ---- bank balances ----
+// A payment keeps which account it touched (mv). Money works the balances out from these records, so each one counts once.
+function bzMoneyEvents() { return BzCalc.moneyEvents(BZ); }
+function mvFrom(from) {
+  const A = window.mnAccs && mnAccs(); if (!A) return null;
+  if (from === 'Savings' && A.s) return Object.assign({ s: A.s.id, t: Date.now() }, A.b ? { b: A.b.id } : {});
+  return from === 'Business account' && A.b ? { b: A.b.id, t: Date.now() } : null;
+}
+const mvLive = (mv, date, c) => mv && c && ['yes', 'same'].includes(mnSay(mv, date, c).state) ? mv : null; // a newer balance already includes it
+function mvIn(c, date) { return mvLive(mvFrom('Business account'), date, c); }
+function mvOut(c, date) {
+  const A = window.mnAccs && mnAccs(); if (!A) return null;
+  const mv = mvLive(mvFrom(A.s && !(A.b && A.b.c >= c) ? 'Savings' : 'Business account'), date, -c); return mv && { mv, name: mnSay(mv, date, -c).name };
+}
+// Says what a payment will do before it's saved. If a balance was typed in on the same day, only the user knows whether it's already in there.
+function bzSay(id, from, date, c) {
+  const el = document.getElementById(id), mv = mvFrom(from), had = document.getElementById(id + '-had'); if (!el) return;
+  const r = mv && c && date ? mnSay(mv, date, c) : null, on = had && had.checked;
+  if (!r || !r.text) { el.innerHTML = ''; return; }
+  el.innerHTML = `<p class="so-say ${r.below && !on ? 'warn' : ''}">${escapeHtml(on ? 'Balances stay as they are.' : r.text)}${r.below && !on ? ' That\'s below zero, so check the balance is up to date first.' : ''}</p>${r.state === 'same' ? `<label class="so-had"><input type="checkbox" id="${id}-had"${on ? ' checked' : ''}> The balance I entered that day already includes this</label>` : ''}`;
+}
+function mvSaid(id, from, date, c) { const had = document.getElementById(id + '-had'); return had && had.checked ? null : mvLive(mvFrom(from), date, c); }
+function bzLeave(kind, id) {
+  const x = (kind === 'sale' || kind === 'refund' ? BZ.sales : BZ.investments).find(y => y.id === id); if (!x) return;
+  delete x[{ refund: 'rmv', investIn: 'mvIn' }[kind] || 'mv']; logActivity(`Left bank balances alone: ${x.item || x.name}`); save(); showToast('Bank balances left as they were');
+}
+function bzOpenRef(kind, id) {
+  bzGo({ order: 'b-calendar', sale: 'b-sales', expense: 'b-expenses', investor: 'b-investors' }[kind]);
+  if (kind === 'order') soOpen(id); if (kind === 'expense') openExpenseModal(id);
+}
+function bzGo(page) { if (currentMode !== 'business') setMode('business'); showPage(page); }
+// One way in to each order job, from anywhere in the hub: opens the right order, or the list if there's a choice.
+function soPick1(list, none, many, then) {
+  _so.view = 'orders'; bzGo('b-calendar');
+  if (list.length === 1) { soOpen(list[0].id); if (then) then(); }
+  else if (list.length) showToast(many); else showToast(none, [['New order', () => openOrderModal()]]);
+}
+const soFocus = id => { const el = document.getElementById(id); if (el) { const d = el.closest('details'); if (d) d.open = true; el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } };
+function bzPay(id) {
+  const list = id ? BZ.orders.filter(o => o.id === id) : BZ.orders.filter(o => ['notyet', 'ordered'].includes(orderStage(o)) && BzCalc.orderMoney(o).toSendC > 0);
+  soPick1(list, 'No open order to pay for. Start one first.', 'Open the order you\'re paying for', () => soFocus('so-amt'));
+}
+function bzArrive() { soPick1(BZ.orders.filter(o => orderStage(o) === 'ordered'), 'Nothing is on the way right now.', 'Open the order that arrived', () => soFocus('so-arr')); }
+function bzRecord() {
+  const list = BZ.orders.filter(o => o.status !== 'Cancelled' && soProof(o).missing.includes('purchase'));
+  if (list.length > 1) { _so.view = 'docs'; bzGo('b-calendar'); showToast('Open an order to fill in its record'); return; }
+  soPick1(list, 'Every order has a purchase record.', '', () => soRec(true));
+}
 const soOrder = id => BZ.orders.find(o => o.id === id);
 const soIc = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const soN = (n, w, more) => `${n} ${n === 1 ? w : more || w + 's'}`;
@@ -18471,7 +18588,7 @@ function soNext(o) {
   if (late) return `${soN(late, 'day')} late. Ask your supplier where it is`;
   if (!m.count) return 'Next: log what you sent';
   if (m.toSendC) return `${soC(m.toSendC)} still to send`;
-  if (soProof(o).missing.includes('purchase')) return 'Next: get proof of purchase';
+  if (soProof(o).missing.includes('purchase')) return 'Next: fill in the purchase record';
   return `Due ${fmtDate(o.arrival)}`;
 }
 // For the Business map.
@@ -18505,14 +18622,14 @@ function soRow(o) {
     ${soIc('chevron-right')}</button></li>`;
 }
 function soOrdersHtml() {
-  if (!BZ.orders.length) return `<div class="card so-empty"><h3>No orders yet</h3><p>Start one when you agree a purchase with your supplier. Then log what you send and keep the proof in one place.</p><button class="btn btn-primary" onclick="openOrderModal()">New order</button></div>`;
+  if (!BZ.orders.length) return `<div class="card so-empty"><h3>No orders yet</h3><p>Start one when you agree a purchase with your supplier. Then log what you send. Your savings balance follows, and the proof stays in one place.</p><button class="btn btn-primary" onclick="openOrderModal()">New order</button></div>`;
   const open = o => ['notyet', 'ordered'].includes(orderStage(o)), by = [...BZ.orders].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const card = (t, l, none) => `<section class="card so-card"><h3>${t}</h3>${l.length ? `<ul class="so-list">${l.map(soRow).join('')}</ul>` : `<p class="so-none">${none}</p>`}</section>`;
   return card('In progress', by.filter(open), 'Nothing on the way right now.') + (by.some(o => !open(o)) ? card('Past orders', by.filter(o => !open(o)), '') : '');
 }
 
 // ---- one order ----
-function soOpen(id) { _so.id = id; _so.up = null; soPaint(); openModalEl('so-modal'); const h = document.getElementById('so-h'); if (h) h.focus({ preventScroll: true }); }
+function soOpen(id) { _so.id = id; _so.up = null; _so.rec = false; soPaint(); openModalEl('so-modal'); const h = document.getElementById('so-h'); if (h) h.focus({ preventScroll: true }); }
 function soClose() {
   closeModal('so-modal'); const id = _so.id; _so.id = null;
   const b = document.querySelector(`.so-row[data-id="${id}"]`); if (b) b.focus({ preventScroll: true });
@@ -18537,7 +18654,7 @@ function soPaint() {
 }
 function soPaintSteps(o) {
   const m = BzCalc.orderMoney(o), st = orderStage(o), here = !['notyet', 'ordered'].includes(st), files = k => (o.receipts || []).some(r => docKind(r) === k), sold = orderTotalSoldQty(o), q = orderTotalQty(o);
-  const steps = [['Money sent', m.count ? !m.toSendC : here], ['Proof of purchase', files('purchase')], ['Boxes arrived', here], [`Sold ${sold} of ${q}`, here && orderFullySold(o)]];
+  const steps = [['Money sent', m.count ? !m.toSendC : here], ['Purchase record', !!o.rec || files('purchase')], ['Boxes arrived', here], [`Sold ${sold} of ${q}`, here && orderFullySold(o)]];
   document.getElementById('so-steps').innerHTML = st === 'cancelled' ? '<p class="so-none">This order was cancelled.</p>'
     : `<ol class="so-steps">${steps.map(([t, d]) => `<li class="${d ? 'done' : ''}"><i>${d ? soIc('check') : ''}</i><span>${t}<span class="sr-only">${d ? ', done' : ', not yet'}</span></span></li>`).join('')}</ol>`;
 }
@@ -18546,15 +18663,20 @@ function soPaintMoney() {
   const m = BzCalc.orderMoney(o), list = [...(o.payments || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   const line = !m.count ? `Nothing logged yet. The boxes cost ${soC(m.goodsC)}.` : m.toSendC ? `${soC(m.sentC)} sent. ${soC(m.toSendC)} still to send for the boxes.`
     : m.overC ? `${soC(m.sentC)} sent, ${soC(m.overC)} more than the order cost. Ask for it back, or agree it counts towards the next order.` : `${soC(m.sentC)} sent. The boxes are paid for.`;
+  const A = window.mnAccs && mnAccs(), def = A && A.s && !(A.b && m.toSendC && A.b.c >= m.toSendC) ? 'Savings' : 'Business account';
   el.innerHTML = `<h4>Money sent</h4><p class="so-line ${m.overC ? 'warn' : ''}">${line}</p>
-    ${list.length ? `<ul class="so-pays">${list.map(p => `<li><span>${fmtDate(p.date)}<small>${escapeHtml([num(p.amount) < 0 ? 'Money back' : '', p.from, p.note].filter(Boolean).join(', '))}</small></span><strong>${fmtMoney(num(p.amount))}</strong><button type="button" class="icon-btn" aria-label="Remove the ${fmtMoney(num(p.amount))} payment" onclick="soPayRemove('${p.id}')">${soIc('trash-2')}</button></li>`).join('')}</ul>` : ''}
-    <details class="so-add"${m.count && !m.toSendC ? '' : ' open'}><summary>Log a payment</summary><form onsubmit="soPay(event)">
+    ${list.length ? `<ul class="so-pays">${list.map(p => `<li><span>${fmtDate(p.date)}<small>${escapeHtml([num(p.amount) < 0 ? 'Money back' : '', payLabel(p.from), p.note].filter(Boolean).join(', '))}</small></span><strong>${num(p.amount) < 0 ? '+' : ''}${fmtMoney(Math.abs(num(p.amount)))}</strong><button type="button" class="icon-btn" aria-label="Remove the ${fmtMoney(num(p.amount))} payment" onclick="soPayRemove('${p.id}')">${soIc('trash-2')}</button></li>`).join('')}</ul>` : ''}
+    <details class="so-add"${m.count && !m.toSendC ? '' : ' open'}><summary>Log a payment</summary><form onsubmit="soPay(event)" oninput="soSay()">
       <label>Amount (€)<input type="number" step="0.01" min="0.01" id="so-amt" required inputmode="decimal" value="${m.toSendC ? (m.toSendC / 100).toFixed(2) : ''}"></label>
       <label>Date<input type="date" id="so-pdate" required max="${todayISO()}" value="${todayISO()}"></label>
-      <label>Paid from<select id="so-from">${PAY_FROM.map(x => `<option>${x}</option>`).join('')}</select></label>
+      <label>Paid from<select id="so-from">${PAY_FROM.map(x => `<option value="${x}"${x === def ? ' selected' : ''}>${payLabel(x)}</option>`).join('')}</select></label>
       <label>Type<select id="so-type"><option value="1">Sent to supplier</option><option value="-1">Money back to me</option></select></label>
-      <button class="btn btn-secondary">Log payment</button></form></details>`;
-  soPaintSteps(o);
+      <div id="so-say"></div>
+      <button class="btn btn-primary">Log payment</button></form></details>`;
+  soSay(); soPaintSteps(o);
+}
+function soSay() {
+  const v = id => document.getElementById(id).value; bzSay('so-say', v('so-from'), v('so-pdate'), Math.round(num(v('so-amt')) * 100) * (v('so-type') === '-1' ? 1 : -1));
 }
 function docRowHtml(r, sub) {
   return `<li class="so-file">${soIc(/^image\//.test(r.type) ? 'file' : 'file-text')}<span><button type="button" class="so-link" onclick="viewReceipt('${r.id}')">${escapeHtml(r.name)}</button>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</span><button type="button" class="icon-btn" aria-label="Edit ${escapeHtml(r.name)}" onclick="soDoc('${r.id}')">${soIc('pencil')}</button></li>`;
@@ -18565,11 +18687,35 @@ function soPaintFiles() {
   el.innerHTML = `<h4>Proof and paperwork</h4><ul class="so-kinds">${Object.keys(DOC_KINDS).map(k => {
     const files = all.filter(r => docKind(r) === k), miss = P.missing.includes(k), up = _so.up && _so.up.kind === k && _so.up.order === o.id ? _so.up : null;
     return `<li class="so-kind" ondragover="soDrag(event,1)" ondragleave="soDrag(event,0)" ondrop="soDrop(event,'${k}')"><div class="so-kind-h"><span>${DOC_KINDS[k][0]}${miss ? ' <b>Missing</b>' : ''}<small>${DOC_KINDS[k][1]}</small></span>
-      <label class="btn btn-secondary btn-sm rcpt-add">Add file<span class="sr-only"> for ${DOC_KINDS[k][0]}</span><input type="file" accept="${DOC_ACCEPT}" multiple onchange="soPick(this,'${k}')"></label></div>
+      <div class="so-kind-b">${k === 'purchase' && !o.rec && !_so.rec ? '<button type="button" class="btn btn-secondary btn-sm" onclick="soRec(true)">Fill in</button>' : ''}<label class="btn btn-secondary btn-sm rcpt-add">Add file<span class="sr-only"> for ${DOC_KINDS[k][0]}</span><input type="file" accept="${DOC_ACCEPT}" multiple onchange="soPick(this,'${k}')"></label></div></div>
+      ${k === 'purchase' ? soRecHtml(o) : ''}
       ${files.length ? `<ul>${files.map(r => { const n = BZ.orders.filter(x => (x.receipts || []).some(y => y.id === r.id)).length; return docRowHtml(r, n > 1 ? `Covers ${n} orders` : ''); }).join('')}</ul>` : ''}
       ${up ? `<p class="so-up ${up.bad ? 'bad' : ''}" role="status">${escapeHtml(up.text)}</p>` : ''}</li>`; }).join('')}</ul>
     <p class="so-hint">Drop files on a row or press Add file. Photos, PDFs, CSV and Excel work, up to about 4 MB. Uploads stay in your private records for good, so cover anything you don't want kept.</p>`;
   soPaintSteps(o);
+}
+// Your own record of the purchase, for when the supplier gives nothing in writing.
+function soRecHtml(o) {
+  const r = o.rec || {}, e = v => escapeHtml(v || '');
+  if (!_so.rec) return o.rec ? `<div class="so-rec"><span>Bought through ${e(r.who)}${r.where ? `, from ${e(r.where)}` : ''}, on ${fmtDate(r.date)}</span><button type="button" class="so-link" onclick="soRec(true)">Edit</button><button type="button" class="so-link" onclick="soRecPdf()">Download</button></div>` : '';
+  return `<form class="so-rform" onsubmit="soRecSave(event)"><label>Who bought the boxes for you<input type="text" id="so-rwho" required maxlength="80" value="${e(r.who || o.supplier)}"></label>
+    <label>Date they were bought<input type="date" id="so-rdate" required max="${todayISO()}" value="${r.date || (o.date > todayISO() ? todayISO() : o.date) || todayISO()}"></label>
+    <label class="w">Shop or place, if you know it<input type="text" id="so-rwhere" maxlength="80" value="${e(r.where)}"></label>
+    <label class="w">Anything that backs it up<textarea id="so-rnote" rows="2" maxlength="500" placeholder="Agreed by message, photos of the boxes, tracking number">${e(r.note)}</textarea></label>
+    <p class="so-hint w">The boxes, prices and payments are filled in from this order. It's your own note, not an invoice. Revenue expects receipts, so a record like this with your bank transfer is weaker proof. Ask an accountant if it's enough for you.</p>
+    <div class="so-btns w"><button class="btn btn-primary btn-sm">Save record</button><button type="button" class="btn btn-secondary btn-sm" onclick="soRec(false)">Cancel</button></div></form>`;
+}
+function soRec(on) { _so.rec = on; soPaintFiles(); if (on) soFocus('so-rwho'); }
+function soRecSave(ev) {
+  ev.preventDefault(); const o = soOrder(_so.id), v = id => document.getElementById(id).value.trim(); if (!o || !v('so-rwho')) return;
+  o.rec = { who: v('so-rwho'), date: v('so-rdate'), where: v('so-rwhere'), note: v('so-rnote'), at: (o.rec && o.rec.at) || todayISO() };
+  _so.rec = false; logActivity(`Filled in purchase record: ${orderDisplayName(o)}`); save(); soPaintFiles(); showToast('Purchase record saved');
+}
+const recPdf = o => BzCalc.purchaseRecordPDF(Object.assign({}, o, { payments: (o.payments || []).map(p => Object.assign({}, p, { from: payLabel(p.from) })) }), { business: bzSettings().business });
+function soRecPdf() {
+  const o = soOrder(_so.id); if (!o || !o.rec) return;
+  const url = URL.createObjectURL(new Blob([recPdf(o)], { type: 'application/pdf' })), a = document.createElement('a');
+  a.href = url; a.download = `${BzCalc.safeFileName('Purchase record ' + orderDisplayName(o))}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 function soDrag(ev, on) { ev.preventDefault(); ev.currentTarget.classList.toggle('drop', !!on); }
 function soDrop(ev, kind) { soDrag(ev, 0); soSend([...ev.dataTransfer.files], kind); }
@@ -18583,20 +18729,22 @@ async function soSend(files, kind) {
 function soPay(ev) {
   ev.preventDefault(); const v = id => document.getElementById(id).value, o = soOrder(_so.id); if (!o) return;
   const amt = Math.round(num(v('so-amt')) * 100) / 100; if (!(amt > 0)) return;
-  const back = v('so-type') === '-1'; (o.payments = o.payments || []).push({ id: uid(), date: v('so-pdate'), amount: back ? -amt : amt, from: v('so-from') });
+  const back = v('so-type') === '-1', c = Math.round(amt * 100) * (back ? 1 : -1), mv = mvSaid('so-say', v('so-from'), v('so-pdate'), c), r = mv && mnSay(mv, v('so-pdate'), c);
+  (o.payments = o.payments || []).push(Object.assign({ id: uid(), date: v('so-pdate'), amount: back ? -amt : amt, from: v('so-from') }, mv ? { mv } : {}));
   if (!back && orderStage(o) === 'notyet') soSetPlaced(o);
   logActivity(`${back ? 'Money back from' : 'Sent to'} supplier: ${fmtMoney(amt)}, ${orderDisplayName(o)}`); save(); soPaint();
+  if (r) showToast(`Payment logged. ${r.name} is now ${soC(r.to)}.`, [['Open Money', () => { closeModal('so-modal'); showPage('money'); }]]); else showToast('Payment logged');
 }
 function soPayRemove(pid) {
   const o = soOrder(_so.id), p = o && (o.payments || []).find(x => x.id === pid); if (!p) return;
   o.payments = o.payments.filter(x => x.id !== pid);
   BZ.trash.unshift({ id: uid(), collection: 'orderPayments', item: Object.assign({ orderId: o.id }, p), label: `${fmtMoney(num(p.amount))}, ${orderDisplayName(o)}`, deletedAt: todayISO() });
   logActivity(`Deleted payment: ${fmtMoney(num(p.amount))}, ${orderDisplayName(o)}`); save(); soPaintMoney();
-  if (typeof showToast === 'function') showToast('Moved to Recently deleted');
+  showToast(p.mv ? 'Payment removed, and your balance put back' : 'Moved to Recently deleted');
 }
 function soSetPlaced(o) { o.status = 'Ordered'; if (o.date > todayISO()) o.date = todayISO(); }
 function soPlaced() { const o = soOrder(_so.id); if (!o) return; soSetPlaced(o); logActivity(`Marked order Ordered: ${orderDisplayName(o)}`); save(); soPaint(); }
-function soArrived(ev) { ev.preventDefault(); markOrderArrived(_so.id, document.getElementById('so-arr').value); soPaint(); if (typeof showToast === 'function') showToast('Boxes added to Inventory'); }
+function soArrived(ev) { ev.preventDefault(); markOrderArrived(_so.id, document.getElementById('so-arr').value); soPaint(); showToast('Boxes added to Inventory'); }
 function soEdit() { const id = _so.id; closeModal('so-modal'); openOrderModal(id); }
 function soDelete() { const id = _so.id; deleteOrder(id); if (!soOrder(id)) { closeModal('so-modal'); _so.id = null; } }
 
@@ -18631,7 +18779,7 @@ async function docUpload(files, info, ids, say) {
 }
 function soDocsHtml() {
   const docs = soDocs(), gaps = BZ.orders.filter(o => o.status !== 'Cancelled' && soProof(o).missing.length).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  return (gaps.length ? `<section class="card so-card"><h3>Still missing</h3><ul class="so-list">${gaps.map(o => `<li><button type="button" class="so-row gap" data-id="${o.id}" onclick="soOpen('${o.id}')"><span class="so-name"><strong>${escapeHtml(orderDisplayName(o))}</strong><small>${soProof(o).missing.map(k => DOC_KINDS[k][0]).join(', ')}</small></span>${soIc('chevron-right')}</button></li>`).join('')}</ul></section>` : '')
+  return (gaps.length ? `<section class="card so-card"><h3>Still missing</h3><ul class="so-list">${gaps.map(o => `<li><button type="button" class="so-row gap" data-id="${o.id}" onclick="soOpen('${o.id}');document.getElementById('so-files').scrollIntoView()"><span class="so-name"><strong>${escapeHtml(orderDisplayName(o))}</strong><small>${soProof(o).missing.map(k => DOC_KINDS[k][0]).join(', ')}</small></span>${soIc('chevron-right')}</button></li>`).join('')}</ul></section>` : '')
     + `<section class="card so-card"><h3>All documents</h3>${docs.length ? `<ul class="so-docs">${docs.map(d => docRowHtml(d, [DOC_KINDS[docKind(d)][0], fmtDate(String(d.date || d.at || '').slice(0, 10)), d.orders.length ? d.orders.map(orderDisplayName).join(', ') : 'Not linked to an order'].join(', '))).join('')}</ul>`
       : '<p class="so-none">Nothing uploaded yet. Add a bank statement once and tick every order it covers.</p>'}</section>`;
 }
@@ -18666,14 +18814,14 @@ async function soDocSave(ev) {
   const err = await docUpload(D.files, info, ids, soDocMsg);
   D.busy = false; document.getElementById('so-dsave').disabled = false;
   if (err) { D.files = []; document.getElementById('so-dfiles').textContent = 'Drop bank statements or receipts here'; soDocMsg(err, true); return; }
-  if (_so.view === 'orders') _so.view = 'docs'; renderCalendar(); soDocClose(); if (typeof showToast === 'function') showToast('Uploaded');
+  if (_so.view === 'orders') _so.view = 'docs'; renderCalendar(); soDocClose(); showToast('Uploaded');
 }
 function soDocRemove() {
   const d = _so.doc && soDocs().find(x => x.id === _so.doc.id); if (!d) return;
   const ids = d.orders.map(o => o.id); docLink(d, []); const item = BZ.docs.find(r => r.id === d.id);
   BZ.docs = BZ.docs.filter(r => r.id !== d.id);
   BZ.trash.unshift({ id: uid(), collection: 'docs', item: Object.assign({}, item, { orders: ids }), label: d.name, deletedAt: todayISO() });
-  logActivity(`Deleted document: ${d.name}`); save(); soDocClose(); if (typeof showToast === 'function') showToast('Moved to Recently deleted');
+  logActivity(`Deleted document: ${d.name}`); save(); soDocClose(); showToast('Moved to Recently deleted');
 }
 // Payments and documents go back where they came from. Returns false if that's no longer possible.
 function soRestore(entry) {
@@ -18871,11 +19019,13 @@ function saveInvestment(){
     logActivity(`Edited investment: ${name} — ${fmtMoney(amount)}`);
   } else {
     data.id = uid();
+    const mv = mvIn(Math.round(amount * 100), data.date); if (mv) data.mvIn = mv;
     BZ.investments.push(data);
     logActivity(`Added investment: ${name} — ${fmtMoney(amount)}`);
   }
   closeModal('investment-modal');
   save();
+  if (data.mvIn) showToast(`${fmtMoney(amount)} added to ${mnAccs().b.name}.`, [['Don\'t add it', () => bzLeave('investIn', data.id)]]);
 }
 
 function deleteInvestment(id){
@@ -18888,9 +19038,12 @@ function toggleInvestmentPaid(id){
   const inv = BZ.investments.find(x => x.id === id);
   if (!inv) return;
   inv.status = inv.status === 'Paid' ? 'Unpaid' : 'Paid';
-  if (inv.status === 'Paid') inv.paidDate = todayISO(); else delete inv.paidDate;
+  if (inv.status === 'Paid') inv.paidDate = todayISO(); else { delete inv.paidDate; delete inv.mv; }
+  // What they were owed on the day is kept, because the live figure moves as more boxes sell.
+  const c = Math.round(num(investmentPayout(inv).totalOwed) * 100), out = inv.status === 'Paid' ? mvOut(c, inv.paidDate) : null; if (out) inv.mv = Object.assign(out.mv, { c });
   logActivity(`Marked investment ${inv.status.toLowerCase()}: ${inv.name} — ${fmtMoney(inv.amount)}`);
   save();
+  if (out) showToast(`${soC(c)} taken off ${out.name}.`, [['Don\'t take it off', () => bzLeave('investOut', id)]]);
 }
 
 function renderInvestorsPage(){
@@ -19861,14 +20014,17 @@ function openExpenseModal(id) {
   document.getElementById('exp-category').innerHTML = EXP_CATS.map(([k, l, i]) => `<option value="${k}">${i} ${l}</option>`).join('');
   document.getElementById('exp-category').value = e ? (e.category || 'other') : 'supplies';
   document.getElementById('exp-desc').value = e ? (e.description || '') : '';
-  document.getElementById('exp-paidfrom').value = e ? (e.paidFrom || '') : '';
   document.getElementById('exp-notes').value = e ? (e.notes || '') : '';
-  const used = [...new Set((BZ.expenses || []).map(x => x.paidFrom).filter(Boolean).concat(['Business account', 'Personal card', 'Cash', 'PayPal']))];
-  document.getElementById('exp-paidfrom-list').innerHTML = used.map(v => `<option value="${escapeHtml(v)}">`).join('');
+  const own = ['Savings', 'Business account', 'Personal card', 'Cash', 'PayPal'], used = [...new Set((BZ.expenses || []).map(x => x.paidFrom).filter(x => x && !own.includes(x)))];
+  document.getElementById('exp-paidfrom').innerHTML = `<option value="">Choose</option>` + own.concat(used).map(v => `<option value="${escapeHtml(v)}">${escapeHtml(payLabel(v))}</option>`).join('');
+  document.getElementById('exp-paidfrom').value = e ? (e.paidFrom || '') : '';
   if (typeof receiptSlotRender === 'function') receiptSlotRender('exp', e);
-  expPeriodHint();
+  expPeriodHint(); document.getElementById('exp-say').innerHTML = ''; expSay();
   openModalEl('expense-modal');
 }
+// The balance only moves when the account is first chosen or changed, so editing an old cost can't take it off twice.
+function expNewFrom() { const e = (BZ.expenses || []).find(x => x.id === document.getElementById('exp-id').value); return !e || (e.paidFrom || '') !== document.getElementById('exp-paidfrom').value; }
+function expSay() { bzSay('exp-say', expNewFrom() ? document.getElementById('exp-paidfrom').value : '', document.getElementById('exp-date').value, -Math.round(num(document.getElementById('exp-amount').value) * 100)); }
 function expPeriodHint() {
   const d = document.getElementById('exp-date').value, st = bzSettings(), p = BzCalc.periodOf(d, st);
   document.getElementById('exp-period-hint').innerHTML = !d ? '' : p === 'partnership'
@@ -19891,8 +20047,10 @@ function saveExpense() {
   if (!data.description) { alert('Add a short description, e.g. what you bought.'); return; }
   if (typeof receiptSlotRead === 'function') { const r = receiptSlotRead('exp'); if (r.error) { alert(r.error); return; } data.receipts = r.receipts; }
   BZ.expenses = BZ.expenses || [];
+  const fresh = expNewFrom(), mv = fresh ? mvSaid('exp-say', data.paidFrom, data.date, -Math.round(amount * 100)) : null; if (mv) data.mv = mv;
   if (id) {
     const e = BZ.expenses.find(x => x.id === id); if (!e) return;
+    if (fresh) delete e.mv;
     Object.assign(e, data);
     logActivity(`Edited expense: ${data.description} — ${fmtMoney(amount)}`);
   } else {
@@ -20026,7 +20184,7 @@ function saveBizThresholds() {
   rawStore().settings = Object.assign({}, rawStore().settings || {}, { thresholds: th, deadlines });
   logActivity(`Thresholds: VAT ${fmtMoney(th.vatGoodsC / 100)}, EU ${fmtMoney(th.euDistanceC / 100)} (warn ${th.warnPct}%, alert ${th.alertPct}%); ${deadlines.length} deadline${deadlines.length === 1 ? '' : 's'}`);
   save();
-  if (typeof showToast === 'function') showToast('Saved');
+  showToast('Saved');
 }
 
 // -------- Receipts (stored privately in Firestore, never in the repo) --------
@@ -20204,7 +20362,7 @@ function saveBizTax() {
   rawStore().settings = Object.assign({}, rawStore().settings || {}, { tax: t });
   logActivity(`Tax estimate settings saved (${t.year} rates)`);
   save();
-  if (typeof showToast === 'function') showToast('Saved');
+  showToast('Saved');
 }
 function resetTaxRates() {
   if (!confirm('Put the income tax, USC and PRSI rates back to the 2026 defaults? Your other income and money put aside stay as they are.')) return;
@@ -20414,7 +20572,7 @@ function saveBizDetails() {
   rawStore().settings = Object.assign({}, rawStore().settings || {}, { business: b });
   logActivity('Invoice details saved');
   save();
-  if (typeof showToast === 'function') showToast('Saved');
+  showToast('Saved');
 }
 
 // -------- Accountant pack: one zip per year --------
@@ -20443,8 +20601,8 @@ async function buildAccountantPack(year, onProgress) {
       f2(r.gross), f2(r.refund), f2(r.cogs), f2(r.fee), f2(r.ship), f2(r.retShip), f2(r.net), Math.round(r.share * 100), f2(r.net * r.share), (BZ.orders.find(o => o.id === r.s.orderId) && orderDisplayName(BZ.orders.find(o => o.id === r.s.orderId))) || '']))));
 
   // 3. Supplier orders at landed cost (totals, then each product line)
-  add(`3 Supplier orders ${y} (landed cost).csv`, BzCalc.toCSV([['Order date', 'Arrival', 'Order', 'Supplier', 'Status', 'Units', 'Goods', 'Customs duty', 'Import VAT', 'Courier / handling', 'Landed cost', 'Receipts']]
-    .concat(d.orders.map(o => { const L = BzCalc.landedCost(o); return [o.date, o.arrival || '', orderDisplayName(o), o.supplier || '', o.status, orderTotalQty(o), c2(L.goods), c2(L.duty), c2(L.importVat), c2(L.courier), c2(L.total), (o.receipts || []).map(r => r.name).join('; ')]; }))
+  add(`3 Supplier orders ${y} (landed cost).csv`, BzCalc.toCSV([['Order date', 'Arrival', 'Order', 'Supplier', 'Status', 'Units', 'Goods', 'Customs duty', 'Import VAT', 'Courier / handling', 'Landed cost', 'Own purchase record', 'Receipts']]
+    .concat(d.orders.map(o => { const L = BzCalc.landedCost(o); return [o.date, o.arrival || '', orderDisplayName(o), o.supplier || '', o.status, orderTotalQty(o), c2(L.goods), c2(L.duty), c2(L.importVat), c2(L.courier), c2(L.total), o.rec ? 'Yes' : '', (o.receipts || []).map(r => r.name).join('; ')]; }))
     .concat([[], ['Product lines'], ['Order date', 'Order', 'Product', 'Qty', 'Unit cost', 'Goods', 'Share of import costs', 'Landed total', 'Landed cost per unit']])
     .concat([].concat(...d.orders.map(o => BzCalc.landedCost(o).lines.map(l => [o.date, orderDisplayName(o), l.item, l.qty, f2(l.unit), c2(l.goodsC), c2(l.extraC), c2(l.landedC), l.landedUnit.toFixed(4)]))))));
 
@@ -20483,6 +20641,11 @@ async function buildAccountantPack(year, onProgress) {
     .concat(invs.map(i => [i.number, i.date, (i.buyer || {}).name, (i.buyer || {}).vatNo || '', c2(BzCalc.invoiceTotals(i.items).totalC), i.status, i.cancelReason || '']))));
   invs.forEach(i => add(`Receipts/Invoices issued/${BzCalc.safeFileName(i.number + ' ' + ((i.buyer || {}).name || ''))}${i.status === 'cancelled' ? ' (cancelled)' : ''}.pdf`, invoicePdfBytes(i)));
 
+  // Records written by the user where the supplier gave no receipt
+  const recs = d.orders.filter(o => o.rec);
+  recs.forEach((o, i) => add(`Receipts/Purchase records/${BzCalc.safeFileName(`${o.date} ${orderDisplayName(o)}`)} ${i + 1}.pdf`, recPdf(o)));
+  if (recs.length) notes.push(`${recs.length} supplier order(s) have a purchase record written by the buyer instead of a receipt. Check whether the cost can be claimed on that evidence.`);
+
   // Receipts from the private cloud store
   const want = [];
   ex.forEach(e => (e.receipts || []).forEach(r => want.push({ r, folder: 'Expenses', label: `${e.date} ${e.description}` })));
@@ -20490,7 +20653,7 @@ async function buildAccountantPack(year, onProgress) {
   const docs = soDocs().filter(x => x.orders.length ? x.orders.some(o => d.orders.includes(o)) : String(x.date || x.at || '').slice(0, 4) === y);
   docs.forEach(x => want.push({ r: x, folder: x.orders.length ? 'Supplier orders' : 'Other documents', label: x.orders.length > 1 ? `${x.date || ''} Several orders` : x.orders.length ? `${x.orders[0].date} ${orderDisplayName(x.orders[0])}` : x.date || '' }));
   const pays = [].concat(...BZ.orders.map(o => (o.payments || []).filter(p => (p.date || '').slice(0, 4) === y).map(p => ({ o, p })))).sort((a, b) => a.p.date.localeCompare(b.p.date));
-  if (pays.length) add(`3 Supplier payments ${y}.csv`, BzCalc.toCSV([['Date', 'Order', 'Supplier', 'Paid from', 'Amount']].concat(pays.map(({ o, p }) => [p.date, orderDisplayName(o), o.supplier || '', p.from || '', f2(num(p.amount))]))));
+  if (pays.length) add(`3 Supplier payments ${y}.csv`, BzCalc.toCSV([['Date', 'Order', 'Supplier', 'Paid from', 'Amount']].concat(pays.map(({ o, p }) => [p.date, orderDisplayName(o), o.supplier || '', payLabel(p.from), f2(num(p.amount))]))));
   if (docs.length) add(`3 Supplier documents ${y}.csv`, BzCalc.toCSV([['Date', 'Type', 'File', 'Orders it covers']].concat(docs.map(x => [x.date || String(x.at || '').slice(0, 10), DOC_KINDS[docKind(x)][0], x.name, x.orders.map(orderDisplayName).join('; ')]))));
   const used = {};
   for (let i = 0; i < want.length; i++) {
@@ -20684,7 +20847,7 @@ function saveBizPeriods() {
   rawStore().settings = next;
   if (JSON.stringify(bzSettings()) !== before) logActivity(`Business periods: partnership ${fmtDate(next.partnership.start)}–${fmtDate(next.partnership.end)} (you ${next.partnership.mySharePct}%), sole trader from ${fmtDate(next.soleTraderStart)}`);
   save();
-  if (typeof showToast === 'function') showToast('Periods saved');
+  showToast('Periods saved');
 }
 function setSaleShare(id) {
   const x = BZ.sales.find(s => s.id === id); if (!x) return;
@@ -20727,6 +20890,7 @@ Object.assign(window, {
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,
   bzImportOldHub: importOldHub,
   openTaxReport, renderTaxReport, taxReportCSV, toggleFulfilDone, bzInsights, bzSupplier, bzCalendarItems,
+  bzMoneyEvents, bzLeave, bzOpenRef, bzGo, bzPay, bzArrive, bzRecord, expSay, soSay, soRec, soRecSave, soRecPdf,
   soView, soOpen, soClose, soDrag, soDrop, soPick, soPay, soPayRemove, soPlaced, soArrived, soEdit, soDelete, soDoc, soDocFiles, soDocClose, soDocSave, soDocRemove, orderDateChanged, orderCancel, bzFulfilments: fulfilList, bzFulfilWhen: fulfilWhen,
 });
 
@@ -21034,8 +21198,9 @@ window.cloudSync = function() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
-<script src="money-calc.js?v=4"></script>
-<script src="money.js?v=6"></script>
-<script src="bizmap.js?v=2"></script>
+<script src="money-calc.js?v=5"></script>
+<script src="money.js?v=7"></script>
+<script src="bizmap.js?v=3"></script>
+<script src="where.js?v=1"></script>
 </body>
 </html>

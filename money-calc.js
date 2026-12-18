@@ -75,10 +75,42 @@ function savingsPlan(o) {
   return { diffC: bal - (o.targetC || 0), freeC, afterOrderC: bal - order, covers: freeC >= order,
     near: !!o.targetC && bal >= o.targetC * 0.95 };
 }
-// New balances after a move. Money swept the day it arrives may never have been entered as a business balance, so that side stops at zero.
-function moveMoney(savingsC, businessC, amountC, way, paid) {
-  return way === 'order' ? { savingsC: savingsC - amountC, businessC: paid ? businessC : businessC + amountC }
-    : { savingsC: savingsC + amountC, businessC: Math.min(businessC, Math.max(0, businessC - amountC)) };
+// ---------- balances that follow your moves ----------
+// A balance you enter (or import) is the truth. Moves logged after it are added on top, each one once.
+// snaps: { accId, date, amountC, t } where t is when it was typed in. Ones marked `auto` are worked out here and can be thrown away.
+// moves: { date, t, fx: { accountId: cents } }, positive for money in.
+function entered(snaps) {
+  return (snaps || []).filter(s => !s.auto).map(s => { if (s.baseC === undefined) return s; const r = Object.assign({}, s, { amountC: s.baseC }); delete r.baseC; return r; });
+}
+const after = (x, h) => x.date > h.date || (x.date === h.date && (x.t || 0) > (h.t || 0));
+function settle(snaps, moves) {
+  const hand = entered(snaps), out = [];
+  [...new Set(hand.map(s => s.accId))].forEach(acc => {
+    const H = hand.filter(s => s.accId === acc).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const mine = (moves || []).filter(x => x.fx && x.fx[acc]).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.t || 0) - (b.t || 0));
+    H.forEach((h, i) => {
+      const next = H[i + 1], list = mine.filter(x => after(x, h) && (!next || x.date < next.date)), byMonth = {};
+      let run = h.amountC, same = h.amountC;
+      list.forEach(x => { run += x.fx[acc]; if (x.date === h.date) same = run; else byMonth[x.date.slice(0, 7)] = { id: 'auto' + acc + x.date, accId: acc, date: x.date, amountC: run, auto: 1 }; });
+      out.push(same === h.amountC ? h : Object.assign({}, h, { amountC: same, baseC: h.amountC }));
+      Object.keys(byMonth).forEach(k => out.push(byMonth[k])); // one worked-out balance a month keeps the saved data small
+    });
+  });
+  return out;
+}
+// Would a move on this date change the balance? 'later': a newer balance already includes it. 'same': one was entered that very day, so only you know.
+function covers(snaps, accId, date) {
+  const H = entered(snaps).filter(s => s.accId === accId); if (!H.length) return 'none';
+  return H.some(h => h.date > date) ? 'later' : H.some(h => h.date === date) ? 'same' : H.some(h => h.date < date) ? 'yes' : 'none';
+}
+// Keeps the list short without changing any balance: only moves older than every balance they touched can go.
+function trimMoves(moves, snaps, max) {
+  const list = moves.slice(), hand = entered(snaps);
+  while (list.length > max) {
+    const i = list.findIndex(x => !x.fx || Object.keys(x.fx).every(a => hand.some(h => h.accId === a && h.date > x.date)));
+    if (i < 0) break; list.splice(i, 1);
+  }
+  return list;
 }
 
 // ---------- monthly plan ----------
@@ -269,6 +301,6 @@ function mergeTrades(old, add, newId) {
   return { list, added, updated };
 }
 
-root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, savingsInterest, blendedRate, splitPockets, savingsPlan, moveMoney, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
+root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, savingsInterest, blendedRate, splitPockets, savingsPlan, settle, covers, trimMoves, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
   eightYearDates, investedIn, streak, project, parseCSV, isoDate, fileKind, readRevolut, mergeMonths, averageMonth, readT212, mergeTrades };
 })(typeof window !== 'undefined' ? window : globalThis);
