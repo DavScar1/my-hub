@@ -39,19 +39,19 @@ const potTarget = p => p.kind === 'safety' ? C.planSummary(store()).needC * stor
 function bin(kind, item) { const t = store().trash; t.unshift({ kind, item, at: today() }); t.length = Math.min(t.length, 30); }
 function commit() { save(); renderMoney(); }
 
-// What the business still owes in tax: this year so far, plus last year until it is marked as paid.
-// Your partnership share is always counted here, because it is taxed as your income too.
+// Tax comes straight from the Business section, so both places always show the same figure and follow the same settings.
+// It covers this year so far, plus last year until it is marked as paid.
 function bizTax() {
   if (!window.bzTaxFor) return null;
   try {
-    const y = thisYear(), paid = store().taxPaid || {}, list = []; let partner = false, differs = false;
-    [y - 1, y].forEach(k => {
-      const X = window.bzTaxFor(k), share = X.PL.partnership.mine || 0, c = BzCalc.taxEstimate(X.PL.sole.mine + share, X.t).total;
-      if (!(c > 0) || paid[k]) return;
-      list.push({ year: k, c }); if (share) partner = true; if (c !== X.est.total) differs = true;
-    });
-    return { parts: list, totalC: list.reduce((a, p) => a + p.c, 0), partner, differs };
+    const y = thisYear(), paid = store().taxPaid || {}, now = window.bzTaxFor(y), list = [];
+    [y - 1, y].forEach(k => { const X = k === y ? now : window.bzTaxFor(k); if (X.R.sole && X.est.total > 0 && !paid[k]) list.push({ year: k, c: X.est.total }); });
+    return { parts: list, totalC: list.reduce((a, p) => a + p.c, 0), profitC: now.profit, from: now.st.soleTraderStart, shared: !!now.t.includePartnership };
   } catch (e) { console.warn('Tax estimate not available', e); return null; }
+}
+function mnOpenTax() {
+  setMode('business');
+  requestAnimationFrame(() => { const t = document.querySelector('#page-b-dashboard .tax-big'), c = t && t.closest('.card'); if (c) c.scrollIntoView({ block: 'center' }); });
 }
 // Savings hold the business's spare cash and its tax as well, so this works out what is really free.
 const mainSavings = () => byKind('bank').find(a => a.savings) || byKind('bank')[0];
@@ -147,7 +147,7 @@ function businessHtml() {
     ${accs.length ? `<ul class="mn-accs">${accs.map(a => accRow(a, COL.biz)).join('')}</ul>` : '<p class="mn-sub">No business account added</p>'}
     ${some && mainSavings() ? `<p class="mn-sub">${sum > 0 ? `${eur(sum)} is waiting to go to savings.` : 'Nothing waiting. Everything is in savings.'}</p>` : ''}
     ${T ? `<dl class="mn-sum">${T.parts.length ? T.parts.map(p => `<div><dt>Tax estimate, ${p.year}${p.year === y ? ' so far' : ''}<small>Due 31 October ${p.year + 1}</small></dt><dd>${eur(p.c)}</dd></div>`).join('') : '<div><dt>Tax estimate</dt><dd>€0</dd></div>'}</dl>` : ''}
-    <p class="mn-note">Moving money between your accounts doesn't change your tax. Tax is on profit.${T && T.partner ? ` The estimate counts your sole trader profit and your partnership share${T.differs ? '. The Business dashboard leaves the share out unless you turn it on in settings, so its figure is lower' : ''}.` : ''}</p>
+    <p class="mn-note">Moving money between your accounts doesn't change your tax. Tax is on profit.${T ? ` You've made ${eur(T.profitC)} in ${T.shared ? 'profit, counting your partnership share,' : 'sole trader profit'} ${!T.shared && T.from.slice(0, 4) === String(y) ? 'since ' + dLong(T.from) : 'in ' + y}. <button class="mn-link" onclick="mnOpenTax()">See tax in Business</button>` : ''}</p>
     <div class="mn-btns">${sum > 0 && mainSavings() ? `<button class="btn btn-primary btn-sm" onclick="mnMove('sweep')">Move to savings</button>` : ''}${last ? `<button class="btn btn-secondary btn-sm" onclick="mnTaxPaid(${last.year})">Mark ${last.year} tax as paid</button>` : ''}<button class="mn-link" onclick="setMode('business')">Open Business</button></div>
   </section>`;
 }
@@ -176,7 +176,7 @@ function planHtml() {
     steps.push({ t: 'Send business money back the same day', done: !!latest(mainBusiness()) && wait <= 0, a: btn("mnMove('sweep')", 'Move to savings'),
       d: wait > 0 ? `${eur(wait)} is in the business account now.` : 'When a customer pays you, move it straight to savings.' });
   }
-  if (T) steps.push({ t: T.totalC ? `Leave ${eur(T.totalC)} for tax` : 'Leave money for tax', d: T.totalC ? `It sits in savings with the rest, but it isn't yours to spend. Due ${T.parts.map(p => '31 October ' + (p.year + 1)).join(' and ')}, and it grows as you make profit.` : 'Nothing estimated yet.' });
+  if (T) steps.push({ a: btn('mnOpenTax()', 'See tax'), t: T.totalC ? `Leave ${eur(T.totalC)} for tax` : 'Leave money for tax', d: T.totalC ? `It sits in savings with the rest, but it isn't yours to spend. Due ${T.parts.map(p => '31 October ' + (p.year + 1)).join(' and ')}, and it grows as you make profit.` : `Nothing to set aside yet on ${eur(T.profitC)} of ${T.shared ? '' : 'sole trader '}profit. This updates from Business as you sell.` });
   if (sp && (sp.savedC > 0 || sp.monthlyC > 0)) {
     const tg = potTarget(sp), left = C.monthsToFill(sp.savedC, tg, sp.monthlyC);
     steps.push({ t: 'Build a safety fund', done: tg > 0 && sp.savedC >= tg, a: btn(`mnPot('${sp.id}')`, 'Edit'), b: tg > 0 ? bar(sp.savedC, tg, 'Safety fund') : '',
@@ -575,5 +575,5 @@ async function mnRead() {
   }
 }
 
-Object.assign(window, { renderMoney, mnSetup, mnBalances, mnAccounts, mnRate, mnMove, mnUndoMove, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
+Object.assign(window, { renderMoney, mnSetup, mnBalances, mnAccounts, mnRate, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
 })();
