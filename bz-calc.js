@@ -109,7 +109,8 @@ const MONEY_SPEC = {
   // cost is rounded across the sales that used the same supplier order line; everything else across one multi-item sale
   sales: { line: ['price', 'cost'], plain: ['fee', 'shipping', 'refundAmount', 'refundShippingCost'],
     group: r => r.groupId, groupBy: { cost: r => r.orderId ? 'order:' + r.orderId + '|' + (r.orderItemId || '') : '' } },
-  orders: { line: ['cost'], plain: ['duty', 'importVat', 'courier'], items: { line: ['cost'] } },
+  orders: { line: ['cost'], plain: ['duty', 'importVat', 'courier'], items: { line: ['cost'] }, payments: { plain: ['amount'] } },
+  orderPayments: { plain: ['amount'] }, // a removed payment, in Recently deleted
   inventory: { plain: ['cost'] },
   investments: { plain: ['amount'] },
   pocketEntries: { plain: ['amount'] },
@@ -150,7 +151,7 @@ function encRecord(r, spec, exact) {
     c[f + 'C'] = exact && exact[f] != null ? exact[f] : Math.round(exactCents(r, f, false));
     delete c[f];
   });
-  if (spec.items && Array.isArray(r.items)) c.items = r.items.map(it => encRecord(it, spec.items));
+  ['items', 'payments'].forEach(k => { if (spec[k] && Array.isArray(r[k])) c[k] = r[k].map(it => encRecord(it, spec[k])); });
   return c;
 }
 function decRecord(r, spec) {
@@ -168,7 +169,7 @@ function decRecord(r, spec) {
     if (c[f] === undefined && c[f + 'C'] != null) c[f] = c[f + 'C'] / 100;
     delete c[f + 'C'];
   });
-  if (spec.items && Array.isArray(c.items)) c.items = c.items.map(it => decRecord(it, spec.items));
+  ['items', 'payments'].forEach(k => { if (spec[k] && Array.isArray(c[k])) c[k] = c[k].map(it => decRecord(it, spec[k])); });
   return c;
 }
 function encList(list, spec) {
@@ -238,7 +239,7 @@ function moneyCheck(bz) {
     const s = B[i] || {};
     (spec.line || []).forEach(f => { if (hasMoney(r[f])) add(k + '.' + f, exactCents(r, f, true), exactCents(s, f, true)); });
     (spec.plain || []).forEach(f => { if (hasMoney(r[f])) add(k + '.' + f, exactCents(r, f, false), exactCents(s, f, false)); });
-    if (spec.items) walk(k + '.items', spec.items, r.items, s.items || []);
+    ['items', 'payments'].forEach(n => { if (spec[n]) walk(k + '.' + n, spec[n], r[n], s[n] || []); });
   });
   Object.keys(MONEY_SPEC).forEach(k => walk(k, MONEY_SPEC[k], bz[k], after[k] || []));
   const totals = {};
@@ -316,6 +317,25 @@ function landedCost(order) {
       unit: Number(it.cost) || 0, landedUnit: q ? total / q / 100 : (Number(it.cost) || 0) };
   });
   return { goods, duty, importVat, courier, extras, total: goods + extras, lines };
+}
+
+// ---------- money sent to the supplier, and the proof for it ----------
+// What was sent against what the order cost (cents). "Still to send" counts only the boxes, because customs and
+// delivery are often paid to someone else. "Over" is anything past the whole cost of the order.
+function orderMoney(order) {
+  const L = landedCost(order), list = (order && order.payments) || [], sentC = list.reduce((a, p) => a + cents(p.amount), 0);
+  return { count: list.length, sentC, goodsC: L.goods, totalC: L.total, toSendC: Math.max(0, L.goods - sentC), overC: list.length ? Math.max(0, sentC - L.total) : 0 };
+}
+// Papers worth having for an order: you paid, the boxes were bought, and a customs bill if there were import costs.
+function orderProof(order) {
+  if (!order || order.status === 'Cancelled' || order.status === 'Not Ordered') return { need: [], missing: [] };
+  const need = ['payment', 'purchase'].concat(cents(order.duty) || cents(order.importVat) ? ['import'] : []), have = (order.receipts || []).map(r => r.kind);
+  return { need, missing: need.filter(k => have.indexOf(k) < 0) };
+}
+// How long orders usually take: the middle of past waits, in days (0 if there's nothing to go on).
+function usualWait(orders) {
+  const d = (orders || []).filter(o => o && o.status === 'Arrived' && o.date && o.arrival > o.date).map(o => daysBetween(o.date, o.arrival)).sort((a, b) => a - b);
+  return d.length ? d[Math.floor((d.length - 1) / 2)] : 0;
 }
 
 // ---------- VAT thresholds ----------
@@ -637,7 +657,7 @@ function canPurge(trashEntry, todayStr) {
 
 const BzCalc = { toCents, fromCents, DEFAULT_SETTINGS, withDefaults, periodOf, myShareFor, checkPeriods, shareMismatches, addDays,
   MONEY_SPEC, roundKeepingTotal, storeMoney, loadMoney, moneyCheck, auditDiff, auditEntries, KEEP_YEARS, keepUntil, canPurge,
-  cents, saleFigures, periodPL, periodRanges, landedCost, orderLines,
+  cents, saleFigures, periodPL, periodRanges, landedCost, orderLines, orderMoney, orderProof, usualWait,
   EU_COUNTRIES, isEuCrossBorderB2C, thresholdStatus, thresholdLevel, nextDeadlines, daysBetween,
   incomeTaxOn, uscOn, prsiOn, taxEstimate, marginalRate, stockAt, stockSnapshotTargets,
   invoiceNumber, nextInvoiceSeq, invoiceTotals, duplicateInvoiceNumbers, invoicePDF, buildPDF, textWidth, wrapText,

@@ -19,9 +19,9 @@
 <p>Checks the money maths in <code>bz-calc.js</code> and <code>money-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=13"></script>
+<script src="bz-calc.js?v=14"></script>
 <script src="money-calc.js?v=4"></script>
-<script src="bizmap.js?v=1"></script>
+<script src="bizmap.js?v=2"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -416,6 +416,21 @@ run('savings interest', () => {
   eq('Revolut savings get the published rate', [sp[0].rate, sp[1].rate], [rt, undefined]);
   eq('an existing spending account and a rate you set are kept', M.splitPockets([{ id: 'a', name: 'Revolut savings', kind: 'bank', savings: true, rate: { ratePct: 3 } }, { id: 'b', name: 'Daily', kind: 'bank' }], rt).map(a => [a.id, a.rate && a.rate.ratePct]), [['a', 3], ['b', undefined]]);
   eq('an empty or overdrawn account earns nothing', [M.savingsInterest(0, { ratePct: 2 }).netC, M.savingsInterest(-5000, { ratePct: 2 }).netC], [0, 0]);
+});
+run('supplier orders', () => {
+  const C = BzCalc, o = { status: 'Ordered', date: '2026-12-01', items: [{ id: 'a', item: 'Box', qty: 3, cost: 33.335 }], duty: 5, courier: 10 }, pay = (...a) => Object.assign({}, o, { payments: a.map((amount, i) => ({ id: 'p' + i, date: '2026-12-01', amount })) });
+  const m = x => { const r = C.orderMoney(x); return [r.count, r.sentC, r.toSendC, r.overC]; };
+  eq('nothing sent: the boxes are still to pay', m(o), [0, 0, 10001, 0]);
+  eq('part sent, all sent, and too much sent', [m(pay(60)), m(pay(60, 40.01)), m(pay(100.01, 10)), m(pay(200))], [[1, 6000, 4001, 0], [2, 10001, 0, 0], [2, 11001, 0, 0], [1, 20000, 0, 8499]]);
+  eq('money back comes off what was sent', m(pay(200, -84.99)), [2, 11501, 0, 0]);
+  const pr = (x, ...k) => C.orderProof(Object.assign({}, x, { receipts: k.map(kind => ({ kind })) })).missing;
+  eq('proof needed: paid, bought, and customs if there was duty', [pr(o), pr(o, 'payment', 'import'), pr(Object.assign({}, o, { duty: 0 })), pr(o, 'payment', 'purchase', 'import'), pr(o, undefined, 'other')], [['payment', 'purchase', 'import'], ['purchase'], ['payment', 'purchase'], [], ['payment', 'purchase', 'import']]);
+  eq('planned and cancelled orders need no proof', ['Not Ordered', 'Cancelled'].map(status => C.orderProof({ status }).need.length), [0, 0]);
+  eq('usual wait is the middle of past orders', [C.usualWait([[1, 19], [1, 29], [1, 18]].map(([a, b]) => ({ status: 'Arrived', date: '2026-06-' + String(a).padStart(2, '0'), arrival: '2026-06-' + b }))), C.usualWait([o]), C.usualWait([])], [18, 0, 0]);
+  const bz = { orders: [pay(60.1, -0.35)], trash: [{ id: 't', collection: 'orderPayments', item: { id: 'p', orderId: 'x', amount: 12.34 } }] }, st = C.storeMoney(bz), back = C.loadMoney(st);
+  eq('payments are saved as whole cents', [st.orders[0].payments.map(p => [p.amountC, p.amount]), st.trash[0].item.amountC], [[[6010, undefined], [-35, undefined]], 1234]);
+  eq('and load back the same', [back.orders[0].payments.map(p => p.amount), back.trash[0].item.amount], [[60.1, -0.35], 12.34]);
+  eq('the money check covers payments', C.moneyCheck(bz).totals['orders.payments.amount'], { beforeC: 5975, afterC: 5975 });
 });
 run('business map', () => {
   const X = BizMapCore, day = '2026-12-18', F = { partnership: true }, all = X.checks({}, F), topics = X.MAP.flatMap(b => b.topics.map(t => [b.id + '.' + t.id, t]));

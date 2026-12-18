@@ -44,15 +44,15 @@ const MAP = [
   { id: 'buy', step: 2, name: 'Buy', say: 'Stock that will sell for more than it costs', group: 'goods', icon: 'shopping-cart', topics: [
     { id: 'pick', name: 'Choosing stock', why: 'Most of your profit is decided when you buy, not when you sell.', page: ['b-analytics', 'Open Analytics'],
       each: ['Every order', ['Check recent sold prices, not asking prices', 'See how fast the last lot sold', 'Set the lowest price you\'d accept before you buy']] },
-    { id: 'cost', name: 'True cost and customs', why: 'The supplier\'s price isn\'t what a box really costs you.', page: ['b-calendar', 'Open Supplier calendar'],
+    { id: 'cost', name: 'True cost and customs', why: 'The supplier\'s price isn\'t what a box really costs you.', page: ['b-calendar', 'Open Supplier orders'],
       each: ['Every order', ['Add delivery, customs duty, import VAT and bank fees', 'Divide the total by the number of boxes', 'Keep the customs papers with the invoice']],
       do: [['eori', 'once', 'Get an EORI number if you buy from outside the EU']],
       know: [['You need an EORI number to trade with countries outside the EU. Duty and VAT can be charged when goods arrive.', 'imports'],
         ['The duty-free limit of €150 ended on 1 July 2026.', 'duty'], ['Only VAT-registered businesses can claim import VAT back. Until then it\'s part of your cost.']] },
-    { id: 'supplier', name: 'Suppliers', why: 'If you rely on one supplier, a problem for them is a problem for you.',
-      each: ['Every new supplier', ['Check their address, reviews and invoice', 'Start with a small order']],
-      do: [['terms', 'once', 'Save your supplier\'s terms: payment, delivery time and damaged boxes'], ['second', 'once', 'Find a second supplier you\'d trust']] },
-    { id: 'arrive', name: 'When stock arrives', why: 'Damage is easiest to claim for on the day.', page: ['b-calendar', 'Open Supplier calendar'],
+    { id: 'supplier', name: 'Your supplier', why: 'You pay before you get the boxes, so proof is what protects you.', page: ['b-calendar', 'Open Supplier orders'],
+      each: ['Every order', ['Agree the boxes, price and their cut in a message', 'Send a bank transfer with the order name on it', 'Ask for the shop receipt once they\'ve bought', 'Upload both to the order']],
+      do: [['terms', 'once', 'Agree in writing who pays if boxes are lost, damaged or never bought'], ['second', 'once', 'Find a second supplier you\'d trust']] },
+    { id: 'arrive', name: 'When stock arrives', why: 'Damage is easiest to claim for on the day.', page: ['b-calendar', 'Open Supplier orders'],
       each: ['Every delivery', ['Count the boxes and check the seals', 'Photograph any damage straight away', 'Mark the order as arrived']] },
   ] },
   { id: 'stock', step: 3, name: 'Stock', say: 'Know what you have and keep it safe', group: 'goods', icon: 'package', topics: [
@@ -202,7 +202,7 @@ const open = key => checks(saved(), FACTS()).filter(c => !c.hidden && under(c, k
 function readLive() {
   const L = { line: {}, need: [], topic: {} }, safe = f => { try { return f(); } catch (e) { console.warn('Business map figure', e); return null; } };
   const need = (key, text) => L.need.push({ key, text }), now = today(), y = now.slice(0, 4), bz = DB.bz || {};
-  const I = safe(() => bzInsights()), M = safe(() => window.mnCycle && window.mnCycle()), T = safe(() => bzTaxFor(y)), st = safe(() => bzSettings());
+  const I = safe(() => bzInsights()), M = safe(() => window.mnCycle && window.mnCycle()), T = safe(() => bzTaxFor(y)), st = safe(() => bzSettings()), U = safe(() => window.bzSupplier && window.bzSupplier());
   const V = safe(() => BzCalc.thresholdStatus(bz.sales, st, y)), D = safe(() => BzCalc.nextDeadlines(st.deadlines, now)) || [];
   const coming = (bz.orders || []).filter(o => o.status === 'Ordered').length, unsent = (bz.sales || []).filter(s => s.cashStatus === 'unshipped').length;
   if (V && V.vat.level !== 'ok') need('tax.vat', `Sales are at ${Math.round(Math.max(V.vat.pct, V.vat.prevPct))}% of the VAT limit`);
@@ -217,6 +217,8 @@ function readLive() {
   D.filter(d => d.daysLeft <= 45).forEach(d => need('tax.income', `${d.label}, ${d.daysLeft ? 'in ' + many(d.daysLeft, 'day') : 'today'}`));
   if (I && I.unpaidInvestors) need('fund.investors', `${many(I.unpaidInvestors, 'investor deal')} to settle, ${eur(I.owed)}`);
   if (I && I.lowStock) need('stock.count', `${many(I.lowStock, 'item')} running low`);
+  if (U && U.late) need('buy.arrive', `${many(U.late, 'supplier order')} running late`);
+  if (U && U.missing) need('buy.supplier', `${many(U.missing, 'supplier order')} missing proof`);
   if ((bz.sales || []).length && !(bz.expenses || []).length) need('tax.records', 'No expenses logged yet');
   if (V && V.noCountry) need('tax.eu', `${many(V.noCountry, 'sale')} with no buyer country`);
   L.line = {

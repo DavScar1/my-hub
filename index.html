@@ -1756,7 +1756,7 @@ font-family:inherit;color:var(--text);font-size:15px;box-sizing:border-box;}
 }
 
 </style>
-<script src="bz-calc.js?v=13"></script>
+<script src="bz-calc.js?v=14"></script>
 <style id="design-layer">
 /* ============================================================
    DESIGN LAYER — one ramp, one accent per area, quiet chrome.
@@ -2457,6 +2457,116 @@ ul.mn-note{padding-left:18px;}
 @media (max-width:860px){.bm-lists{grid-template-columns:minmax(0,1fr);}}
 @media (max-width:600px){.bm-bar{flex-direction:column;align-items:stretch;}.bm-tabs button{flex:1;}#bm-q{max-width:none;font-size:16px;}.bm-map.narrow .bm-node{gap:8px;padding:0 8px;}.bm-map.narrow .bm-ic{width:28px;height:28px;border-radius:8px;}.bm-map.narrow [data-k=tax],.bm-map.narrow [data-k=rules],.bm-map.narrow [data-k=control]{justify-content:center;text-align:center;}.bm-map.narrow [data-k=tax] .bm-ic,.bm-map.narrow [data-k=rules] .bm-ic,.bm-map.narrow [data-k=control] .bm-ic{display:none;}}
 @media (prefers-reduced-motion:reduce){.bm-world.glide,.bm-node,.bm-topic,.bm-prog i{transition:none;}.bm-topic.grow{animation:none;}}
+/* ---------- Supplier orders ---------- */
+#page-b-calendar .sr-only,#so-modal .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+#page-b-calendar button:focus-visible,#so-modal button:focus-visible,#so-modal summary:focus-visible,#so-doc-modal button:focus-visible,#order-modal summary:focus-visible,.rcpt-add:focus-within{outline:2px solid var(--accent);outline-offset:2px;}
+#so-view h3:focus,#so-doc h3:focus{outline:none;}
+.so-top{margin-bottom:16px;gap:12px;flex-wrap:wrap;}
+.so-top p{margin:4px 0 0;font-size:15px;color:var(--text-secondary);}
+.so-btns{display:flex;gap:8px;}
+.bz .so-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:16px 0;margin-bottom:16px;}
+.so-stats>div{padding:0 20px;border-left:1px solid var(--hair);}
+.so-stats>div:first-child{border-left:0;}
+.so-stats strong{display:block;font-size:22px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums;}
+.so-stats span{font-size:14px;line-height:20px;color:var(--text-secondary);}
+.so-tabs{width:max-content;margin-bottom:16px;}
+#so-main{display:grid;gap:16px;}
+#so-main[hidden],#so-cal[hidden]{display:none;}
+.bz .so-card{padding:20px 20px 8px;margin:0;}
+.so-card h3,.so-empty h3{margin:0 0 4px;font-size:18px;line-height:24px;font-weight:600;}
+.so-none{margin:4px 0 12px;font-size:15px;line-height:22px;color:var(--text-secondary);}
+.so-empty{padding:32px 20px;}
+.so-empty p{max-width:52ch;margin:0 0 16px;font-size:15px;line-height:23px;color:var(--text-secondary);}
+.so-list,.so-docs,.so-kinds,.so-kind ul,.so-pays{list-style:none;margin:0;padding:0;}
+.so-list li{border-top:1px solid var(--hair);}
+.so-list li:first-child{border-top:0;}
+.so-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 210px 16px;gap:16px;align-items:center;width:100%;padding:12px 8px;margin:0 -8px;width:calc(100% + 16px);border:0;border-radius:8px;background:none;font:inherit;text-align:left;color:var(--text);cursor:pointer;}
+.so-row:hover{background:#f6f6f4;}
+.so-row.gap{grid-template-columns:minmax(0,1fr) 16px;}
+.so-row>.ic{color:var(--text-muted);}
+.so-name strong{display:block;font-size:16px;line-height:22px;font-weight:600;overflow-wrap:anywhere;}
+.so-name small,.so-name em{display:block;font-size:14px;line-height:20px;font-style:normal;color:var(--text-secondary);}
+.so-name em{color:#1f4fa8;}
+.so-name em.late{color:#ad2620;}
+.so-cost{text-align:right;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums;}
+.so-tags{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-size:14px;}
+.so-proof{display:inline-flex;align-items:center;gap:4px;color:#8a4b00;white-space:nowrap;}
+.so-proof.ok{color:#17703d;}
+.bz#so-modal .modal{max-width:680px;}
+.bz#order-modal .modal{max-width:600px;}
+.bz#so-doc-modal{z-index:1010;}
+.bz#so-doc-modal .modal{max-width:540px;}
+.so-head{display:flex;justify-content:space-between;gap:12px;}
+.bz .modal .so-head h3{margin:0;font-size:20px;line-height:28px;font-weight:600;overflow-wrap:anywhere;}
+.so-head p{margin:2px 0 0;font-size:15px;color:var(--text-secondary);}
+.so-head .icon-btn{width:36px;height:36px;flex:none;}
+.so-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;margin:20px 0 0;padding:0;}
+.so-steps li{padding-top:10px;border-top:3px solid #dcdcd6;font-size:14px;line-height:19px;color:var(--text-secondary);display:flex;gap:6px;}
+.so-steps li.done{border-color:#1f8a4c;color:var(--text);}
+.so-steps i{color:#1f8a4c;flex:none;}
+.so-steps i:empty{display:none;}
+.so-act{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:20px;padding:16px;border-radius:12px;background:var(--b-accent-light,#fdf1ec);}
+.so-act p{flex:1 1 180px;margin:0;align-self:center;font-size:15px;line-height:22px;}
+.so-act label{display:grid;gap:4px;margin:0;font-size:14px;font-weight:500;color:var(--text-secondary);}
+#so-view section{margin-top:24px;}
+#so-view h4{margin:0 0 4px;font-size:16px;line-height:22px;font-weight:600;}
+.so-line{margin:0;font-size:15px;line-height:22px;color:var(--text-secondary);}
+.so-line.warn{color:#8a4b00;}
+.so-pays{margin-top:8px!important;}
+.so-pays li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--hair);font-size:15px;}
+.so-pays li>span{flex:1;min-width:0;}
+.so-pays small,.so-file small,.so-kind small{display:block;font-size:14px;line-height:19px;font-weight:400;color:var(--text-secondary);}
+.so-pays strong{font-weight:500;font-variant-numeric:tabular-nums;}
+.so-add{margin-top:12px;}
+.so-add summary{padding:4px 0;font-size:15px;font-weight:500;cursor:pointer;}
+.so-add form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px;}
+.so-add form label{min-width:0;display:grid;gap:4px;margin:0;font-size:14px;font-weight:500;color:var(--text-secondary);}
+.so-add form .btn{grid-column:1/-1;justify-self:start;}
+.so-add input,.so-add select,.so-act input{width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:15px;color:var(--text);}
+.so-kinds{margin-top:8px!important;border:1px solid var(--hair);border-radius:12px;overflow:hidden;}
+.so-kind{padding:12px 16px;border-top:1px solid var(--hair);}
+.so-kind:first-child{border-top:0;}
+.so-kind.drop,.so-drop.drop{background:#eef4fd;outline:2px dashed #2f6fd6;outline-offset:-4px;}
+.so-kind-h{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;line-height:21px;font-weight:500;}
+.so-kind-h b{margin-left:6px;font-size:14px;font-weight:500;color:#8a4b00;}
+.so-kind-h .btn{flex:none;margin:0;}
+.so-file{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:15px;line-height:21px;}
+.so-kind ul{margin-top:8px;}
+.so-docs .so-file{padding:10px 0;border-top:1px solid var(--hair);}
+.so-docs .so-file:first-child{border-top:0;}
+.so-file>.ic{flex:none;color:var(--text-muted);}
+.so-file>span{flex:1;min-width:0;}
+.so-link{padding:0;border:0;background:none;font:inherit;text-align:left;color:var(--accent);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;cursor:pointer;}
+.so-up{margin:8px 0 0;font-size:14px;line-height:20px;color:var(--text-secondary);}
+.so-up:empty{display:none;}
+.so-up.bad{color:#ad2620;}
+.so-hint{display:block;margin:8px 0 0;font-size:14px;line-height:20px;color:var(--text-muted);}
+.so-scroll{overflow-x:auto;}
+.so-tbl{width:100%;border-collapse:collapse;font-size:15px;line-height:21px;font-variant-numeric:tabular-nums;}
+.so-tbl th{padding:6px 0;font-size:14px;font-weight:500;color:var(--text-secondary);text-align:right;}
+.so-tbl td{padding:8px 0 8px 12px;border-top:1px solid var(--hair);text-align:right;}
+.so-tbl th:first-child,.so-tbl td:first-child{padding-left:0;text-align:left;}
+.so-tbl .x td{color:var(--text-secondary);}
+.so-tbl tfoot td{font-weight:600;}
+.so-notes{margin:0;font-size:15px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere;}
+.so-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:24px;}
+.so-foot .btn-danger{margin-right:auto;}
+.so-drop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 16px;margin-bottom:16px;border:1px dashed #b9b9b1;border-radius:12px;font-size:15px;line-height:21px;}
+.so-drop>span{min-width:0;overflow-wrap:anywhere;}
+.so-drop .btn{flex:none;margin:0;}
+.so-ticks{min-width:0;margin:0;padding:0;border:0;}
+.so-ticks legend{margin-bottom:4px;padding:0;font-size:14px;font-weight:500;color:var(--text-secondary);}
+.so-ticks label{display:flex;gap:10px;margin:0;padding:8px 0;border-top:1px solid var(--hair);font-size:15px;line-height:21px;font-weight:400;color:var(--text);cursor:pointer;}
+.so-ticks input{width:18px;height:18px;margin:2px 0 0;flex:none;}
+.so-ticks small{display:block;font-size:14px;color:var(--text-secondary);}
+.so-cols{font-size:14px;color:var(--text-secondary);}
+.so-cols span{flex:1;min-width:0;}
+.so-cols span:first-child{flex:2;}
+.so-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px;align-items:end;}
+.so-three .form-group{margin:0;}
+.so-last{margin-top:16px;}
+@media (max-width:860px){.so-row{grid-template-columns:minmax(0,1fr) auto 16px;gap:8px 12px;}.so-row:not(.gap) .so-tags{grid-column:1/3;grid-row:2;justify-content:flex-start;}.bz .so-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px;}.so-stats>div:nth-child(odd){border-left:0;}}
+@media (max-width:600px){.so-btns{width:100%;}.so-btns .btn{flex:1;justify-content:center;}.so-tabs{width:100%;}.so-tabs button{flex:1;padding:0 8px;}.so-steps{grid-template-columns:repeat(2,1fr);}.so-three,.so-add form{grid-template-columns:minmax(0,1fr);}.so-add input,.so-add select,.so-act input{font-size:16px;}.so-act label,.so-act .btn{width:100%;justify-content:center;}.so-act label{justify-content:stretch;}}
 </style>
 </head>
 <body>
@@ -2583,7 +2693,7 @@ ul.mn-note{padding-left:18px;}
     <button class="nav-item" onclick="showPage('b-expenses')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg></span>Expenses</button>
     <button class="nav-item" onclick="showPage('b-invoices')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-file-check"/></svg></span>Invoices</button>
     <button class="nav-item" onclick="showPage('b-calendar')">
-      <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg></span>Supplier calendar
+      <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg></span>Supplier orders
       <span class="nbadge" id="nav-biz-order-badge" style="display:none;"></span>
     </button>
     <button class="nav-item" onclick="showPage('b-investors')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-handshake"/></svg></span>Investors</button>
@@ -4069,30 +4179,26 @@ ul.mn-note{padding-left:18px;}
     </div>
 
 <div class="page bz" id="page-b-calendar">
-      <div class="section-header" style="margin-bottom:20px;">
-        <div>
-          <h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Supplier calendar</h2>
-          <p style="color:var(--text-secondary);margin-top:4px;font-size:14px;">Plan and track orders from suppliers.</p>
-        </div>
-        <button class="btn btn-primary" onclick="openOrderModal()">+ Add order</button>
+      <div class="section-header so-top">
+        <div><h2>Supplier orders</h2><p>Send the money, get the boxes, keep the proof</p></div>
+        <div class="so-btns"><button class="btn btn-secondary" onclick="soDoc()">Add documents</button><button class="btn btn-primary" onclick="openOrderModal()">New order</button></div>
       </div>
-      <div class="card" style="margin-bottom:20px;">
-        <div class="section-header" style="margin-bottom:10px;">
-          <button class="btn btn-secondary btn-sm" onclick="changeCalMonth(-1)">← Prev</button>
+      <div class="card so-stats" id="so-stats"></div>
+      <div class="bm-tabs so-tabs" id="so-tabs" role="group" aria-label="View"><button type="button" data-v="orders" onclick="soView('orders')">Orders</button><button type="button" data-v="docs" onclick="soView('docs')">Documents</button><button type="button" data-v="calendar" onclick="soView('calendar')">Calendar</button></div>
+      <div id="so-main"></div>
+      <div class="card" id="so-cal" hidden>
+        <div class="section-header" style="margin-bottom:12px;">
+          <button class="btn btn-secondary btn-sm" onclick="changeCalMonth(-1)">Previous</button>
           <div class="card-title" style="margin:0;" id="cal-month-label"></div>
-          <button class="btn btn-secondary btn-sm" onclick="changeCalMonth(1)">Next →</button>
+          <button class="btn btn-secondary btn-sm" onclick="changeCalMonth(1)">Next</button>
         </div>
         <div class="cal-legend">
-          <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#2563eb;"></span>Order placed</div>
-          <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#0891b2;"></span>Stock arriving</div>
-          <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#16a34a;"></span>Delivery</div>
-          <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#d97706;"></span>Collection</div>
+          <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#2f6fd6;"></span>Ordered</div>
+          <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#8b4fb3;"></span>Boxes due</div>
+          <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#1f8a4c;"></span>Delivery</div>
+          <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#9a5b00;"></span>Collection</div>
         </div>
         <div class="cal-grid" id="cal-grid"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">All orders</div>
-        <div id="orders-list" style="margin-top:10px;"></div>
       </div>
     </div>
 
@@ -16627,39 +16733,43 @@ setInterval(initDateGreeting,60000);
   </div>
 </div>
 
+<div class="modal-overlay bz" id="so-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="so-h" id="so-view"></div></div>
+<div class="modal-overlay bz" id="so-doc-modal"><form class="modal" role="dialog" aria-modal="true" aria-labelledby="so-doc-h" id="so-doc" onsubmit="soDocSave(event)"></form></div>
+
 <div class="modal-overlay bz" id="order-modal">
-  <div class="modal">
-    <h3 id="order-modal-title">Add supplier order</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
+    <h3 id="order-modal-title">New order</h3>
     <input type="hidden" id="order-edit-id">
-    <div class="form-group"><label>Order name <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional, e.g. "June #2")</span></label><input type="text" id="order-name" placeholder="e.g. June #2"></div>
-    <div class="form-group"><label>Supplier</label><input type="text" id="order-supplier" placeholder="e.g. Pokémon Center, Costco"></div>
-    <div class="form-group">
-      <label>Products</label>
-      <div id="order-items-list"></div>
-      <button type="button" class="btn btn-secondary btn-sm" onclick="addOrderItemRow()" style="margin-top:2px;">+ Add product</button>
-    </div>
-    <div class="form-group">
-      <label>Import costs <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(customs bill, courier invoice; leave blank if none)</span></label>
-      <div class="form-row" style="margin-bottom:0;">
-        <div class="form-group"><label style="font-size:12px;">Customs duty (€)</label><input type="number" step="0.01" min="0" id="order-duty" oninput="orderLandedPreview()"></div>
-        <div class="form-group"><label style="font-size:12px;">Import VAT (€)</label><input type="number" step="0.01" min="0" id="order-vat" oninput="orderLandedPreview()"></div>
-        <div class="form-group"><label style="font-size:12px;">Courier / handling (€)</label><input type="number" step="0.01" min="0" id="order-courier" oninput="orderLandedPreview()"></div>
-      </div>
-      <div id="order-landed-preview" class="order-landed"></div>
-    </div>
-    <div id="order-receipt-slot"></div>
     <div class="form-row">
-      <div class="form-group"><label>Order date</label><input type="date" id="order-date"></div>
-      <div class="form-group"><label>Expected arrival</label><input type="date" id="order-arrival"></div>
+      <div class="form-group"><label for="order-supplier">Supplier</label><input type="text" id="order-supplier" list="supplier-names" placeholder="Who you send the money to"><datalist id="supplier-names"></datalist></div>
+      <div class="form-group"><label for="order-name">Order name</label><input type="text" id="order-name" placeholder="June #2"></div>
     </div>
-    <div class="form-group"><label>Status</label>
-      <select id="order-status">
-        <option>Not Ordered</option><option>Ordered</option><option>Arrived</option><option>Cancelled</option>
-      </select>
+    <div class="form-row">
+      <div class="form-group"><label for="order-date">Order date</label><input type="date" id="order-date" onchange="orderDateChanged()"></div>
+      <div class="form-group"><label for="order-arrival">Expected arrival</label><input type="date" id="order-arrival" onchange="this.dataset.set=1"><small id="order-wait" class="so-hint"></small></div>
     </div>
-    <div class="form-group"><label>Notes</label><textarea id="order-notes" rows="2"></textarea></div>
+    <div class="form-group">
+      <label>Boxes</label>
+      <div class="order-item-row so-cols" aria-hidden="true"><span>Product</span><span>Boxes</span><span>Cost each (€)</span></div>
+      <div id="order-items-list"></div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="addOrderItemRow()">Add product</button>
+    </div>
+    <details class="so-add" id="order-extra"><summary>Extra costs</summary>
+      <div class="so-three">
+        <div class="form-group"><label for="order-duty">Customs duty (€)</label><input type="number" step="0.01" min="0" id="order-duty" oninput="orderLandedPreview()"></div>
+        <div class="form-group"><label for="order-vat">Import VAT (€)</label><input type="number" step="0.01" min="0" id="order-vat" oninput="orderLandedPreview()"></div>
+        <div class="form-group"><label for="order-courier">Delivery and fees (€)</label><input type="number" step="0.01" min="0" id="order-courier" oninput="orderLandedPreview()"></div>
+      </div>
+      <p class="so-hint">Count your supplier's cut and bank fees under delivery and fees. Extra costs are shared across the boxes by value.</p>
+    </details>
+    <div id="order-landed-preview" class="order-landed"></div>
+    <div class="form-row so-last">
+      <div class="form-group"><label for="order-status">Status</label>
+        <select id="order-status"><option value="Not Ordered">Planned</option><option value="Ordered">Ordered</option><option value="Arrived">Arrived</option><option value="Cancelled">Cancelled</option></select></div>
+      <div class="form-group"><label for="order-notes">Notes</label><textarea id="order-notes" rows="2"></textarea></div>
+    </div>
     <div class="modal-actions">
-      <button class="btn btn-secondary" onclick="closeModal('order-modal')">Cancel</button>
+      <button class="btn btn-secondary" onclick="orderCancel()">Cancel</button>
       <button class="btn btn-primary" onclick="saveOrder()">Save order</button>
     </div>
   </div>
@@ -16851,7 +16961,7 @@ setInterval(initDateGreeting,60000);
 // Everything is inside one closure; only the handlers the HTML calls are exposed on window.
 // ============================================================
 (function () {
-const BZ_DEFAULTS = () => ({ sales: [], inventory: [], orders: [], deals: [], channels: [], investments: [], buyers: [], expenses: [], stockSnapshots: [], invoices: [],
+const BZ_DEFAULTS = () => ({ sales: [], inventory: [], orders: [], deals: [], channels: [], investments: [], buyers: [], expenses: [], stockSnapshots: [], invoices: [], docs: [],
   trash: [], activityLog: [], balanceBaseline: null, balanceBaselineDate: null, settings: {} });
 function rawStore() { if (!DB.bz) DB.bz = BZ_DEFAULTS(); return DB.bz; }
 function ensureStore() {
@@ -17016,9 +17126,9 @@ function orderDraftForPreview() {
 function orderLandedPreview() {
   const el = document.getElementById('order-landed-preview'); if (!el) return;
   const L = BzCalc.landedCost(orderDraftForPreview());
-  if (!L.extras) { el.innerHTML = L.goods ? `Goods ${fmtMoney(L.goods / 100)}. Add customs duty, import VAT or courier fees here and they're shared across the products by value.` : ''; return; }
-  el.innerHTML = `<div>Goods ${fmtMoney(L.goods / 100)} + duty ${fmtMoney(L.duty / 100)} + import VAT ${fmtMoney(L.importVat / 100)} + courier ${fmtMoney(L.courier / 100)} = <strong>landed ${fmtMoney(L.total / 100)}</strong></div>
-    <div style="margin-top:4px;">${L.lines.map(l => `${escapeHtml(l.item)}: ${fmtMoney(l.unit)} → <strong>${fmtMoney(l.landedUnit)}</strong>/unit`).join(' · ')}</div>`;
+  if (!L.goods && !L.extras) { el.innerHTML = ''; return; }
+  const bits = [['boxes', L.goods], ['duty', L.duty], ['import VAT', L.importVat], ['delivery and fees', L.courier]].filter(x => x[1]);
+  el.innerHTML = `<strong>Total ${fmtMoney(L.total / 100)}</strong>` + (L.extras ? `<div>${bits.map(x => `${fmtMoney(x[1] / 100)} ${x[0]}`).join(' + ')}</div>${L.lines.map(l => `<div>${escapeHtml(l.item)} really costs ${fmtMoney(l.landedUnit)} each</div>`).join('')}` : '');
 }
 function openChannelsManager() { renderChannels(); openModalEl('channels-modal'); }
 
@@ -17168,7 +17278,7 @@ function logActivity(action){
 
 const TRASH_LABELS = { sales:'Sale', inventory:'Inventory', deals:'Deal', channels:'Channel', expenses:'Expense',
   priceRefs:'Price Ref', notes:'Note', pocketEntries:'Pocket', events:'Event',
-  investments:'Investment', orders:'Order', buyers:'Buyer', tasks:'Task' };
+  investments:'Investment', orders:'Order', buyers:'Buyer', tasks:'Task', docs:'Document', orderPayments:'Payment' };
 
 function softDelete(collection, id, label){
   const idx = BZ[collection].findIndex(x => x.id === id);
@@ -17183,9 +17293,10 @@ function softDelete(collection, id, label){
 function restoreFromTrash(trashId){
   const idx = BZ.trash.findIndex(t => t.id === trashId);
   if (idx === -1) return;
+  const special = ['docs', 'orderPayments'].includes(BZ.trash[idx].collection);
+  if (special && !soRestore(BZ.trash[idx])) return;
   const [entry] = BZ.trash.splice(idx, 1);
-  BZ[entry.collection] = BZ[entry.collection] || [];
-  BZ[entry.collection].push(entry.item);
+  if (!special) { BZ[entry.collection] = BZ[entry.collection] || []; BZ[entry.collection].push(entry.item); }
   if (entry.collection === 'sales') takeSaleStock(entry.item);
   logActivity(`Restored ${TRASH_LABELS[entry.collection]||entry.collection}: ${entry.label}`);
   save();
@@ -17245,7 +17356,7 @@ async function loadOlderHistory(first){
 }
 function toggleHistoryEntry(id){ _histOpen.has(id) ? _histOpen.delete(id) : _histOpen.add(id); renderActivityModal(); }
 const HIST_COLL = { sales: 'Sale', orders: 'Supplier order', inventory: 'Inventory', investments: 'Investment', channels: 'Channel', buyers: 'Buyer',
-  deals: 'Deal', trash: 'Recently Deleted', expenses: 'Expense', pocketEntries: 'Pocket', priceRefs: 'Price ref', notes: 'Note', events: 'Event', tasks: 'Task', payouts: 'Payout', stockSnapshots: 'Stock snapshot', invoices: 'Invoice' };
+  deals: 'Deal', trash: 'Recently Deleted', expenses: 'Expense', pocketEntries: 'Pocket', priceRefs: 'Price ref', notes: 'Note', events: 'Event', tasks: 'Task', payouts: 'Payout', stockSnapshots: 'Stock snapshot', invoices: 'Invoice', docs: 'Document' };
 function histRecLabel(c, r){
   if (!r) return '';
   if (c === 'trash') return (TRASH_LABELS[r.collection] || r.collection || '') + ': ' + (r.label || '');
@@ -18291,7 +18402,7 @@ function renderCashFlow(){
       ${itemsBreakdown}
       ${salesBreakdown}
     </div>`;
-  }).join('') : `<div class="empty-state"><p>No orders yet. Click "+ Add Order" on the Supplier Calendar to add one.</p></div>`;
+  }).join('') : `<div class="empty-state"><p>No orders yet. Add one on the Supplier orders page.</p></div>`;
 
   // ---- Full ledger ----
   const events = [];
@@ -18332,7 +18443,252 @@ function changeCalMonth(delta){
   renderCalendar();
 }
 
-function renderCalendar(){
+// -------- Supplier orders: money sent, boxes bought, proof kept --------
+// Payments are a log beside the order (order.payments). Profit and cash flow still use the order's own cost.
+// Files are stored once in the private receipts store and listed on every order they cover; the rest sit in BZ.docs.
+const DOC_KINDS = {
+  payment: ['Proof you paid', 'Bank statement or transfer screenshot'],
+  purchase: ['Proof of purchase', 'Shop receipt or invoice for the boxes'],
+  import: ['Customs and delivery', 'Customs bill, courier invoice or tracking'],
+  other: ['Anything else', 'Messages, agreements or photos'],
+};
+const DOC_ACCEPT = 'image/*,application/pdf,.csv,.xlsx';
+const PAY_FROM = ['Business account', 'Revolut', 'Cash', 'Other'];
+const _so = { view: 'orders', id: null, up: null, doc: null };
+const soOrder = id => BZ.orders.find(o => o.id === id);
+const soIc = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const soN = (n, w, more) => `${n} ${n === 1 ? w : more || w + 's'}`;
+const soC = c => fmtMoney(c / 100);
+const docKind = r => DOC_KINDS[r.kind] ? r.kind : 'other';
+function soProof(o) { return orderStage(o) === 'notyet' ? { need: [], missing: [] } : BzCalc.orderProof(o); }
+function soLate(o) { return orderStage(o) === 'ordered' && o.arrival && o.arrival < todayISO() ? BzCalc.daysBetween(o.arrival, todayISO()) : 0; }
+
+// What to do next on an order that isn't finished.
+function soNext(o) {
+  const m = BzCalc.orderMoney(o), stage = orderStage(o), late = soLate(o);
+  if (stage === 'notyet') return 'Next: send the money';
+  if (stage !== 'ordered') return '';
+  if (late) return `${soN(late, 'day')} late. Ask your supplier where it is`;
+  if (!m.count) return 'Next: log what you sent';
+  if (m.toSendC) return `${soC(m.toSendC)} still to send`;
+  if (soProof(o).missing.includes('purchase')) return 'Next: get proof of purchase';
+  return `Due ${fmtDate(o.arrival)}`;
+}
+// For the Business map.
+function bzSupplier() {
+  const live = BZ.orders.filter(o => o.status !== 'Cancelled');
+  return { missing: live.filter(o => soProof(o).missing.length).length, late: live.filter(o => soLate(o)).length };
+}
+
+function renderCalendar() {
+  const cal = document.getElementById('so-cal'); if (!cal) return;
+  document.querySelectorAll('#so-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === _so.view)));
+  const live = BZ.orders.filter(o => o.status !== 'Cancelled'), coming = live.filter(o => orderStage(o) === 'ordered'), y = todayISO().slice(0, 4);
+  const spent = live.filter(o => orderStage(o) !== 'notyet' && (o.date || '').startsWith(y)).reduce((a, o) => a + BzCalc.landedCost(o).total, 0), S = bzSupplier();
+  const stat = (n, l) => `<div><strong>${n}</strong><span>${l}</span></div>`;
+  document.getElementById('so-stats').innerHTML = stat(soC(coming.reduce((a, o) => a + BzCalc.orderMoney(o).sentC, 0)), 'Sent, boxes not here yet')
+    + stat(coming.reduce((a, o) => a + orderTotalQty(o), 0), 'Boxes on the way') + stat(soC(spent), `Spent on orders in ${y}`) + stat(S.missing, S.missing === 1 ? 'Order missing proof' : 'Orders missing proof');
+  const main = document.getElementById('so-main');
+  cal.hidden = _so.view !== 'calendar'; main.hidden = _so.view === 'calendar';
+  if (_so.view === 'calendar') soCalendar(); else main.innerHTML = _so.view === 'docs' ? soDocsHtml() : soOrdersHtml();
+}
+function soView(v) { _so.view = v; renderCalendar(); }
+
+function soRow(o) {
+  const st = orderStage(o), meta = ORDER_STAGE_META[st], P = soProof(o), next = soNext(o), q = orderTotalQty(o);
+  const pill = { notyet: 'gray', ordered: 'blue', arrived: 'green', sold: 'green', complete: 'gray', cancelled: 'gray' }[st];
+  const label = { notyet: 'Planned', ordered: 'On the way', arrived: 'In stock', sold: 'Sold', complete: 'Finished' }[st] || meta.label;
+  return `<li><button type="button" class="so-row" data-id="${o.id}" onclick="soOpen('${o.id}')">
+    <span class="so-name"><strong>${escapeHtml(orderDisplayName(o))}</strong><small>${escapeHtml([o.supplier, fmtDate(o.date), soN(q, 'box', 'boxes')].filter(Boolean).join(', '))}</small>${next ? `<em class="${soLate(o) ? 'late' : ''}">${escapeHtml(next)}</em>` : ''}</span>
+    <span class="so-cost">${fmtMoney(orderTotalCost(o))}</span>
+    <span class="so-tags"><span class="pill pill-${pill}">${label}</span>${P.need.length ? `<span class="so-proof ${P.missing.length ? '' : 'ok'}">${P.missing.length ? `Proof ${P.need.length - P.missing.length} of ${P.need.length}` : soIc('check') + 'Proof kept'}</span>` : ''}</span>
+    ${soIc('chevron-right')}</button></li>`;
+}
+function soOrdersHtml() {
+  if (!BZ.orders.length) return `<div class="card so-empty"><h3>No orders yet</h3><p>Start one when you agree a purchase with your supplier. Then log what you send and keep the proof in one place.</p><button class="btn btn-primary" onclick="openOrderModal()">New order</button></div>`;
+  const open = o => ['notyet', 'ordered'].includes(orderStage(o)), by = [...BZ.orders].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const card = (t, l, none) => `<section class="card so-card"><h3>${t}</h3>${l.length ? `<ul class="so-list">${l.map(soRow).join('')}</ul>` : `<p class="so-none">${none}</p>`}</section>`;
+  return card('In progress', by.filter(open), 'Nothing on the way right now.') + (by.some(o => !open(o)) ? card('Past orders', by.filter(o => !open(o)), '') : '');
+}
+
+// ---- one order ----
+function soOpen(id) { _so.id = id; _so.up = null; soPaint(); openModalEl('so-modal'); const h = document.getElementById('so-h'); if (h) h.focus({ preventScroll: true }); }
+function soClose() {
+  closeModal('so-modal'); const id = _so.id; _so.id = null;
+  const b = document.querySelector(`.so-row[data-id="${id}"]`); if (b) b.focus({ preventScroll: true });
+}
+function soPaint() {
+  const o = soOrder(_so.id), el = document.getElementById('so-view'); if (!o) { closeModal('so-modal'); return; }
+  const st = orderStage(o), L = BzCalc.landedCost(o), q = orderTotalQty(o);
+  el.innerHTML = `<div class="so-head"><div><h3 id="so-h" tabindex="-1">${escapeHtml(orderDisplayName(o))}</h3><p>${escapeHtml([o.supplier, 'ordered ' + fmtDate(o.date)].filter(Boolean).join(', '))}</p></div>
+      <button type="button" class="icon-btn" aria-label="Close" onclick="soClose()">${soIc('x')}</button></div>
+    <div id="so-steps"></div>
+    ${st === 'notyet' ? `<div class="so-act"><p>Sent the money? This puts the order in progress.</p><button class="btn btn-primary" onclick="soPlaced()">Mark as ordered</button></div>` : ''}
+    ${st === 'ordered' ? `<form class="so-act" onsubmit="soArrived(event)"><p>Count the boxes, then add ${q === 1 ? 'it' : 'all ' + q} to Inventory.</p><label>Arrived on<input type="date" id="so-arr" required max="${todayISO()}" value="${todayISO()}"></label><button class="btn btn-primary">Boxes arrived</button></form>` : ''}
+    <section id="so-money"></section>
+    <section id="so-files"></section>
+    <section><h4>Boxes</h4><div class="so-scroll"><table class="so-tbl"><thead><tr><th>Product</th><th>Boxes</th><th>Each</th><th>Total</th></tr></thead><tbody>
+      ${orderItems(o).map(it => `<tr><td>${escapeHtml(it.item)}</td><td>${it.qty}</td><td>${fmtMoney(num(it.cost))}</td><td>${fmtMoney(it.qty * num(it.cost))}</td></tr>`).join('')}
+      ${[['Customs duty', L.duty], ['Import VAT', L.importVat], ['Delivery and fees', L.courier]].filter(x => x[1]).map(x => `<tr class="x"><td colspan="3">${x[0]}</td><td>${soC(x[1])}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td>Total</td><td>${q}</td><td></td><td>${soC(L.total)}</td></tr></tfoot></table></div></section>
+    ${o.notes ? `<section><h4>Notes</h4><p class="so-notes">${escapeHtml(o.notes)}</p></section>` : ''}
+    <div class="so-foot"><button class="btn btn-danger" onclick="soDelete()">Delete</button><button class="btn btn-secondary" onclick="soEdit()">Edit order</button></div>`;
+  soPaintMoney(); soPaintFiles();
+}
+function soPaintSteps(o) {
+  const m = BzCalc.orderMoney(o), st = orderStage(o), here = !['notyet', 'ordered'].includes(st), files = k => (o.receipts || []).some(r => docKind(r) === k), sold = orderTotalSoldQty(o), q = orderTotalQty(o);
+  const steps = [['Money sent', m.count ? !m.toSendC : here], ['Proof of purchase', files('purchase')], ['Boxes arrived', here], [`Sold ${sold} of ${q}`, here && orderFullySold(o)]];
+  document.getElementById('so-steps').innerHTML = st === 'cancelled' ? '<p class="so-none">This order was cancelled.</p>'
+    : `<ol class="so-steps">${steps.map(([t, d]) => `<li class="${d ? 'done' : ''}"><i>${d ? soIc('check') : ''}</i><span>${t}<span class="sr-only">${d ? ', done' : ', not yet'}</span></span></li>`).join('')}</ol>`;
+}
+function soPaintMoney() {
+  const o = soOrder(_so.id), el = document.getElementById('so-money'); if (!o || !el) return;
+  const m = BzCalc.orderMoney(o), list = [...(o.payments || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const line = !m.count ? `Nothing logged yet. The boxes cost ${soC(m.goodsC)}.` : m.toSendC ? `${soC(m.sentC)} sent. ${soC(m.toSendC)} still to send for the boxes.`
+    : m.overC ? `${soC(m.sentC)} sent, ${soC(m.overC)} more than the order cost. Ask for it back, or agree it counts towards the next order.` : `${soC(m.sentC)} sent. The boxes are paid for.`;
+  el.innerHTML = `<h4>Money sent</h4><p class="so-line ${m.overC ? 'warn' : ''}">${line}</p>
+    ${list.length ? `<ul class="so-pays">${list.map(p => `<li><span>${fmtDate(p.date)}<small>${escapeHtml([num(p.amount) < 0 ? 'Money back' : '', p.from, p.note].filter(Boolean).join(', '))}</small></span><strong>${fmtMoney(num(p.amount))}</strong><button type="button" class="icon-btn" aria-label="Remove the ${fmtMoney(num(p.amount))} payment" onclick="soPayRemove('${p.id}')">${soIc('trash-2')}</button></li>`).join('')}</ul>` : ''}
+    <details class="so-add"${m.count && !m.toSendC ? '' : ' open'}><summary>Log a payment</summary><form onsubmit="soPay(event)">
+      <label>Amount (€)<input type="number" step="0.01" min="0.01" id="so-amt" required inputmode="decimal" value="${m.toSendC ? (m.toSendC / 100).toFixed(2) : ''}"></label>
+      <label>Date<input type="date" id="so-pdate" required max="${todayISO()}" value="${todayISO()}"></label>
+      <label>Paid from<select id="so-from">${PAY_FROM.map(x => `<option>${x}</option>`).join('')}</select></label>
+      <label>Type<select id="so-type"><option value="1">Sent to supplier</option><option value="-1">Money back to me</option></select></label>
+      <button class="btn btn-secondary">Log payment</button></form></details>`;
+  soPaintSteps(o);
+}
+function docRowHtml(r, sub) {
+  return `<li class="so-file">${soIc(/^image\//.test(r.type) ? 'file' : 'file-text')}<span><button type="button" class="so-link" onclick="viewReceipt('${r.id}')">${escapeHtml(r.name)}</button>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</span><button type="button" class="icon-btn" aria-label="Edit ${escapeHtml(r.name)}" onclick="soDoc('${r.id}')">${soIc('pencil')}</button></li>`;
+}
+function soPaintFiles() {
+  const o = soOrder(_so.id), el = document.getElementById('so-files'); if (!o || !el) return;
+  const P = soProof(o), all = o.receipts || [];
+  el.innerHTML = `<h4>Proof and paperwork</h4><ul class="so-kinds">${Object.keys(DOC_KINDS).map(k => {
+    const files = all.filter(r => docKind(r) === k), miss = P.missing.includes(k), up = _so.up && _so.up.kind === k && _so.up.order === o.id ? _so.up : null;
+    return `<li class="so-kind" ondragover="soDrag(event,1)" ondragleave="soDrag(event,0)" ondrop="soDrop(event,'${k}')"><div class="so-kind-h"><span>${DOC_KINDS[k][0]}${miss ? ' <b>Missing</b>' : ''}<small>${DOC_KINDS[k][1]}</small></span>
+      <label class="btn btn-secondary btn-sm rcpt-add">Add file<span class="sr-only"> for ${DOC_KINDS[k][0]}</span><input type="file" accept="${DOC_ACCEPT}" multiple onchange="soPick(this,'${k}')"></label></div>
+      ${files.length ? `<ul>${files.map(r => { const n = BZ.orders.filter(x => (x.receipts || []).some(y => y.id === r.id)).length; return docRowHtml(r, n > 1 ? `Covers ${n} orders` : ''); }).join('')}</ul>` : ''}
+      ${up ? `<p class="so-up ${up.bad ? 'bad' : ''}" role="status">${escapeHtml(up.text)}</p>` : ''}</li>`; }).join('')}</ul>
+    <p class="so-hint">Drop files on a row or press Add file. Photos, PDFs, CSV and Excel work, up to about 4 MB. Uploads stay in your private records for good, so cover anything you don't want kept.</p>`;
+  soPaintSteps(o);
+}
+function soDrag(ev, on) { ev.preventDefault(); ev.currentTarget.classList.toggle('drop', !!on); }
+function soDrop(ev, kind) { soDrag(ev, 0); soSend([...ev.dataTransfer.files], kind); }
+function soPick(input, kind) { const f = [...input.files]; input.value = ''; soSend(f, kind); }
+async function soSend(files, kind) {
+  const order = _so.id; if (!files.length || !order) return;
+  const say = (text, bad) => { _so.up = { order, kind, text, bad }; if (_so.id === order) soPaintFiles(); };
+  const err = await docUpload(files, { kind, date: todayISO() }, [order], say);
+  if (err) say(err, true); else { _so.up = null; if (_so.id === order) soPaintFiles(); }
+}
+function soPay(ev) {
+  ev.preventDefault(); const v = id => document.getElementById(id).value, o = soOrder(_so.id); if (!o) return;
+  const amt = Math.round(num(v('so-amt')) * 100) / 100; if (!(amt > 0)) return;
+  const back = v('so-type') === '-1'; (o.payments = o.payments || []).push({ id: uid(), date: v('so-pdate'), amount: back ? -amt : amt, from: v('so-from') });
+  if (!back && orderStage(o) === 'notyet') soSetPlaced(o);
+  logActivity(`${back ? 'Money back from' : 'Sent to'} supplier: ${fmtMoney(amt)}, ${orderDisplayName(o)}`); save(); soPaint();
+}
+function soPayRemove(pid) {
+  const o = soOrder(_so.id), p = o && (o.payments || []).find(x => x.id === pid); if (!p) return;
+  o.payments = o.payments.filter(x => x.id !== pid);
+  BZ.trash.unshift({ id: uid(), collection: 'orderPayments', item: Object.assign({ orderId: o.id }, p), label: `${fmtMoney(num(p.amount))}, ${orderDisplayName(o)}`, deletedAt: todayISO() });
+  logActivity(`Deleted payment: ${fmtMoney(num(p.amount))}, ${orderDisplayName(o)}`); save(); soPaintMoney();
+  if (typeof showToast === 'function') showToast('Moved to Recently deleted');
+}
+function soSetPlaced(o) { o.status = 'Ordered'; if (o.date > todayISO()) o.date = todayISO(); }
+function soPlaced() { const o = soOrder(_so.id); if (!o) return; soSetPlaced(o); logActivity(`Marked order Ordered: ${orderDisplayName(o)}`); save(); soPaint(); }
+function soArrived(ev) { ev.preventDefault(); markOrderArrived(_so.id, document.getElementById('so-arr').value); soPaint(); if (typeof showToast === 'function') showToast('Boxes added to Inventory'); }
+function soEdit() { const id = _so.id; closeModal('so-modal'); openOrderModal(id); }
+function soDelete() { const id = _so.id; deleteOrder(id); if (!soOrder(id)) { closeModal('so-modal'); _so.id = null; } }
+
+// ---- documents ----
+function soDocs() {
+  const m = new Map();
+  BZ.orders.forEach(o => (o.receipts || []).forEach(r => { const d = m.get(r.id) || Object.assign({}, r, { orders: [] }); d.orders.push(o); m.set(r.id, d); }));
+  (BZ.docs || []).forEach(r => { if (!m.has(r.id)) m.set(r.id, Object.assign({}, r, { orders: [] })); });
+  return [...m.values()].sort((a, b) => String(b.date || b.at || '').localeCompare(String(a.date || a.at || '')));
+}
+// Puts a file on exactly these orders, or with the unfiled documents if there are none.
+function docLink(d, ids) {
+  const ref = {}; ['id', 'name', 'type', 'size', 'at', 'kind', 'date'].forEach(k => { if (d[k] !== undefined) ref[k] = d[k]; });
+  BZ.orders.forEach(o => {
+    const l = o.receipts || [], has = l.some(r => r.id === ref.id);
+    if (ids.includes(o.id)) o.receipts = has ? l.map(r => r.id === ref.id ? Object.assign({}, ref) : r) : l.concat(Object.assign({}, ref));
+    else if (has) o.receipts = l.filter(r => r.id !== ref.id);
+  });
+  BZ.docs = (BZ.docs || []).filter(r => r.id !== ref.id);
+  if (!BZ.orders.some(o => ids.includes(o.id))) BZ.docs.push(ref);
+}
+async function docUpload(files, info, ids, say) {
+  const bad = [];
+  for (const [i, f] of files.entries()) {
+    say(`Uploading ${f.name}${files.length > 1 ? `, ${i + 1} of ${files.length}` : ''}`);
+    try {
+      const ref = await uploadReceiptFile(f);
+      docLink(Object.assign(ref, info), ids); logActivity(`Added document: ${ref.name}`); save();
+    } catch (e) { bad.push((e && e.message) || `${f.name} could not be uploaded.`); }
+  }
+  return [...new Set(bad)].join(' ');
+}
+function soDocsHtml() {
+  const docs = soDocs(), gaps = BZ.orders.filter(o => o.status !== 'Cancelled' && soProof(o).missing.length).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  return (gaps.length ? `<section class="card so-card"><h3>Still missing</h3><ul class="so-list">${gaps.map(o => `<li><button type="button" class="so-row gap" data-id="${o.id}" onclick="soOpen('${o.id}')"><span class="so-name"><strong>${escapeHtml(orderDisplayName(o))}</strong><small>${soProof(o).missing.map(k => DOC_KINDS[k][0]).join(', ')}</small></span>${soIc('chevron-right')}</button></li>`).join('')}</ul></section>` : '')
+    + `<section class="card so-card"><h3>All documents</h3>${docs.length ? `<ul class="so-docs">${docs.map(d => docRowHtml(d, [DOC_KINDS[docKind(d)][0], fmtDate(String(d.date || d.at || '').slice(0, 10)), d.orders.length ? d.orders.map(orderDisplayName).join(', ') : 'Not linked to an order'].join(', '))).join('')}</ul>`
+      : '<p class="so-none">Nothing uploaded yet. Add a bank statement once and tick every order it covers.</p>'}</section>`;
+}
+function soDoc(id) {
+  const d = id ? soDocs().find(x => x.id === id) : null; if (id && !d) return;
+  _so.doc = { id: id || null, files: [], busy: false };
+  const kind = d ? docKind(d) : 'payment', on = d ? d.orders.map(o => o.id) : [], list = [...BZ.orders].filter(o => o.status !== 'Cancelled' || on.includes(o.id)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  document.getElementById('so-doc').innerHTML = `<h3 id="so-doc-h" tabindex="-1">${d ? 'Edit document' : 'Add documents'}</h3>
+    ${d ? `<div class="form-group"><label for="so-dname">Name</label><input type="text" id="so-dname" maxlength="120" required value="${escapeHtml(d.name)}"></div>`
+      : `<div class="so-drop" ondragover="soDrag(event,1)" ondragleave="soDrag(event,0)" ondrop="soDrag(event,0);soDocFiles([...event.dataTransfer.files])"><span id="so-dfiles">Drop bank statements or receipts here</span><label class="btn btn-secondary btn-sm rcpt-add">Choose files<input type="file" accept="${DOC_ACCEPT}" multiple onchange="soDocFiles([...this.files]);this.value=''"></label></div>`}
+    <div class="form-row"><div class="form-group"><label for="so-dkind">What is it?</label><select id="so-dkind">${Object.keys(DOC_KINDS).map(k => `<option value="${k}"${k === kind ? ' selected' : ''}>${DOC_KINDS[k][0]}</option>`).join('')}</select></div>
+      <div class="form-group"><label for="so-ddate">Date on it</label><input type="date" id="so-ddate" required value="${d ? String(d.date || d.at || '').slice(0, 10) : todayISO()}"></div></div>
+    ${list.length ? `<fieldset class="so-ticks"><legend>Orders it covers</legend>${list.map(o => `<label><input type="checkbox" value="${o.id}"${on.includes(o.id) ? ' checked' : ''}><span>${escapeHtml(orderDisplayName(o))}<small>${fmtDate(o.date)}, ${fmtMoney(orderTotalCost(o))}</small></span></label>`).join('')}</fieldset>` : ''}
+    ${d ? '' : '<p class="so-hint">Photos, PDFs, CSV and Excel, up to about 4 MB each. Uploads stay in your private records for good, so cover anything you don\'t want kept.</p>'}
+    <p class="so-up" id="so-dmsg" role="status"></p>
+    <div class="so-foot">${d ? '<button type="button" class="btn btn-danger" onclick="soDocRemove()">Remove</button>' : ''}<button type="button" class="btn btn-secondary" onclick="soDocClose()">Cancel</button><button class="btn btn-primary" id="so-dsave">${d ? 'Save' : 'Upload'}</button></div>`;
+  openModalEl('so-doc-modal'); document.getElementById('so-doc-h').focus({ preventScroll: true });
+}
+function soDocMsg(t, bad) { const el = document.getElementById('so-dmsg'); if (el) { el.textContent = t; el.classList.toggle('bad', !!bad); } }
+function soDocFiles(files) { if (!_so.doc || _so.doc.busy || !files.length) return; _so.doc.files = files; document.getElementById('so-dfiles').textContent = files.map(f => f.name).join(', '); soDocMsg(''); }
+function soDocClose() { if (_so.doc && _so.doc.busy) return; closeModal('so-doc-modal'); _so.doc = null; if (_so.id) soPaintFiles(); }
+async function soDocSave(ev) {
+  ev.preventDefault(); const D = _so.doc; if (!D || D.busy) return;
+  const ids = [...document.querySelectorAll('.so-ticks input:checked')].map(x => x.value), info = { kind: document.getElementById('so-dkind').value, date: document.getElementById('so-ddate').value };
+  if (D.id) {
+    const d = soDocs().find(x => x.id === D.id), ext = (/\.[a-z0-9]{2,5}$/i.exec(d ? d.name : '') || [''])[0]; let name = document.getElementById('so-dname').value.trim(); if (!d || !name) return;
+    if (ext && !name.toLowerCase().endsWith(ext.toLowerCase())) name += ext; // so it still opens from the accountant pack
+    docLink(Object.assign({}, d, info, { name }), ids); logActivity(`Edited document: ${name}`); save(); soDocClose(); return;
+  }
+  if (!D.files.length) { soDocMsg('Choose a file first.', true); return; }
+  D.busy = true; document.getElementById('so-dsave').disabled = true;
+  const err = await docUpload(D.files, info, ids, soDocMsg);
+  D.busy = false; document.getElementById('so-dsave').disabled = false;
+  if (err) { D.files = []; document.getElementById('so-dfiles').textContent = 'Drop bank statements or receipts here'; soDocMsg(err, true); return; }
+  if (_so.view === 'orders') _so.view = 'docs'; renderCalendar(); soDocClose(); if (typeof showToast === 'function') showToast('Uploaded');
+}
+function soDocRemove() {
+  const d = _so.doc && soDocs().find(x => x.id === _so.doc.id); if (!d) return;
+  const ids = d.orders.map(o => o.id); docLink(d, []); const item = BZ.docs.find(r => r.id === d.id);
+  BZ.docs = BZ.docs.filter(r => r.id !== d.id);
+  BZ.trash.unshift({ id: uid(), collection: 'docs', item: Object.assign({}, item, { orders: ids }), label: d.name, deletedAt: todayISO() });
+  logActivity(`Deleted document: ${d.name}`); save(); soDocClose(); if (typeof showToast === 'function') showToast('Moved to Recently deleted');
+}
+// Payments and documents go back where they came from. Returns false if that's no longer possible.
+function soRestore(entry) {
+  const it = entry.item;
+  if (entry.collection === 'docs') { docLink(it, it.orders || []); return true; }
+  const o = soOrder(it.orderId); if (!o) { alert('Restore its order first, then restore this payment.'); return false; }
+  const p = Object.assign({}, it); delete p.orderId; (o.payments = o.payments || []).push(p); return true;
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (document.querySelector('#so-doc-modal.open')) soDocClose(); else if (document.querySelector('#so-modal.open')) soClose();
+});
+['so-modal', 'so-doc-modal'].forEach(id => ['dragover', 'drop'].forEach(t => document.getElementById(id).addEventListener(t, e => e.preventDefault()))); // a missed drop shouldn't open the file
+
+function soCalendar(){
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   document.getElementById('cal-month-label').textContent = calMonth.toLocaleString('default',{month:'long', year:'numeric'});
 
@@ -18357,31 +18713,10 @@ function renderCalendar(){
     const events = byDate[dateStr] || [];
     html += `<div class="cal-cell ${dateStr===todayStr?'today':''}">
       <div class="cal-date">${d}</div>
-      ${events.map(e => e.type==='fulfil' ? `<span class="cal-badge" style="background:${e.f.type==='deliver'?'#16a34a':'#d97706'};${e.f.done?'opacity:.5;':''}" title="${escapeHtml(e.f.items)}">${e.f.type==='deliver'?'🚚':'🤝'} ${escapeHtml(e.f.items)}</span>` : `<span class="cal-badge" style="background:${e.type==='order'?'#2563eb':'#0891b2'};" title="${escapeHtml(orderDisplayName(e.o))}">${e.type==='order'?'📤':'📦'} ${escapeHtml(orderDisplayName(e.o))}</span>`).join('')}
+      ${events.map(e => e.type==='fulfil' ? `<span class="cal-badge" style="background:${e.f.type==='deliver'?'#1f8a4c':'#9a5b00'};${e.f.done?'opacity:.5;':''}" title="${escapeHtml(e.f.items)}">${escapeHtml(e.f.items)}</span>` : `<span class="cal-badge" style="background:${e.type==='order'?'#2f6fd6':'#8b4fb3'};cursor:pointer" onclick="soOpen('${e.o.id}')" title="${escapeHtml(orderDisplayName(e.o))}">${escapeHtml(orderDisplayName(e.o))}</span>`).join('')}
     </div>`;
   }
   document.getElementById('cal-grid').innerHTML = html;
-
-  const rows = [...BZ.orders].sort((a,b) => b.date.localeCompare(a.date));
-  document.getElementById('orders-list').innerHTML = rows.length ? `
-    <table class="tbl"><thead><tr>
-      <th>Order</th><th>Supplier</th><th>Qty</th><th>Cost</th><th>Order date</th><th>Arrival</th><th>Stage</th><th></th>
-    </tr></thead><tbody>
-      ${rows.map(o => { const meta = ORDER_STAGE_META[orderStage(o)]; return `<tr>
-        <td><strong>${escapeHtml(orderDisplayName(o))}</strong></td>
-        <td>${escapeHtml(o.supplier)}</td>
-        <td>${orderTotalQty(o)}</td>
-        <td>${fmtMoney(orderTotalCost(o))}</td>
-        <td>${fmtDate(o.date)}</td>
-        <td>${fmtDate(o.arrival)}</td>
-        <td><span class="pill" style="background:${meta.bg};color:${meta.color};">${meta.icon} ${meta.label}</span></td>
-        <td><div class="row-actions">
-          ${o.status!=='Arrived' && o.status!=='Cancelled' ? `<button class="icon-btn" title="Mark arrived + add to inventory" onclick="markOrderArrived('${o.id}')"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg></button>` : ''}
-          <button class="icon-btn" onclick="openOrderModal('${o.id}')"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-          <button class="icon-btn" onclick="deleteOrder('${o.id}')"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg></button>
-        </div></td>
-      </tr>`; }).join('')}
-    </tbody></table>` : `<div class="empty-state"><p>No supplier orders yet. Click "+ Add Order" to plan a restock.</p></div>`;
 }
 
 function populateInvestmentOrderSelect(currentOrderId){
@@ -18614,10 +18949,10 @@ let _orderItemsDraft = [];
 function renderOrderItemsDraft(){
   document.getElementById('order-items-list').innerHTML = _orderItemsDraft.map((row, idx) => `
     <div class="order-item-row">
-      <input type="text" list="inventory-names" placeholder="e.g. Scarlet & Violet Booster Box" value="${escapeHtml(row.item)}" oninput="bzOrderItemSet(${idx},'item',this.value)">
-      <input type="number" min="1" placeholder="Qty" value="${row.qty}" oninput="bzOrderItemSet(${idx},'qty',this.value)">
-      <input type="number" min="0" step="0.01" placeholder="Cost €" value="${row.cost}" oninput="bzOrderItemSet(${idx},'cost',this.value)">
-      ${_orderItemsDraft.length>1 ? `<button type="button" class="icon-btn" onclick="removeOrderItemRow(${idx})"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg></button>` : ''}
+      <input type="text" list="inventory-names" aria-label="Product" placeholder="Mega Dream booster box" value="${escapeHtml(row.item)}" oninput="bzOrderItemSet(${idx},'item',this.value)">
+      <input type="number" min="1" aria-label="Boxes" value="${row.qty}" oninput="bzOrderItemSet(${idx},'qty',this.value)">
+      <input type="number" min="0" step="0.01" aria-label="Cost each in euro" value="${row.cost === '' ? '' : Math.round(num(row.cost) * 10000) / 10000}" oninput="bzOrderItemSet(${idx},'cost',this.value)">
+      ${_orderItemsDraft.length>1 ? `<button type="button" class="icon-btn" aria-label="Remove this product" onclick="removeOrderItemRow(${idx})"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg></button>` : ''}
     </div>`).join('');  orderLandedPreview();
 }
 
@@ -18628,13 +18963,19 @@ function addOrderItemRow(item, qty, cost){
 
 function removeOrderItemRow(idx){
   if (_orderItemsDraft.length <= 1) return;
+  const o = BZ.orders.find(x => x.id === document.getElementById('order-edit-id').value), row = _orderItemsDraft[idx];
+  if (o && row.id && BZ.sales.some(s => s.orderId === o.id && s.orderItemId === row.id)) { alert('You\'ve already sold some of this product from this order, so it has to stay.'); return; }
   _orderItemsDraft.splice(idx, 1);
   renderOrderItemsDraft();
 }
 
 function openOrderModal(id, defaultDate){
   document.getElementById('order-edit-id').value = id || '';
-  document.getElementById('order-modal-title').textContent = id ? 'Edit supplier order' : 'Add supplier order';
+  document.getElementById('order-modal-title').textContent = id ? 'Edit order' : 'New order';
+  const newest = [...BZ.orders].sort((a, b) => (b.date || '').localeCompare(a.date || '')), wait = BzCalc.usualWait(BZ.orders), arr = document.getElementById('order-arrival');
+  document.getElementById('supplier-names').innerHTML = [...new Set(newest.map(o => (o.supplier || '').trim()).filter(Boolean))].map(n => `<option value="${escapeHtml(n)}">`).join('');
+  document.getElementById('order-wait').textContent = !id && wait ? `Your orders usually take ${wait} days` : '';
+  delete arr.dataset.set; if (id) arr.dataset.set = 1;
   if (id) {
     const o = BZ.orders.find(x => x.id === id);
     document.getElementById('order-name').value = o.name || '';
@@ -18643,25 +18984,34 @@ function openOrderModal(id, defaultDate){
     document.getElementById('order-arrival').value = o.arrival;
     document.getElementById('order-status').value = o.status;
     document.getElementById('order-notes').value = o.notes || '';
-    _orderItemsDraft = orderItems(o).map(it => ({ item: it.item, qty: it.qty, cost: it.cost }));
+    _orderItemsDraft = orderItems(o).map(it => ({ id: it.id, item: it.item, qty: it.qty, cost: it.cost }));
     document.getElementById('order-duty').value = o.duty || '';
     document.getElementById('order-vat').value = o.importVat || '';
     document.getElementById('order-courier').value = o.courier || '';
-    receiptSlotRender('order', o);
+    document.getElementById('order-extra').open = orderExtras(o).total > 0;
   } else {
-    document.getElementById('order-name').value = '';
-    document.getElementById('order-supplier').value = '';
+    document.getElementById('order-supplier').value = newest.length ? newest[0].supplier || '' : '';
     document.getElementById('order-date').value = defaultDate || todayISO();
-    document.getElementById('order-arrival').value = defaultDate || todayISO();
+    orderDateChanged();
     document.getElementById('order-status').value = 'Ordered';
+    document.getElementById('order-extra').open = false;
     document.getElementById('order-notes').value = '';
     _orderItemsDraft = [{ item: '', qty: 1, cost: '' }];
     ['order-duty', 'order-vat', 'order-courier'].forEach(i => { document.getElementById(i).value = ''; });
-    receiptSlotRender('order', null);
   }
   renderOrderItemsDraft();
   openModalEl('order-modal');
 }
+
+// A new order gets the next name for its month and the usual wait, until you change them.
+function orderDateChanged(){
+  const d = document.getElementById('order-date').value || todayISO(), arr = document.getElementById('order-arrival'), name = document.getElementById('order-name');
+  if (!arr.dataset.set) arr.value = BzCalc.addDays(d, BzCalc.usualWait(BZ.orders));
+  if (document.getElementById('order-edit-id').value) return;
+  const month = new Date(d + 'T12:00:00').toLocaleString('en-IE', { month: 'long' });
+  if (!name.value || name.value === name.dataset.auto || !document.getElementById('order-modal').classList.contains('open')) name.value = name.dataset.auto = `${month} #${BZ.orders.filter(o => (o.date || '').slice(0, 7) === d.slice(0, 7)).length + 1}`;
+}
+function orderCancel(){ closeModal('order-modal'); if (_so.id && soOrder(_so.id)) soOpen(_so.id); }
 
 function saveOrder(){
   const id = document.getElementById('order-edit-id').value;
@@ -18669,7 +19019,7 @@ function saveOrder(){
   const supplier = document.getElementById('order-supplier').value.trim();
   if (!supplier) { alert('Please enter a supplier.'); return; }
   const items = _orderItemsDraft
-    .map(r => ({ item: (r.item||'').trim(), qty: num(r.qty) || 1, cost: num(r.cost) }))
+    .map(r => ({ id: r.id, item: (r.item||'').trim(), qty: num(r.qty) || 1, cost: num(r.cost) }))
     .filter(r => r.item);
   if (!items.length) { alert('Please enter at least one product.'); return; }
 
@@ -18684,21 +19034,23 @@ function saveOrder(){
     courier: num(document.getElementById('order-courier').value),
   };
   if (data.duty < 0 || data.importVat < 0 || data.courier < 0) { alert('Import costs can\'t be negative.'); return; }
-  if (typeof receiptSlotRead === 'function') { const r = receiptSlotRead('order'); if (r.error) { alert(r.error); return; } data.receipts = r.receipts; }
 
   if (id) {
     const existing = BZ.orders.find(x => x.id === id);
     const existingItems = orderItems(existing);
     const wasArrived = existing.status === 'Arrived';
-    // Preserve existing line-item ids by position so already-linked sales stay matched.
-    data.items = items.map((it, i) => ({ id: existingItems[i] ? existingItems[i].id : uid(), ...it, stockAdjust: existingItems[i] ? num(existingItems[i].stockAdjust) : 0 }));
+    // Each line keeps its own id, so linked sales stay with their product even when another line is removed.
+    const was = new Map(existingItems.map(it => [it.id, it]));
+    data.items = items.map(it => { const old = was.get(it.id); return Object.assign({}, old, it, { id: old ? old.id : uid(), stockAdjust: old ? num(old.stockAdjust) : 0 }); });
 
     // Editing an order that's already Arrived (new products added, or a quantity bumped up)
     // doesn't get a second trip through "Mark Arrived" -- sync just the difference into
     // Inventory here so nothing silently gets left out.
     if (data.status === 'Arrived') {
-      data.items.forEach((newIt, i) => {
-        const oldIt = wasArrived ? existingItems[i] : null;
+      const gone = wasArrived ? existingItems.filter(it => !data.items.some(x => x.id === it.id)) : [];
+      gone.forEach(it => { const inv = BZ.inventory.find(x => x.name.toLowerCase() === String(it.item || '').toLowerCase()); if (inv) inv.qty = Math.max(0, inv.qty - Math.max(0, it.qty + num(it.stockAdjust))); });
+      data.items.forEach(newIt => {
+        const oldIt = wasArrived ? was.get(newIt.id) : null;
         const delta = newIt.qty - (oldIt ? oldIt.qty : 0);
         if (delta === 0) return;
         const invItem = BZ.inventory.find(inv => inv.name.toLowerCase() === newIt.item.toLowerCase());
@@ -18716,7 +19068,7 @@ function saveOrder(){
     offerLandedCostUpdate(existing);
   } else {
     data.id = uid();
-    data.items = items.map(it => ({ id: uid(), ...it }));
+    data.items = items.map(it => Object.assign({}, it, { id: uid() }));
     data.loggedBy = currentUserEmail();
     BZ.orders.push(data);
     // Logged as already Arrived: its units go into Inventory, same as pressing "Mark Arrived".
@@ -18729,6 +19081,7 @@ function saveOrder(){
   }
   closeModal('order-modal');
   save();
+  if (currentPageId === 'b-calendar') soOpen(id || data.id);
 }
 
 function deleteOrder(id){
@@ -18781,9 +19134,10 @@ function offerLandedCostUpdate(o) {
   logActivity(`Updated cost to landed cost on ${changes.length} sale${changes.length === 1 ? '' : 's'} from ${orderDisplayName(o)}`);
 }
 
-function markOrderArrived(id){
+function markOrderArrived(id, on){
   const o = BZ.orders.find(x => x.id === id);
-  if (!o) return;
+  if (!o || o.status === 'Arrived') return; // a second press mustn't add the boxes twice
+  if (on) o.arrival = on;
   o.status = 'Arrived';
   orderItems(o).forEach(it => {
     let invItem = BZ.inventory.find(i => i.name.toLowerCase() === it.item.toLowerCase());
@@ -19719,8 +20073,26 @@ async function prepareReceipt(file) {
     if (b64.length > RECEIPT_PART * RECEIPT_MAX_PARTS) throw new Error(`${file.name} is too big (max about 4 MB). Try a smaller scan or a photo.`);
     return { b64, type: 'application/pdf', name: file.name };
   }
+  const sheet = /\.(csv|xlsx)$/i.exec(file.name);
+  if (sheet) {
+    const b64 = (await readAsDataURL(file)).split(',')[1] || '';
+    if (!b64 || b64.length > RECEIPT_PART * RECEIPT_MAX_PARTS) throw new Error(`${file.name} is ${b64 ? 'too big (max about 4 MB)' : 'empty'}.`);
+    return { b64, type: sheet[1].toLowerCase() === 'csv' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', name: file.name };
+  }
   if (/^image\//.test(file.type)) return compressImage(file);
-  throw new Error(`${file.name}: only photos and PDFs can be attached.`);
+  throw new Error(`${file.name}: this type of file can't be attached. Use a photo, PDF, CSV or Excel file.`);
+}
+// Uploads one file to the private store and returns the short reference kept on a record.
+async function uploadReceiptFile(f) {
+  if (!window.receiptUpload || !(window.receiptSignedIn && window.receiptSignedIn())) throw new Error('Sign in to add files. They are kept in your private account.');
+  const r = await prepareReceipt(f), parts = [];
+  for (let i = 0; i < r.b64.length; i += RECEIPT_PART) parts.push(r.b64.slice(i, i + RECEIPT_PART));
+  const meta = { id: 'rc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: r.name, type: r.type,
+    size: Math.floor(r.b64.length * 3 / 4) - (r.b64.match(/=*$/)[0].length), at: new Date().toISOString() };
+  try { await window.receiptUpload(meta, parts); }
+  catch (e) { throw e && e.code === 'permission-denied' ? new Error('The cloud refused the file. Open Business Settings, Records, for the rules to publish.') : e; }
+  _receiptCache[meta.id] = { meta, b64: r.b64 };
+  return { id: meta.id, name: meta.name, type: meta.type, size: meta.size, at: meta.at };
 }
 async function receiptPick(p, input) {
   const files = [...input.files]; input.value = '';
@@ -19730,13 +20102,8 @@ async function receiptPick(p, input) {
     _receiptBusy[p] = (_receiptBusy[p] || 0) + 1;
     receiptStatus(p, `Uploading ${f.name}…`);
     try {
-      const r = await prepareReceipt(f);
-      const parts = []; for (let i = 0; i < r.b64.length; i += RECEIPT_PART) parts.push(r.b64.slice(i, i + RECEIPT_PART));
-      const meta = { id: 'rc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: r.name, type: r.type,
-        size: Math.floor(r.b64.length * 3 / 4) - (r.b64.match(/=*$/)[0].length), at: new Date().toISOString() };
-      await window.receiptUpload(meta, parts);
-      _receiptCache[meta.id] = { meta, b64: r.b64 };
-      (_receiptDraft[p] = _receiptDraft[p] || []).push({ id: meta.id, name: meta.name, type: meta.type, size: meta.size, at: meta.at });
+      const meta = await uploadReceiptFile(f);
+      (_receiptDraft[p] = _receiptDraft[p] || []).push(meta);
       receiptListRender(p);
       receiptStatus(p, `✓ ${meta.name} uploaded (${(meta.size / 1024).toFixed(0)} KB). Save to link it.`);
     } catch (err) {
@@ -19750,6 +20117,7 @@ async function viewReceipt(id) {
   try {
     const r = _receiptCache[id] || (_receiptCache[id] = await window.receiptFetch(id));
     const url = URL.createObjectURL(b64ToBlob(r.b64, r.meta.type));
+    if (!/^(image\/|application\/pdf)/.test(r.meta.type)) { if (w) w.close(); const a = document.createElement('a'); a.href = url; a.download = r.meta.name; document.body.appendChild(a); a.click(); a.remove(); return; }
     if (w) w.location.href = url; else window.location.href = url;
   } catch (err) { if (w) w.close(); alert((err && err.message) || 'Could not open the receipt.'); }
 }
@@ -20118,7 +20486,12 @@ async function buildAccountantPack(year, onProgress) {
   // Receipts from the private cloud store
   const want = [];
   ex.forEach(e => (e.receipts || []).forEach(r => want.push({ r, folder: 'Expenses', label: `${e.date} ${e.description}` })));
-  d.orders.forEach(o => (o.receipts || []).forEach(r => want.push({ r, folder: 'Supplier orders', label: `${o.date} ${orderDisplayName(o)}` })));
+  // A statement that covers several orders goes in once; the list of documents says which orders it belongs to.
+  const docs = soDocs().filter(x => x.orders.length ? x.orders.some(o => d.orders.includes(o)) : String(x.date || x.at || '').slice(0, 4) === y);
+  docs.forEach(x => want.push({ r: x, folder: x.orders.length ? 'Supplier orders' : 'Other documents', label: x.orders.length > 1 ? `${x.date || ''} Several orders` : x.orders.length ? `${x.orders[0].date} ${orderDisplayName(x.orders[0])}` : x.date || '' }));
+  const pays = [].concat(...BZ.orders.map(o => (o.payments || []).filter(p => (p.date || '').slice(0, 4) === y).map(p => ({ o, p })))).sort((a, b) => a.p.date.localeCompare(b.p.date));
+  if (pays.length) add(`3 Supplier payments ${y}.csv`, BzCalc.toCSV([['Date', 'Order', 'Supplier', 'Paid from', 'Amount']].concat(pays.map(({ o, p }) => [p.date, orderDisplayName(o), o.supplier || '', p.from || '', f2(num(p.amount))]))));
+  if (docs.length) add(`3 Supplier documents ${y}.csv`, BzCalc.toCSV([['Date', 'Type', 'File', 'Orders it covers']].concat(docs.map(x => [x.date || String(x.at || '').slice(0, 10), DOC_KINDS[docKind(x)][0], x.name, x.orders.map(orderDisplayName).join('; ')]))));
   const used = {};
   for (let i = 0; i < want.length; i++) {
     const w = want[i];
@@ -20152,7 +20525,7 @@ async function buildAccountantPack(year, onProgress) {
 }
 async function downloadAccountantPack() {
   const year = document.getElementById('tax-report-year').value, btn = document.getElementById('acct-pack-btn'), label = btn ? btn.textContent : '';
-  const wantsReceipts = (BZ.expenses || []).concat(BZ.orders).some(r => (r.date || '').slice(0, 4) === year && (r.receipts || []).length);
+  const wantsReceipts = (BZ.expenses || []).concat(BZ.orders).some(r => (r.date || '').slice(0, 4) === year && (r.receipts || []).length) || (BZ.docs || []).some(r => String(r.date || r.at || '').slice(0, 4) === year);
   if (wantsReceipts && !(window.receiptSignedIn && window.receiptSignedIn()) && !confirm('You are not signed in, so receipts can\'t be downloaded into the pack. Make it without them?')) return;
   try {
     if (btn) { btn.disabled = true; btn.textContent = 'Making pack…'; }
@@ -20353,7 +20726,8 @@ Object.assign(window, {
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,
   bzImportOldHub: importOldHub,
-  openTaxReport, renderTaxReport, taxReportCSV, toggleFulfilDone, bzInsights, bzCalendarItems, bzFulfilments: fulfilList, bzFulfilWhen: fulfilWhen,
+  openTaxReport, renderTaxReport, taxReportCSV, toggleFulfilDone, bzInsights, bzSupplier, bzCalendarItems,
+  soView, soOpen, soClose, soDrag, soDrop, soPick, soPay, soPayRemove, soPlaced, soArrived, soEdit, soDelete, soDoc, soDocFiles, soDocClose, soDocSave, soDocRemove, orderDateChanged, orderCancel, bzFulfilments: fulfilList, bzFulfilWhen: fulfilWhen,
 });
 
 bzEnsure();
@@ -20662,6 +21036,6 @@ window.cloudSync = function() {
 </script>
 <script src="money-calc.js?v=4"></script>
 <script src="money.js?v=6"></script>
-<script src="bizmap.js?v=1"></script>
+<script src="bizmap.js?v=2"></script>
 </body>
 </html>
