@@ -52,7 +52,7 @@ function commit() { mnSettle(); save(); renderMoney(); }
 const bizEvents = () => { try { return window.bzMoneyEvents ? window.bzMoneyEvents() : []; } catch (e) { console.warn('Business money not available', e); return null; } };
 function mnSettle() {
   const m = DB.money; if (!m || !m.snaps || !m.snaps.length) return;
-  const ev = bizEvents(); if (ev) m.snaps = C.settle(m.snaps, (m.moves || []).concat(ev));
+  const ev = bizEvents(); if (ev) m.snaps = C.settle(m.snaps, (m.moves || []).concat(C.tradeMoves(m.trades), ev));
 }
 const ready = () => !!(DB.money && DB.money.snaps && DB.money.snaps.length);
 const accById = id => store().accounts.find(a => a.id === id);
@@ -62,6 +62,26 @@ function mnAccs() {
   const f = a => { const b = a && latest(a); return a ? { id: a.id, name: a.name, c: b ? b.amountC : 0, known: !!b } : null; };
   return { s: f(mainSavings()), b: f(mainBusiness()) };
 }
+// What a move would do, account by account, before it's saved. same: a balance was typed in that day, so only you know if it's already in there.
+function fxSay(fx, cx, date) {
+  mnSettle(); const ids = [...new Set(Object.keys(fx).concat(Object.keys(cx)))].filter(k => fx[k] || cx[k]), lines = []; let same = false, live = false;
+  ids.forEach(id => {
+    const a = accById(id); if (!a) return;
+    const b = latest(a), st = C.covers(store().snaps, id, date);
+    if (st === 'none') { lines.push(`${a.name} has no balance from before this date, so it stays as it is.`); return; }
+    if (st === 'later') { lines.push(`${a.name} stays at ${eur2(b.amountC)}, because you entered that balance after this date.`); return; }
+    if (st === 'same') same = true; live = true;
+    const d = fx[id] || 0, dc = cx[id] || 0;
+    lines.push(d ? `${a.name} goes from ${eur2(b.amountC)} to ${eur2(b.amountC + d)}${dc && dc !== d ? `, with ${eur2((b.cashC || 0) + dc)} of it in cash` : ''}.` : `${a.name} stays at ${eur2(b.amountC)}, with ${eur2((b.cashC || 0) + dc)} of it in cash instead of ${eur2(b.cashC || 0)}.`);
+  });
+  return { lines, same, live };
+}
+function sayBox(id, r, keep) {
+  const had = $(id + '-had'), on = had && had.checked && keep !== false;
+  $(id).innerHTML = r && r.lines.length ? `<p class="mn-say">${esc(on ? 'Balances stay as they are.' : r.lines.join(' '))}</p>${r.same ? `<label class="mn-check"><input type="checkbox" id="${id}-had"${on ? ' checked' : ''} onchange="mnSayAgain()"> The balance I entered that day already includes this</label>` : ''}` : '';
+}
+const sayHad = id => { const h = $(id + '-had'); return !!(h && h.checked); };
+let _sayAgain = null; function mnSayAgain() { if (_sayAgain) _sayAgain(); }
 // What logging an amount would do to a balance. `state` is 'yes' or 'same' when it would change it.
 function mnSay(mv, date, c) {
   const a = ready() && mv && accById(mv.s || mv.b); if (!a) return { state: 'none', text: '' };
@@ -101,7 +121,9 @@ function investStats() {
   const known = m.invest.priorCostC != null || H.costC > 0, costC = H.costC + (m.invest.priorCostC || 0), heldC = valueC - cashC;
   // Purchases logged after the last balance aren't in that balance yet, so the gain leaves them out.
   const asOf = byKind('invest').map(latest).filter(Boolean).map(b => b.date).sort()[0] || today();
-  const laterC = costC - (C.holdings(m.trades.filter(t => t.date <= asOf)).costC + (m.invest.priorCostC || 0));
+  // Purchases are in the balance if it was entered after them, or if they were logged with an account to pay from.
+  const typed = byKind('invest').map(a => C.balanceAt(C.entered(m.snaps), a.id, today())).filter(Boolean).map(b => b.date).sort()[0] || today();
+  const laterC = costC - (C.holdings(m.trades.filter(t => t.date <= typed || (t.mv && t.mv.to))).costC + (m.invest.priorCostC || 0));
   const gainC = heldC - (costC - laterC), rate = C.exitRate(today());
   return { H, asOf, laterC, cashC, heldC, costC, known, gainC, rate, outside: H.lots.some(l => !C.exitTaxFund(l)), taxC: Math.round(Math.max(0, gainC) * rate / 100), monthC: C.investedIn(m.trades, thisMonth()) };
 }
@@ -186,7 +208,7 @@ function businessHtml() {
     ${some && mainSavings() ? `<p class="mn-sub">${sum > 0 ? `${eur(sum)} is waiting to go to savings.` : sum < 0 ? 'More was paid out than went in. Check the balance in your bank, then update it here.' : 'Nothing waiting. Everything is in savings.'}</p>` : ''}
     ${T ? `<dl class="mn-sum">${T.parts.length ? T.parts.map(p => `<div><dt>Tax estimate, ${p.year}${p.year === y ? ' so far' : ''}<small>Due 31 October ${p.year + 1}</small></dt><dd>${eur(p.c)}</dd></div>`).join('') : '<div><dt>Tax estimate</dt><dd>€0</dd></div>'}</dl>` : ''}
     <p class="mn-note">Moving money between your accounts doesn't change your tax. Tax is on profit.${T ? ` You've made ${eur(T.profitC)} in ${T.shared ? 'profit, counting your partnership share,' : 'sole trader profit'} ${!T.shared && T.from.slice(0, 4) === String(y) ? 'since ' + dLong(T.from) : 'in ' + y}. <button class="mn-link" onclick="mnOpenTax()">See tax in Business</button>` : ''}</p>
-    <div class="mn-btns">${sum > 0 && mainSavings() ? `<button class="btn btn-primary btn-sm" onclick="mnMove()">Move to savings</button>` : ''}${last ? `<button class="btn btn-secondary btn-sm" onclick="mnTaxPaid(${last.year})">Mark ${last.year} tax as paid</button>` : ''}<button class="mn-link" onclick="setMode('business')">Open Business</button></div>
+    <div class="mn-btns">${sum > 0 && mainSavings() ? `<button class="btn btn-primary btn-sm" onclick="mnMove('sweep')">Move to savings</button>` : ''}${last ? `<button class="btn btn-secondary btn-sm" onclick="mnTaxPaid(${last.year})">Mark ${last.year} tax as paid</button>` : ''}<button class="mn-link" onclick="setMode('business')">Open Business</button></div>
   </section>`;
 }
 function mnTaxPaid(y) {
@@ -200,7 +222,7 @@ function mnTaxPaid(y) {
     if (b && $('mntp-take').checked) logMove({ way: 'tax', year: y, date: d, amountC: c, note: '', fx: { [s.id]: -c } });
   }, { focus: '#mntp-amt', save: 'Mark as paid' });
 }
-function logMove(x) { const m = store(); m.moves.push(Object.assign({ id: uid(), t: Date.now() }, x)); m.moves = C.trimMoves(m.moves, m.snaps, 200); }
+function logMove(x) { const m = store(); m.moves.push(Object.assign({ id: uid(), t: Date.now() }, x)); m.moves = C.trimMoves(m.moves, m.snaps, 300); }
 
 // ---------- the plan ----------
 const split = P => [['Needs', P.needC, COL.blue], ['Everything else', P.funC, COL.amber], ['Investing', P.investC, COL.green], ['Pots', P.potsC, COL.plum]];
@@ -219,7 +241,7 @@ function planHtml() {
     steps.push({ t: 'Pay suppliers from savings', a: btn('bzPay()', 'Pay for an order'),
       d: `${big ? `When an order is due, move ${orderText(cy)} to the business account and pay from there.` : 'When an order is due, move the money to the business account and pay from there.'} Log it once on the order and these balances follow. ${cy.freeC > 0 ? eur(cy.freeC) : '€0'} is free to use now.`,
       w: big && !cy.covers ? `Not enough for ${cy.orderMaxC && cy.orderMinC && cy.freeC >= cy.orderMinC ? 'your biggest order' : `a ${eur(cy.orderMinC || big)} order`}${cy.taxC || cy.potsC ? ` once ${[cy.taxC && 'tax', cy.potsC && 'pots'].filter(Boolean).join(' and ')} money is left alone` : ''}.` : '' });
-    steps.push({ t: 'Send business money back the same day', done: !!latest(mainBusiness()) && wait === 0, a: btn("mnMove()", 'Move to savings'),
+    steps.push({ t: 'Send business money back the same day', done: !!latest(mainBusiness()) && wait === 0, a: btn("mnMove('sweep')", 'Move to savings'),
       d: wait > 0 ? `${eur(wait)} is in the business account now.` : wait < 0 ? 'The balance here is below zero. Check your bank and update it.' : 'When you mark a sale as paid, the money shows up here to move.' });
   }
   if (T) steps.push({ a: btn('mnOpenTax()', 'See tax'), t: T.totalC ? `Leave ${eur(T.totalC)} for tax` : 'Leave money for tax', d: T.totalC ? `It sits in savings with the rest, but it isn't yours to spend. Due ${T.parts.map(p => '31 October ' + (p.year + 1)).join(' and ')}, and it grows as you make profit.` : `Nothing to set aside yet on ${eur(T.profitC)} of ${T.shared ? '' : 'sole trader '}profit. This updates from Business as you sell.` });
@@ -252,35 +274,57 @@ function planHtml() {
       </div>
     </div></section>`;
 }
-const WAYS = { order: ['Paid supplier', 'Money back from supplier'], sale: ['Buyer paid', 'Buyer paid'], refund: ['Refunded buyer'], cost: ['Business cost'], investOut: ['Paid back investor'], investIn: ['', 'Investor put in'], sweep: ['', 'Moved to savings'], tax: ['Paid tax'] };
+const WAYS = { order: ['Paid supplier', 'Money back from supplier'], sale: ['Buyer paid', 'Buyer paid'], refund: ['Refunded buyer'], cost: ['Business cost'], investOut: ['Paid back investor'], investIn: ['', 'Investor put in'], sweep: ['', 'Moved to savings'], tax: ['Paid tax'], buy: ['Bought'], sell: ['', 'Sold'] };
+const accName = id => id ? (accById(id) || { name: 'a removed account' }).name : 'outside';
+function moveText(x) { return x.way === 'move' ? `${x.from ? accName(x.from) : 'In from outside'} to ${x.to ? accName(x.to) : 'outside'}` : x.way === 'tax' ? `Paid ${x.year} tax` : x.way === 'sweep' ? 'Moved to savings' : x.way === 'order' ? 'Out for an order' : 'Moved'; }
 function movesHtml() {
-  const m = store(), old = x => x.way === 'order' ? -x.amountC : x.amountC, last = m.moves[m.moves.length - 1];
-  const all = m.moves.map(x => ({ date: x.date, t: x.t || 0, kind: x.way, c: x.fx && x.way === 'tax' ? -x.amountC : old(x), label: x.note || (x.year ? String(x.year) : ''), undo: x === last && x.fx }))
-    .concat((bizEvents() || []).map(x => ({ date: x.date, t: x.t, kind: x.kind, c: x.amountC, label: x.label, go: x.go }))).sort((a, b) => a.date > b.date ? -1 : a.date < b.date ? 1 : b.t - a.t);
+  const m = store(), old = x => x.way === 'order' ? -x.amountC : x.amountC, inBal = x => !(x.fx || x.cx) || C.counted(m.snaps, x);
+  const all = m.moves.map(x => ({ date: x.date, t: x.t || 0, text: moveText(x), label: x.note, c: x.way === 'move' ? (x.to ? x.amountC : -x.amountC) : x.way === 'tax' ? -x.amountC : old(x), both: x.way === 'move' && x.from && x.to, off: !inBal(x), act: x.fx || x.cx ? `<button class="mn-link" onclick="mnMoveRemove('${x.id}')">Remove</button>` : '' }))
+    .concat(C.tradeMoves(m.trades).map(x => ({ date: x.date, t: x.t, text: WAYS[x.kind][x.amountC < 0 ? 0 : 1], label: x.label, c: x.amountC, off: !inBal(x), act: `<button class="mn-link" onclick="mnTrade('${esc(x.trade)}')">Open</button>` })))
+    .concat((bizEvents() || []).map(x => ({ date: x.date, t: x.t, text: (WAYS[x.kind] || ['Moved', 'Moved'])[x.amountC < 0 ? 0 : 1] || 'Moved', label: x.label, c: x.amountC, off: !inBal(x), act: x.go ? `<button class="mn-link" onclick="bzOpenRef('${x.go[0]}','${esc(x.go[1])}')">Open</button>` : '' })))
+    .sort((a, b) => a.date > b.date ? -1 : a.date < b.date ? 1 : b.t - a.t);
   if (!all.length) return '';
-  return `<li class="mn-moves"><details class="mn-more" data-k="moves"><summary>${plural(all.length, 'move')} in and out of savings and the business account</summary><p class="mn-note">Business payments come from their own page, so they're only ever logged once. Open one to change it.</p><table class="mn-table"><tbody>${all.slice(0, 15).map(x => `<tr><td>${dShort(x.date)}</td><td>${(WAYS[x.kind] || ['Moved', 'Moved'])[x.c < 0 ? 0 : 1] || 'Moved'}${x.label ? `, ${esc(x.label)}` : ''}</td><td class="num">${x.c < 0 ? '−' : '+'}${eur2(Math.abs(x.c))}</td><td class="num">${x.undo ? '<button class="mn-link" onclick="mnUndoMove()">Undo</button>' : x.go ? `<button class="mn-link" onclick="bzOpenRef('${x.go[0]}','${esc(x.go[1])}')">Open</button>` : ''}</td></tr>`).join('')}</tbody></table>${all.length > 15 ? '<p class="mn-note">Showing the latest 15.</p>' : ''}</details></li>`;
+  return `<li class="mn-moves"><details class="mn-more" data-k="moves"><summary>${plural(all.length, 'move')} between your accounts</summary><p class="mn-note">Each one is logged once, where it happened: payments on their business page, fund purchases under Investing, and the rest with Move money. Open one to change it.</p><div class="mn-scroll"><table class="mn-table"><tbody>${all.slice(0, 20).map(x => `<tr><td>${dShort(x.date)}</td><td>${esc(x.text)}${x.label ? `, ${esc(x.label)}` : ''}${x.off ? ' <span class="mn-dim">already in a balance you entered</span>' : ''}</td><td class="num">${x.both ? '' : x.c < 0 ? '−' : '+'}${eur2(Math.abs(x.c))}</td><td class="num">${x.act}</td></tr>`).join('')}</tbody></table></div>${all.length > 20 ? '<p class="mn-note">Showing the latest 20.</p>' : ''}</details></li>`;
 }
-function mnUndoMove() {
-  const m = store(), x = m.moves[m.moves.length - 1]; if (!x || !x.fx) return;
+function mnMoveRemove(id) {
+  const m = store(), x = m.moves.find(y => y.id === id); if (!x) return;
   if (x.way === 'tax' && m.taxPaid) delete m.taxPaid[x.year];
-  m.moves.pop(); commit();
+  bin('moves', x); m.moves = m.moves.filter(y => y !== x); commit();
 }
-function mnMove() {
-  mnSettle(); const s = mainSavings(), b = mainBusiness(), sb = s && latest(s), bb = b && latest(b);
-  if (!sb || !b) { mnBalances(s && s.id); return; }
-  const bal = bb ? bb.amountC : 0;
-  dialog('Move to savings', `<p class="mn-sub">${bal > 0 ? `${esc(b.name)} has ${eur2(bal)}.` : 'Enter what came in.'} It goes to ${esc(s.name)}. Make the transfer in your bank's app first. This only updates your balances here.</p>
-    <div class="form-row">${field('mnm-amt', 'Amount (€)', amt('mnm-amt', bal > 0 ? bal : null))}${field('mnm-note', 'Note', '<input type="text" id="mnm-note" maxlength="40" placeholder="Optional">')}</div>`, () => {
-    const c = C.toCents(val('mnm-amt')); if (c <= 0) return err('Enter an amount above zero.', 'mnm-amt');
-    const out = Math.min(Math.max(bal, 0), c); // money that was never entered here can't leave a balance it was never in
-    logMove({ way: 'sweep', date: today(), amountC: c, note: val('mnm-note'), fx: Object.assign({ [s.id]: c }, out ? { [b.id]: -out } : {}) });
+function mnUndoMove() { const x = store().moves.filter(y => y.fx || y.cx).pop(); if (x) mnMoveRemove(x.id); }
+// Money from one account to another, or in from or out to the outside world. Opens on business to savings, the usual one.
+function mnMove(from, to) {
+  mnSettle(); const m = store(), s = mainSavings(), b = mainBusiness(), bb = b && latest(b);
+  if (!m.accounts.some(latest)) { mnBalances(); return; }
+  if (from === 'sweep') { from = b ? b.id : ''; to = s ? s.id : ''; }
+  if (from === undefined && to === undefined) { from = b && bb && bb.amountC > 0 ? b.id : ''; to = s ? s.id : ''; if (!from && s) { from = s.id; to = (byKind('bank').find(a => a !== s) || {}).id || ''; } }
+  const list = m.accounts.map(a => [a.id, a.name]).concat([['', 'Outside, spent or received']]);
+  const start = from && latest(accById(from)), pre = from && b && from === b.id && start && start.amountC > 0 ? start.amountC : null;
+  const paint = () => {
+    const f = $('mnm-from').value, t = $('mnm-to').value, c = C.toCents(val('mnm-amt')), d = val('mnm-date');
+    if (!c || !d || f === t) { $('mnm-say').innerHTML = f === t && c ? '<p class="mn-say">Pick two different places.</p>' : ''; return; }
+    const r = C.transfer(f, t, c, isInv); sayBox('mnm-say', fxSay(r.fx, r.cx, d));
+  };
+  dialog('Move money', `<p class="mn-sub">Make the transfer in your bank's app first. This only updates your balances here. Supplier payments, buyers paying and fund purchases each have their own place, so log those there.</p>
+    <div class="form-row">${field('mnm-from', 'From', `<select id="mnm-from">${options(list, from || '')}</select>`)}${field('mnm-to', 'To', `<select id="mnm-to">${options(list, to || '')}</select>`)}</div>
+    <div class="form-row">${field('mnm-amt', 'Amount (€)', amt('mnm-amt', pre))}${field('mnm-date', 'Date', `<input type="date" id="mnm-date" value="${today()}" max="${today()}">`)}</div>
+    ${field('mnm-note', 'Note', '<input type="text" id="mnm-note" maxlength="40" placeholder="Optional">')}<div id="mnm-say" aria-live="polite"></div>`, () => {
+    const f = $('mnm-from').value, t = $('mnm-to').value, c = C.toCents(val('mnm-amt')), d = val('mnm-date');
+    if (f === t) return err(f ? 'Pick two different accounts.' : 'Pick at least one of your accounts.', 'mnm-to');
+    if (c <= 0) return err('Enter an amount above zero.', 'mnm-amt');
+    if (!d || d > today()) return err('Pick a date that isn\'t in the future.', 'mnm-date');
+    if (sayHad('mnm-say')) return; // already in the balances, so there's nothing to change
+    logMove(Object.assign({ way: 'move', from: f, to: t, date: d, amountC: c, note: val('mnm-note') }, C.transfer(f, t, c, isInv)));
   }, { focus: '#mnm-amt', save: 'Save move' });
+  ['mnm-from', 'mnm-to', 'mnm-amt', 'mnm-date'].forEach(k => { $(k).addEventListener('input', paint); $(k).addEventListener('change', paint); });
+  _sayAgain = paint; paint();
 }
+const isInv = id => !!id && (accById(id) || {}).kind === 'invest';
 function jobsHtml(mo, P, I) {
   const m = store(), jobs = [], stale = m.accounts.filter(a => { const b = latest(a); return !b || b.date.slice(0, 7) !== mo; });
   jobs.push([!stale.length, stale.length && stale.length < m.accounts.length ? 'Update ' + stale.map(a => a.name).join(' and ') : 'Update balances', `mnBalances(${stale.length ? `'${stale[0].id}'` : ''})`]);
   const waiting = total('business');
-  if (mainBusiness() && waiting > 0) jobs.push([false, `Move ${eur(waiting)} from ${mainBusiness().name} to savings`, "mnMove()"]);
+  if (mainBusiness() && waiting > 0) jobs.push([false, `Move ${eur(waiting)} from ${mainBusiness().name} to savings`, "mnMove('sweep')"]);
   if (P.investC) jobs.push([I.monthC >= P.investC, I.monthC && I.monthC < P.investC ? `Invest ${eur(P.investC - I.monthC)} more` : `Invest ${eur(P.investC)}`, 'mnTrade()']);
   m.pots.filter(p => p.monthlyC > 0).forEach(p => jobs.push([p.lastAdd === mo || (potTarget(p) > 0 && p.savedC >= potTarget(p)), `Move ${eur(p.monthlyC)} to ${p.name}`, `mnPotAdd('${p.id}')`]));
   return `<ul class="mn-jobs">${jobs.map(([done, t, fn]) => done ? `<li class="done">${icon('check')}<span>${esc(t)}</span><span class="mn-dim">Done</span></li>` : `<li><button type="button" onclick="${fn}"><i class="mn-box"></i><span>${esc(t)}</span>${icon('chevron-right')}</button></li>`).join('')}</ul>`;
@@ -292,10 +336,10 @@ function investHtml() {
   const sold = I.H.sales.filter(s => s.date.slice(0, 4) === y), soldC = sold.reduce((a, s) => a + s.gainC, 0);
   const fig = (l, v, n) => `<div><dt>${l}</dt><dd>${v}</dd>${n ? `<small>${n}</small>` : ''}</div>`;
   return `<section class="card" aria-label="Investing">
-    <div class="mn-head"><h3 class="mn-h">Investing</h3><button class="btn btn-primary btn-sm" onclick="mnTrade()">Log purchase</button></div>
+    <div class="mn-head"><h3 class="mn-h">Investing</h3><button class="btn btn-primary btn-sm" onclick="mnTrade()">Log purchase</button></div><p class="mn-note">Logging a purchase takes it from the account you choose and adds it here, so you don't move it twice.</p>
     <dl class="mn-figs">
       ${fig('Put in', I.known ? eur(I.costC) : '<button class="mn-link" onclick="mnPrior()">Add amount</button>', 'Cost of what you hold')}
-      ${fig('Worth now', eur(I.heldC), `On ${dShort(I.asOf)}${I.cashC ? `, plus ${eur(I.cashC)} in cash` : ''}`)}
+      ${fig('Worth now', eur(I.heldC), `${I.cashC ? `Plus ${eur(I.cashC)} in cash. ` : ''}${byKind('invest').some(a => { const b = latest(a); return b && b.auto; }) ? 'Your last figure, with purchases since added at cost' : `On ${dShort(I.asOf)}`}`)}
       ${fig('Gain', I.known ? `<span class="${I.gainC < 0 ? 'mn-warn' : 'mn-good'}">${I.gainC > 0 ? '+' : ''}${eur(I.gainC)}</span>` : 'Unknown', I.known && I.costC > I.laterC ? `${(I.gainC / (I.costC - I.laterC) * 100).toFixed(1).replace('-', '−')}% of what you put in` : '')}
       ${fig('Tax if you sold today', I.known ? eur(I.taxC) : 'Unknown', `Estimate, ${I.rate}% of the gain`)}
     </dl>
@@ -375,11 +419,13 @@ function rulesHtml() {
 }
 function binHtml() {
   const t = store().trash; if (!t.length) return '';
-  return `<details class="mn-more mn-bin" data-k="bin"><summary>Recently deleted</summary><table class="mn-table"><tbody>${t.map((x, i) => `<tr><td>${esc(x.item.name)}</td><td>${x.kind === 'trades' ? eur2(x.item.amountC) + ', ' + dLong(x.item.date) : x.kind === 'pots' ? 'Pot' : 'Account'}</td><td class="num"><button class="mn-link" onclick="mnRestore(${i})">Restore</button></td></tr>`).join('')}</tbody></table></details>`;
+  return `<details class="mn-more mn-bin" data-k="bin"><summary>Recently deleted</summary><table class="mn-table"><tbody>${t.map((x, i) => `<tr><td>${esc(x.kind === 'moves' ? moveText(x.item) : x.item.name)}</td><td>${x.kind === 'trades' || x.kind === 'moves' ? eur2(x.item.amountC) + ', ' + dLong(x.item.date) : x.kind === 'pots' ? 'Pot' : 'Account'}</td><td class="num"><button class="mn-link" onclick="mnRestore(${i})">Restore</button></td></tr>`).join('')}</tbody></table></details>`;
 }
 function mnRestore(i) {
   const m = store(), x = m.trash.splice(i, 1)[0]; if (!x) return;
-  m[x.kind].push(x.item); if (x.kind === 'trades') sortTrades(m); commit();
+  m[x.kind].push(x.item); if (x.kind === 'trades') sortTrades(m);
+  if (x.kind === 'moves' && x.item.way === 'tax') m.taxPaid = Object.assign({}, m.taxPaid, { [x.item.year]: true });
+  commit();
 }
 function sortTrades(m) { m.trades.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0); }
 
@@ -549,20 +595,42 @@ function mnPlan() {
     m.cycle = cy; m.lines = lines; m.invest.monthlyC = inv; m.safetyMonths = +val('mnp-safe');
   });
 }
+const invAcc = () => byKind('invest')[0];
+// Where the money for a purchase comes from, or where a sale's money goes.
+function tradeSources() {
+  const inv = invAcc(), list = byKind('bank').map(a => [a.id, a.name]);
+  return (inv ? [[inv.id, `Cash already in ${inv.name}`]] : []).concat(list, [['', 'Don\'t change any balance']]);
+}
 function mnTrade(id) {
-  const m = store(), t = id ? m.trades.find(x => x.id === id) : null, last = m.trades[m.trades.length - 1], names = [...new Set(m.trades.map(x => x.name))];
+  const m = store(), t = id ? m.trades.find(x => x.id === id) : null, last = m.trades[m.trades.length - 1], names = [...new Set(m.trades.map(x => x.name))], inv = invAcc();
   const left = Math.max(0, m.invest.monthlyC - C.investedIn(m.trades, thisMonth()));
+  const src = t ? (t.mv ? t.mv.from : '') : (m.invest.from !== undefined && (m.invest.from === '' || accById(m.invest.from)) ? m.invest.from : (mainSavings() || {}).id || '');
+  const paint = () => {
+    const sell = val('mnt-type') === 'sell', from = $('mnt-from').value, c = C.toCents(val('mnt-amt')), d = val('mnt-date');
+    $('mnt-from-l').textContent = sell ? 'Money from the sale goes to' : 'Paid from';
+    if (inv) $('mnt-from').options[0].textContent = sell ? `Stays as cash in ${inv.name}` : `Cash already in ${inv.name}`;
+    if (t && t.mv && from === t.mv.from && (t.type === 'sell') === sell) { $('mnt-say').innerHTML = '<p class="mn-say">Balances follow any change you make here.</p>'; return; }
+    if (!inv || !from || c <= 0 || !d) { $('mnt-say').innerHTML = !inv && from ? `<p class="mn-say">Add an investment account in Rename or add accounts first.</p>` : ''; return; }
+    const r = C.tradeMoves([{ id: 'x', type: sell ? 'sell' : 'buy', date: d, amountC: c, mv: { from, to: inv.id } }])[0];
+    sayBox('mnt-say', fxSay(r.fx, r.cx, d));
+  };
   dialog(t ? 'Edit entry' : 'Log purchase', `<div class="form-row">${field('mnt-type', 'Type', `<select id="mnt-type">${options([['buy', 'Bought'], ['sell', 'Sold']], t ? t.type : 'buy')}</select>`)}${field('mnt-date', 'Date', `<input type="date" id="mnt-date" max="${today()}" value="${t ? t.date : today()}">`)}</div>
     ${field('mnt-name', 'Fund', `<input type="text" id="mnt-name" list="mnt-names" maxlength="80" value="${esc(t ? t.name : last ? last.name : '')}" placeholder="Name or ticker"><datalist id="mnt-names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`)}
-    <div class="form-row">${field('mnt-amt', 'Amount (€)', amt('mnt-amt', t ? t.amountC : left || null))}${field('mnt-sh', 'Shares', `<input type="number" id="mnt-sh" step="any" min="0" inputmode="decimal" value="${t && t.shares || ''}" placeholder="Optional">`, 'Used to work out gains if you sell')}</div>`, () => {
-    const c = C.toCents(val('mnt-amt')), d = val('mnt-date'), name = val('mnt-name');
+    <div class="form-row">${field('mnt-amt', 'Amount (€)', amt('mnt-amt', t ? t.amountC : left || null))}${field('mnt-sh', 'Shares', `<input type="number" id="mnt-sh" step="any" min="0" inputmode="decimal" value="${t && t.shares || ''}" placeholder="Optional">`, 'Used to work out gains if you sell')}</div>
+    <div class="form-group"><label for="mnt-from" id="mnt-from-l">Paid from</label><select id="mnt-from">${options(tradeSources(), src)}</select><div id="mnt-say" aria-live="polite"></div></div>`, () => {
+    const c = C.toCents(val('mnt-amt')), d = val('mnt-date'), name = val('mnt-name'), from = $('mnt-from').value, type = val('mnt-type');
     if (!d || d > today()) return err('Pick a date that isn\'t in the future.', 'mnt-date');
     if (!name) return err('Enter the fund name.', 'mnt-name');
     if (c <= 0) return err('Enter an amount above zero.', 'mnt-amt');
-    const rec = Object.assign({}, t || { id: uid() }, { type: val('mnt-type'), date: d, name, amountC: c, shares: Number(val('mnt-sh')) || 0 });
+    const rec = Object.assign({}, t || { id: uid() }, { type, date: d, name, amountC: c, shares: Number(val('mnt-sh')) || 0 });
     if (!t || t.name !== name) { const same = m.trades.find(x => x.name === name && x.isin); if (same) rec.isin = same.isin; else delete rec.isin; }
+    const kept = t && t.mv && t.mv.from === from && (t.type === 'sell') === (type === 'sell'); // same source: the balances already have it, and follow edits
+    if (!kept) { delete rec.mv; if (from && inv && !sayHad('mnt-say')) rec.mv = { from, to: inv.id, t: Date.now() }; }
+    if (type === 'buy') m.invest.from = from;
     m.trades = m.trades.filter(x => x.id !== rec.id).concat(rec); sortTrades(m);
   }, { focus: t || last ? '#mnt-amt' : '#mnt-name', onDelete: t ? () => { bin('trades', t); m.trades = m.trades.filter(x => x.id !== t.id); } : null });
+  ['mnt-type', 'mnt-from', 'mnt-amt', 'mnt-date'].forEach(k => { $(k).addEventListener('input', paint); $(k).addEventListener('change', paint); });
+  _sayAgain = paint; paint();
 }
 function mnPrior() {
   const m = store();
@@ -632,5 +700,5 @@ async function mnRead() {
 // For the Business map: savings, what is free for orders, and anything still in the business account.
 function mnCycle() { mnSettle(); return ready() ? Object.assign(cycle(bizTax()), { waitingC: total('business') }) : null; }
 
-Object.assign(window, { renderMoney, mnCycle, mnAccs, mnSay, mnSettle, mnSetup, mnBalances, mnAccounts, mnRate, mnRatePlan, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
+Object.assign(window, { mnMoveRemove, mnSayAgain, renderMoney, mnCycle, mnAccs, mnSay, mnSettle, mnSetup, mnBalances, mnAccounts, mnRate, mnRatePlan, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
 })();

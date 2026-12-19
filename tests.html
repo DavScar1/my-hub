@@ -20,9 +20,9 @@
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
 <script src="bz-calc.js?v=15"></script>
-<script src="money-calc.js?v=5"></script>
+<script src="money-calc.js?v=6"></script>
 <script src="bizmap.js?v=3"></script>
-<script src="where.js?v=1"></script>
+<script src="where.js?v=2"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -476,6 +476,24 @@ run('balances that follow your moves', () => {
   eq('does a date change the balance?', ['2026-12-09', '2026-12-10', '2026-12-11'].map(d => M.covers(once, 'sav', d)).concat(M.covers(once, 'x', '2026-12-11')), ['later', 'same', 'yes', 'none']);
   eq('old moves are only dropped if no balance needs them', [M.trimMoves([pay, mv('2026-12-01', 1, { sav: 5 })], base, 1), M.trimMoves([pay, pay], base, 1).length], [[pay], 2]);
 });
+run('money between your own accounts', () => {
+  const S = (accId, amountC, cashC) => Object.assign({ id: accId, accId, date: '2026-12-10', amountC, t: 1 }, cashC ? { cashC } : {});
+  const base = [S('sav', 500000), S('spend', 20000), S('etf', 300000, 5000)], inv = id => id === 'etf';
+  const at = (moves, acc) => { const b = M.balanceAt(M.settle(base, moves), acc, '2026-12-31'); return [b.amountC, b.cashC || 0]; };
+  const buy = (from, c, type) => M.tradeMoves([{ id: 'b', type: type || 'buy', date: '2026-12-15', amountC: c, mv: { from, to: 'etf', t: 5 } }]);
+  eq('shares bought from savings: savings down, Trading 212 up, its cash the same', [at(buy('sav', 50000), 'sav'), at(buy('sav', 50000), 'etf')], [[450000, 0], [350000, 5000]]);
+  eq('bought with cash already there: the total stays, the cash goes', at(buy('etf', 5000), 'etf'), [300000, 0]);
+  eq('sold and kept as cash', at(buy('etf', 8000, 'sell'), 'etf'), [300000, 13000]);
+  eq('sold and sent to spending', [at(buy('spend', 8000, 'sell'), 'etf'), at(buy('spend', 8000, 'sell'), 'spend')], [[292000, 5000], [28000, 0]]);
+  eq('a purchase with no account to pay from moves nothing', M.tradeMoves([{ id: 'x', date: '2026-12-15', amountC: 100 }, { id: 'y', date: '2026-12-15', amountC: 100, mv: { from: 'sav' } }]), []);
+  eq('a transfer takes from one and adds to the other', M.transfer('sav', 'spend', 100, inv), { fx: { sav: -100, spend: 100 }, cx: {} });
+  eq('money into Trading 212 arrives as cash, and leaves from cash', [M.transfer('sav', 'etf', 100, inv), M.transfer('etf', '', 100, inv)], [{ fx: { sav: -100, etf: 100 }, cx: { etf: 100 } }, { fx: { etf: -100 }, cx: { etf: -100 } }]);
+  eq('spent or received from outside touches one account', [M.transfer('spend', '', 100, inv).fx, M.transfer('', 'sav', 100, inv).fx], [{ spend: -100 }, { sav: 100 }]);
+  const same = M.settle([S('etf', 300000, 5000)], buy('etf', 5000).map(x => Object.assign(x, { date: '2026-12-10' })));
+  eq('cash typed that day is kept underneath, and comes back', [same[0].cashC, same[0].baseCashC, M.settle(same, [])[0]], [undefined, 5000, S('etf', 300000, 5000)]);
+  eq('a move is shown as already counted only when every balance it touches came later', [M.counted(base, { date: '2026-12-15', fx: { sav: 1 } }), M.counted(base, { date: '2026-12-09', fx: { sav: 1 } }), M.counted(base, { date: '2026-12-10', t: 2, fx: { sav: 1 } }), M.counted(base, { date: '2026-12-15', fx: { nobody: 1 } })], [true, false, true, false]);
+  eq('old moves are only trimmed when a later balance covers every account', M.trimMoves([{ date: '2026-12-01', cx: { etf: 1 } }, { date: '2026-12-20', fx: { sav: 1 } }], base, 1).length, 1);
+});
 run('money events from the business', () => {
   const mv = { s: 'sav', b: 'biz', t: 5 }, inb = { b: 'biz', t: 6 }, ev = bz => C.moneyEvents(bz).map(e => [e.kind, e.amountC, e.fx]);
   eq('a supplier payment passes through the business account', ev({ orders: [{ id: 'o', payments: [{ id: 'p', date: '2026-12-15', amount: 3000, mv }] }] }), [['order', -300000, { sav: -300000 }]]);
@@ -496,8 +514,8 @@ run('money events from the business', () => {
 });
 run('where do I', () => {
   const W = WhereCore, top = q => (W.find(q)[0] || {}).id;
-  eq('everyday wording finds the right job', ['pay my supplier', 'where do I log a sale', 'boxes arrived', 'customer paid me', 'move money to savings', 'bank statement', 'no receipt', 'tax', 'postage', 'refund', 'update balance', 'invoice'].map(top),
-    ['pay', 'sale', 'arrived', 'paid', 'sweep', 'proof', 'record', 'tax', 'cost', 'refund', 'balances', 'invoice']);
+  eq('everyday wording finds the right job', ['pay my supplier', 'where do I log a sale', 'boxes arrived', 'customer paid me', 'move money to savings', 'bank statement', 'no receipt', 'tax', 'postage', 'refund', 'update balance', 'invoice', 'top up trading 212', 'bought shares'].map(top),
+    ['pay', 'sale', 'arrived', 'paid', 'sweep', 'proof', 'record', 'tax', 'cost', 'refund', 'balances', 'invoice', 'move', 'invest']);
   eq('every job has its own id, a place and something to do', [new Set(W.JOBS.map(j => j.id)).size === W.JOBS.length, W.JOBS.every(j => j.where && typeof j.go === 'function' && W.GROUPS.includes(j.group))], [true, true]);
   eq('the shortcuts exist', W.QUICK.every(q => W.JOBS.some(j => j.id === q)), true);
   eq('nonsense and filler words find nothing', [W.find('zebra').length, W.find('where do i').length], [0, 0]);

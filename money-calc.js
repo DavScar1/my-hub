@@ -80,34 +80,72 @@ function savingsPlan(o) {
 // snaps: { accId, date, amountC, t } where t is when it was typed in. Ones marked `auto` are worked out here and can be thrown away.
 // moves: { date, t, fx: { accountId: cents } }, positive for money in.
 function entered(snaps) {
-  return (snaps || []).filter(s => !s.auto).map(s => { if (s.baseC === undefined) return s; const r = Object.assign({}, s, { amountC: s.baseC }); delete r.baseC; return r; });
+  return (snaps || []).filter(s => !s.auto).map(s => {
+    if (s.baseC === undefined && s.baseCashC === undefined) return s;
+    const r = Object.assign({}, s); if (s.baseC !== undefined) r.amountC = s.baseC; if (s.baseCashC !== undefined) { if (s.baseCashC) r.cashC = s.baseCashC; else delete r.cashC; }
+    delete r.baseC; delete r.baseCashC; return r;
+  });
 }
 const after = (x, h) => x.date > h.date || (x.date === h.date && (x.t || 0) > (h.t || 0));
+// cx works like fx for the cash part of an investment account, so buying shares with cash already there moves cash, not the total.
 function settle(snaps, moves) {
-  const hand = entered(snaps), out = [];
+  const hand = entered(snaps), out = [], by = (x, k, acc) => (x[k] && x[k][acc]) || 0;
   [...new Set(hand.map(s => s.accId))].forEach(acc => {
     const H = hand.filter(s => s.accId === acc).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-    const mine = (moves || []).filter(x => x.fx && x.fx[acc]).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.t || 0) - (b.t || 0));
+    const mine = (moves || []).filter(x => by(x, 'fx', acc) || by(x, 'cx', acc)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.t || 0) - (b.t || 0));
     H.forEach((h, i) => {
-      const next = H[i + 1], list = mine.filter(x => after(x, h) && (!next || x.date < next.date)), byMonth = {};
-      let run = h.amountC, same = h.amountC;
-      list.forEach(x => { run += x.fx[acc]; if (x.date === h.date) same = run; else byMonth[x.date.slice(0, 7)] = { id: 'auto' + acc + x.date, accId: acc, date: x.date, amountC: run, auto: 1 }; });
-      out.push(same === h.amountC ? h : Object.assign({}, h, { amountC: same, baseC: h.amountC }));
+      const next = H[i + 1], list = mine.filter(x => after(x, h) && (!next || x.date < next.date)), byMonth = {}, cash0 = h.cashC || 0;
+      let run = h.amountC, cash = cash0, same = run, sameCash = cash;
+      list.forEach(x => {
+        run += by(x, 'fx', acc); cash += by(x, 'cx', acc);
+        if (x.date === h.date) { same = run; sameCash = cash; }
+        else byMonth[x.date.slice(0, 7)] = Object.assign({ id: 'auto' + acc + x.date, accId: acc, date: x.date, amountC: run, auto: 1 }, cash ? { cashC: cash } : {});
+      });
+      const r = Object.assign({}, h);
+      if (same !== h.amountC) { r.amountC = same; r.baseC = h.amountC; }
+      if (sameCash !== cash0) { if (sameCash) r.cashC = sameCash; else delete r.cashC; r.baseCashC = cash0; }
+      out.push(same === h.amountC && sameCash === cash0 ? h : r);
       Object.keys(byMonth).forEach(k => out.push(byMonth[k])); // one worked-out balance a month keeps the saved data small
     });
   });
   return out;
 }
+// What a move does to each account. from/to are account ids, or '' for money leaving or arriving from outside.
+// Money arriving in an investment account lands as cash; money leaving one comes out of its cash.
+function transfer(from, to, c, invest) {
+  const fx = {}, cx = {}, add = (o, k, v) => { if (k && v) o[k] = (o[k] || 0) + v; };
+  add(fx, from, -c); add(fx, to, c);
+  if (invest(from)) add(cx, from, -c); if (invest(to)) add(cx, to, c);
+  return { fx, cx };
+}
+// A purchase or sale of a fund. mv.from paid for it (or took the money from a sale); mv.to is the investment account.
+// Paying from the account's own cash only swaps cash for shares, so its total stays the same.
+function tradeMoves(trades) {
+  const out = [];
+  (trades || []).forEach(t => {
+    const mv = t.mv, c = t.amountC; if (!mv || !mv.to || !c || !t.date) return;
+    const buy = t.type !== 'sell', ext = mv.from && mv.from !== mv.to, r = { ref: 'trade' + t.id, kind: buy ? 'buy' : 'sell', date: t.date, t: mv.t || 0, amountC: buy ? -c : c, label: t.name, trade: t.id, fx: {}, cx: {} };
+    if (ext) { r.fx[mv.from] = buy ? -c : c; r.fx[mv.to] = buy ? c : -c; } else r.cx[mv.to] = buy ? -c : c;
+    out.push(r);
+  });
+  return out;
+}
+
 // Would a move on this date change the balance? 'later': a newer balance already includes it. 'same': one was entered that very day, so only you know.
 function covers(snaps, accId, date) {
   const H = entered(snaps).filter(s => s.accId === accId); if (!H.length) return 'none';
   return H.some(h => h.date > date) ? 'later' : H.some(h => h.date === date) ? 'same' : H.some(h => h.date < date) ? 'yes' : 'none';
 }
+// False when every account a move touches has a balance entered after it, so the move is already in those figures.
+function counted(snaps, x) {
+  const hand = entered(snaps), keys = Object.keys(Object.assign({}, x.fx, x.cx)).filter(k => (x.fx && x.fx[k]) || (x.cx && x.cx[k]));
+  return keys.some(a => hand.some(h => h.accId === a) && !hand.some(h => h.accId === a && !after(x, h)));
+}
 // Keeps the list short without changing any balance: only moves older than every balance they touched can go.
 function trimMoves(moves, snaps, max) {
   const list = moves.slice(), hand = entered(snaps);
   while (list.length > max) {
-    const i = list.findIndex(x => !x.fx || Object.keys(x.fx).every(a => hand.some(h => h.accId === a && h.date > x.date)));
+    const i = list.findIndex(x => Object.keys(Object.assign({}, x.fx, x.cx)).every(a => hand.some(h => h.accId === a && h.date > x.date)));
     if (i < 0) break; list.splice(i, 1);
   }
   return list;
@@ -301,6 +339,6 @@ function mergeTrades(old, add, newId) {
   return { list, added, updated };
 }
 
-root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, savingsInterest, blendedRate, splitPockets, savingsPlan, settle, covers, trimMoves, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
+root.MoneyCalc = { toCents, addMonths, monthEnd, addYears, balanceAt, history, savingsInterest, blendedRate, splitPockets, savingsPlan, settle, covers, counted, trimMoves, entered, transfer, tradeMoves, perMonthC, planSummary, monthsToFill, exitRate, exitTaxFund, holdings,
   eightYearDates, investedIn, streak, project, parseCSV, isoDate, fileKind, readRevolut, mergeMonths, averageMonth, readT212, mergeTrades };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2324,6 +2324,7 @@ ul.mn-note{padding-left:18px;}
 .mn-err{color:var(--hue-red);font-size:15px;margin:8px 0 0;}
 .mn-err:empty{display:none;}
 .mn-found{border:1px solid var(--border);border-radius:12px;padding:16px;}
+.mn-say{margin:8px 0 0;font-size:15px;line-height:22px;color:var(--text);}
 .mn-check{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:22px;margin-top:12px;cursor:pointer;}
 .mn-check input{width:18px;height:18px;margin:2px 0 0;flex:none;}
 #page-money .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
@@ -2875,7 +2876,7 @@ ul.mn-note{padding-left:18px;}
   <div class="page" id="page-money">
     <div class="page-header mn-page-head">
       <div><h2>Money</h2><p>Your accounts, your plan and how it's going</p></div>
-      <div class="mn-btns" id="money-actions" style="display:none;"><button class="btn btn-secondary" onclick="mnImport()"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> Import file</button><button class="btn btn-primary" onclick="mnBalances()">Update balances</button></div>
+      <div class="mn-btns" id="money-actions" style="display:none;"><button class="btn btn-secondary" onclick="mnMove()"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left-right"/></svg> Move money</button><button class="btn btn-secondary" onclick="mnImport()"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> Import file</button><button class="btn btn-primary" onclick="mnBalances()">Update balances</button></div>
     </div>
     <div id="money-body"></div>
   </div>
@@ -17289,7 +17290,7 @@ function markSaleCashReceived(id){
   const c = BzCalc.saleNetC(s), mv = mvIn(c, s.cashInDate); if (mv) s.mv = mv;
   logActivity(`Marked cash received: ${s.item} × ${s.qty} — ${fmtMoney(saleRevenue(s))}`);
   save();
-  if (mv) showToast(`${soC(c)} added to ${mnAccs().b.name}, after fees and postage.`, [['Move to savings', () => { showPage('money'); mnMove(); }], ['Don\'t add it', () => bzLeave('sale', id)]]);
+  if (mv) showToast(`${soC(c)} added to ${mnAccs().b.name}, after fees and postage.`, [['Move to savings', () => { showPage('money'); mnMove('sweep'); }], ['Don\'t add it', () => bzLeave('sale', id)]]);
 }
 
 function markSaleCashPending(id){
@@ -21198,9 +21199,9 @@ window.cloudSync = function() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
-<script src="money-calc.js?v=5"></script>
-<script src="money.js?v=7"></script>
+<script src="money-calc.js?v=6"></script>
+<script src="money.js?v=8"></script>
 <script src="bizmap.js?v=3"></script>
-<script src="where.js?v=1"></script>
+<script src="where.js?v=2"></script>
 </body>
 </html>
