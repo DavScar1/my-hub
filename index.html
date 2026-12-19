@@ -1498,6 +1498,68 @@ a:hover{text-decoration:underline;}
 }
 .ins-deadline-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-light);}
 .ins-deadline-row:last-child{border-bottom:none;}
+/* Review: the day at a glance */
+.rv-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px;}
+.rv-nav{display:flex;gap:8px;}
+.rv-ib{padding-left:8px;padding-right:8px;}
+.rv-close{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px 24px;align-items:center;margin-bottom:16px;}
+.rv-line{font-size:17px;line-height:24px;font-weight:500;margin:0;color:var(--text);}
+.rv-dim{display:block;font-size:14px;line-height:20px;color:var(--text-muted);margin:2px 0 0;}
+.rv-week{display:flex;gap:4px;list-style:none;margin:0;padding:0;}
+.rv-week button{display:flex;flex-direction:column;align-items:center;gap:6px;width:36px;padding:6px 0;border:0;border-radius:8px;background:none;cursor:pointer;color:var(--text-muted);font:inherit;font-size:12px;line-height:16px;}
+.rv-week button:hover{background:var(--bg);color:var(--text);}
+.rv-week i{width:10px;height:10px;border-radius:50%;border:1.5px solid #c9c9c3;box-sizing:border-box;}
+.rv-week .on i{background:var(--accent);border-color:var(--accent);}
+.rv-week .sel{background:var(--bg);color:var(--text);font-weight:600;}
+.rv-close-r{display:flex;align-items:center;gap:12px;}
+.rv-closed{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:#15803d;}
+.rv-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start;}
+.rv-main,.rv-side{display:grid;gap:16px;min-width:0;}
+.card.rv-card{padding:16px 20px;margin:0;}
+.rv-ch{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;}
+.rv-ch h3{font-size:15px;line-height:22px;font-weight:600;margin:0;color:var(--text);}
+.rv-n{font-size:14px;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.rv-ch .rv-link{margin-left:auto;}
+.rv-list,.rv-sub ul{list-style:none;margin:0;padding:0;}
+.rv-item{border-top:1px solid var(--border-light);}
+.rv-list>.rv-item:first-child{border-top:0;}
+.rv-item label,.rv-item>button,.rv-item summary,.rv-log{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px);box-sizing:border-box;cursor:pointer;background:none;border:0;font:inherit;color:var(--text);text-align:left;border-radius:8px;}
+.rv-item label:hover,.rv-item>button:hover,.rv-item summary:hover{background:var(--bg);}
+.rv-item input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--accent);cursor:pointer;}
+.rv-t{flex:1;min-width:0;font-size:15px;line-height:20px;overflow-wrap:anywhere;}
+.rv-tx{flex:1;min-width:0;display:flex;align-items:center;gap:12px;}
+.rv-m{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;font-size:13px;line-height:18px;color:var(--text-muted);flex:none;max-width:45%;text-align:right;}
+.rv-m i{width:8px;height:8px;border-radius:50%;flex:none;}
+.rv-item.late .rv-m{color:#b91c1c;}
+.rv-item>button>.ic,.rv-item summary::after{color:var(--text-muted);flex:none;}
+.rv-log{cursor:default;}
+.rv-log>.ic{color:#15803d;flex:none;width:18px;height:18px;}
+.rv-donecard .rv-t{color:var(--text-secondary);}
+.rv-sub summary{list-style:none;}
+.rv-sub summary>.ic{color:var(--text-muted);flex:none;transition:transform .15s;}
+.rv-sub details[open] summary>.ic{transform:rotate(180deg);}
+.rv-lbl{font-weight:400;}
+@media (prefers-reduced-motion:reduce){.rv-sub summary>.ic{transition:none;}}
+.rv-sub summary::-webkit-details-marker{display:none;}
+.rv-sub ul{padding-left:30px;}
+.rv-empty{display:flex;align-items:center;gap:8px;margin:0;padding:8px 0;font-size:14px;color:var(--text-muted);}
+.rv-empty .ic{color:#15803d;}
+.rv-link{background:none;border:0;padding:4px 0;font:inherit;font-size:14px;font-weight:500;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+.rv-more{font-size:13px;color:var(--text-muted);margin:8px 0 0;}
+.rv-days{display:grid;gap:12px;}
+.rv-day h4{font-size:13px;line-height:18px;font-weight:600;color:var(--text-secondary);margin:4px 0 0;}
+.rv-dl{margin:0;}
+.rv-dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px solid var(--border-light);}
+.rv-dl>div:first-child{border-top:0;}
+.rv-dl dt{min-width:0;font-size:14px;line-height:20px;color:var(--text-secondary);}
+.rv-dl dt button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;}
+.rv-dl dt button:hover{color:var(--text);text-decoration:underline;}
+.rv-dl small{display:block;font-size:12px;line-height:16px;color:var(--text-muted);margin-top:2px;}
+.rv-dl dd{margin:0;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;}
+.rv-dl dd.ok{color:#15803d;}
+#rv-note{width:100%;margin-top:8px;resize:vertical;font:inherit;}
+@media (max-width:960px){.rv-grid{grid-template-columns:minmax(0,1fr);}}
+@media (max-width:600px){.rv-close{grid-template-columns:minmax(0,1fr);}.rv-week{justify-content:space-between;}.rv-close-r .btn{width:100%;}.rv-tx{flex-direction:column;align-items:flex-start;gap:2px;}.rv-tx .rv-t{width:100%;}.rv-m{max-width:none;text-align:left;justify-content:flex-start;}.card.rv-card{padding:12px 16px;}}
 .ins-chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px;margin:0 6px 6px 0;}
 .ins-empty{font-size:13px;color:var(--text-muted);padding:4px 0;}
 .ins-nav-link{margin-top:12px;display:inline-block;font-size:13px;font-weight:500;color:var(--accent);cursor:pointer;}
@@ -2656,9 +2718,9 @@ ul.mn-note{padding-left:18px;}
   <!-- Cross-mode nav (always visible) -->
   <div class="sidebar-nav-pinned" style="border-bottom:1px solid var(--border-light);">
     <button class="nav-item" onclick="whereOpen()"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></span>Where do I…</button>
+    <button class="nav-item" onclick="showPage('review')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-list-checks"/></svg></span>Review</button>
     <button class="nav-item" onclick="showPage('calendar')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>Calendar</button>
     <button class="nav-item" onclick="showPage('gc')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-calendar-days"/></svg></span>Google Calendar</button>
-    <button class="nav-item" onclick="showPage('insights')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-chart-column"/></svg></span>Insights</button>
     <button class="nav-item" onclick="showPage('money')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span>Money</button>
     <button class="nav-item" onclick="showPage('scenarios')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-git-branch"/></svg></span>Scenarios</button>
   </div>
@@ -2763,57 +2825,9 @@ ul.mn-note{padding-left:18px;}
 ============================================================ -->
 <main class="main" id="main-content">
   <!-- ======================================================
-       INSIGHTS (cross-mode)
+       REVIEW (cross-mode): the day at a glance, filled by review.js
   ====================================================== -->
-  <div class="page" id="page-insights">
-    <div class="page-header">
-      <div><h2>Insights</h2><p>Progress on what matters: your business, college applications, and school</p></div>
-      <button class="btn btn-secondary" onclick="showPage('calendar')">Open calendar</button>
-    </div>
-    <div class="card" style="margin-bottom:20px;">
-      <div class="card-title" style="margin-bottom:6px;">Coming Up — Next 14 Days</div>
-      <div id="ins-coming"></div>
-    </div>
-
-    <div class="card" style="margin-bottom:20px;">
-      <div class="card-title" style="margin-bottom:16px;">Business</div>
-      <div class="grid-4" id="ins-biz-stats" style="margin-bottom:20px;"></div>
-      <div class="grid-2">
-        <div>
-          <div class="card-title" style="margin-bottom:8px;">Your profit, last 6 months</div>
-          <div id="ins-biz-months"></div>
-        </div>
-        <div>
-          <div class="card-title" style="margin-bottom:8px;">To deliver &amp; collect</div>
-          <div id="ins-biz-fulfil"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-bottom:20px;">
-      <div class="card-title" style="margin-bottom:16px;">College progress</div>
-      <div class="grid-4" id="ins-col-stats" style="margin-bottom:20px;"></div>
-      <div class="grid-2" style="margin-bottom:20px;">
-        <div>
-          <div class="card-title" style="margin-bottom:8px;">Applications by status</div>
-          <div id="ins-app-status"></div>
-        </div>
-        <div>
-          <div class="card-title" style="margin-bottom:8px;">Next deadlines</div>
-          <div id="ins-deadlines"></div>
-        </div>
-      </div>
-      <div class="card-title" style="margin-bottom:8px;">SAT score trend</div>
-      <div id="ins-sat-chart"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title" style="margin-bottom:16px;">School &amp; study</div>
-      <div class="grid-4" id="ins-sch-stats" style="margin-bottom:20px;"></div>
-      <div class="card-title" style="margin-bottom:8px;">Upcoming tests &amp; study plan progress</div>
-      <div id="ins-tests"></div>
-    </div>
-  </div>
+  <div class="page" id="page-review"><div id="rv-root"></div></div>
 
   <!-- ======================================================
        CALENDAR (cross-mode, everything dated)
@@ -5674,6 +5688,7 @@ function greetingText() {
 }
 
 function showPage(id) {
+  if (id === 'insights') id = 'review'; // the old Insights page became Review
   currentPageId = id;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -6166,7 +6181,7 @@ function mmStatus(msg){const el=document.getElementById('mm-status');if(el)el.te
 // NAVIGATION (merged)
 // ============================================================
 function renderPage(id) {
-  if (id === 'insights') renderInsights();
+  if (id === 'review' && window.renderReview) renderReview();
   if (id === 'calendar') renderGCal();
   if (id === 'gc') renderGC();
   if (id === 'scenarios') renderScenarios();
@@ -13091,7 +13106,7 @@ function renderJournal() {
   const list=document.getElementById('journal-entries-list');if(!list)return;
   if(DB.journal.length===0){list.innerHTML='<div class="empty-state" style="padding:20px 0;"><p>No entries yet. Log your first entry →</p></div>';return;}
   const skinColors={'Clear ✨':'var(--green)','Mostly clear':'var(--green)','Slight breakout':'var(--amber)','Dry / tight':'var(--blue)','Oily':'var(--amber)','Sensitive / red':'var(--red)','Bad breakout':'var(--red)'};
-  list.innerHTML=DB.journal.slice(0,20).map(e=>{const d=new Date(e.date+'T12:00:00');const dateStr=d.toLocaleDateString('en-IE',{weekday:'short',day:'numeric',month:'short'});return`<div class="journal-entry"><div class="journal-meta"><span style="font-weight:500;color:var(--text);">${dateStr}</span>${e.mood?`<span>${e.mood}</span>`:''} ${e.energy?`<span>${e.energy}/10</span>`:''} ${e.skin?`<span style="color:${skinColors[e.skin]||'var(--text-muted)'};">Skin: ${e.skin}</span>`:''}<button class="btn-ghost" style="margin-left:auto;font-size:12px;padding:1px 4px;" onclick="deleteJournalEntry('${e.id}')">✕</button></div>${e.notes?`<div class="journal-text">${e.notes}</div>`:''}</div>`;}).join('');
+  list.innerHTML=DB.journal.slice(0,20).map(e=>{const d=new Date(e.date+'T12:00:00');const dateStr=d.toLocaleDateString('en-IE',{weekday:'short',day:'numeric',month:'short'});return`<div class="journal-entry"><div class="journal-meta"><span style="font-weight:500;color:var(--text);">${dateStr}</span>${e.mood?`<span>${e.mood}</span>`:''} ${e.energy?`<span>${e.energy}/10</span>`:''} ${e.skin?`<span style="color:${skinColors[e.skin]||'var(--text-muted)'};">Skin: ${e.skin}</span>`:''}<button class="btn-ghost" style="margin-left:auto;font-size:12px;padding:1px 4px;" onclick="deleteJournalEntry('${e.id}')">✕</button></div>${e.notes?`<div class="journal-text">${escapeHtml(e.notes)}</div>`:''}</div>`;}).join('');
 }
 
 // ============================================================
@@ -15776,55 +15791,6 @@ setInterval(() => {
 }, 60000);
 window.addEventListener('resize', () => { clearTimeout(GC.rz); GC.rz = setTimeout(() => { if (currentPageId === 'gc' && !gcDrag && GC.view === 'month') renderGC(); }, 150); });
 
-// ============================================================
-// INSIGHTS (cross-mode dashboard)
-// ============================================================
-function _insColorPair(key) {
-  const map = {
-    green: ['var(--green)', 'var(--green-light)'],
-    blue: ['var(--blue)', 'var(--blue-light)'],
-    purple: ['var(--purple)', 'var(--purple-light)'],
-    amber: ['var(--amber)', 'var(--amber-light)'],
-    red: ['var(--red)', 'var(--red-light)'],
-    gray: ['var(--text-muted)', 'var(--border-light)'],
-  };
-  return map[key] || map.gray;
-}
-function _insFmtDuration(seconds) {
-  if (!seconds) return '0h';
-  const h = Math.floor(seconds / 3600);
-  const m = Math.round((seconds % 3600) / 60);
-  if (h === 0) return `${m}m`;
-  return m ? `${h}h ${m}m` : `${h}h`;
-}
-function _insSatChart() {
-  const sorted = [...(DB.sat || [])].sort((a, b) => a.date.localeCompare(b.date));
-  if (sorted.length < 2) return `<div class="ins-empty">Log at least 2 SAT attempts to see your score trend. <span class="ins-nav-link" onclick="setMode('college');showPage('c-sat')">Open SAT Scores →</span></div>`;
-  const w = 640, h = 140, padX = 10, padY = 20;
-  const values = sorted.map(s => s.total);
-  let min = Math.min(...values), max = Math.max(...values);
-  if (min === max) { min -= 10; max += 10; }
-  const xStep = (w - 2 * padX) / (sorted.length - 1);
-  const points = sorted.map((s, i) => {
-    const x = padX + i * xStep;
-    const y = h - padY - ((s.total - min) / (max - min)) * (h - 2 * padY);
-    return [x, y];
-  });
-  const pathD = points.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-  const areaD = `${pathD} L${points[points.length-1][0].toFixed(1)},${h-padY} L${points[0][0].toFixed(1)},${h-padY} Z`;
-  const dots = points.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="var(--c-accent)"><title>${new Date(sorted[i].date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}: ${sorted[i].total}</title></circle>`).join('');
-  const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:130px;display:block;">
-    <path d="${areaD}" fill="var(--c-accent)" opacity="0.08"></path>
-    <path d="${pathD}" fill="none" stroke="var(--c-accent)" stroke-width="2.5"></path>
-    ${dots}
-    <text x="${padX}" y="${h-4}" font-size="10" fill="var(--text-muted)">${fmtDate(sorted[0].date)}</text>
-    <text x="${w-padX}" y="${h-4}" font-size="10" fill="var(--text-muted)" text-anchor="end">${fmtDate(sorted[sorted.length-1].date)}</text>
-    <text x="${padX}" y="12" font-size="10" fill="var(--text-muted)">${max}</text>
-    <text x="${padX}" y="${h-padY-4}" font-size="10" fill="var(--text-muted)">${min}</text>
-  </svg>`;
-}
-
 // ---- shared feed: everything in the app that has a date ----
 const GCAL_GROUPS = {
   college:  { label: 'College',  color: '#7c5cd6', mode: 'college' },
@@ -15874,106 +15840,6 @@ function _gcPretty(ds, long) { return new Date(ds + 'T12:00:00').toLocaleDateStr
 function gcalOpen(group, page) {
   setMode(GCAL_GROUPS[group].mode);
   showPage(page);
-}
-
-// ============================================================
-// INSIGHTS — progress on business, college, school
-// ============================================================
-function renderInsights() {
-  const todayStr = today();
-  const eur = n => (n < 0 ? '-' : '') + '€' + Math.round(Math.abs(n || 0)).toLocaleString('en-IE');
-  const stat = (icon, value, label, sub, color) => `<div class="stat-card"><div class="stat-icon">${icon}</div><div class="stat-value"${color ? ` style="color:${color}"` : ''}>${value}</div><div class="stat-label">${label}</div><div class="stat-sub">${sub || '&nbsp;'}</div></div>`;
-  const link = (mode, page, text) => `<span class="ins-nav-link" onclick="setMode('${mode}');showPage('${page}')">${text} →</span>`;
-  const empty = (msg, l) => `<div class="ins-empty">${msg} ${l || ''}</div>`;
-  const all = gcalItems();
-
-  // ---- Coming up ----
-  const soon = all.filter(i => !i.done && i.date >= todayStr && _gcDaysUntil(i.date) <= 14 && i.pri < 3)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.pri - b.pri).slice(0, 8);
-  document.getElementById('ins-coming').innerHTML = soon.length
-    ? soon.map(i => {
-        const d = _gcDaysUntil(i.date);
-        const col = d <= 1 ? 'var(--red)' : d <= 5 ? 'var(--amber)' : 'var(--text-muted)';
-        return `<div class="ins-deadline-row" style="cursor:pointer;" onclick="gcalOpen('${i.group}','${i.page}')"><span style="width:8px;height:8px;border-radius:50%;background:${GCAL_GROUPS[i.group].color};flex-shrink:0;"></span><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:500;">${i.icon} ${escapeHtml(i.title)}</div><div style="font-size:12px;color:var(--text-muted);">${_gcPretty(i.date)}${i.sub ? ' · ' + escapeHtml(i.sub) : ''}</div></div><div style="font-size:13px;font-weight:500;color:${col};">${_gcWhen(i.date)}</div></div>`;
-      }).join('')
-    : empty('Nothing due in the next 14 days.');
-
-  // ---- Business ----
-  const bz = window.bzInsights ? window.bzInsights() : null;
-  if (bz && (bz.hasSales || bz.stock || bz.fulf.length)) {
-    const diff = bz.cur.profit - bz.prev.profit;
-    document.getElementById('ins-biz-stats').innerHTML =
-      stat('💶', eur(bz.cur.profit), 'Profit This Month', bz.prev.profit || bz.cur.profit ? `${diff >= 0 ? '▲' : '▼'} ${eur(Math.abs(diff))} vs last month` : '', bz.cur.profit < 0 ? 'var(--red)' : '') +
-      stat('⏳', eur(bz.awaitingRevenue), 'Awaiting Payment', `${bz.pendingCount} sale${bz.pendingCount === 1 ? '' : 's'} not received`) +
-      stat('📦', eur(bz.stock), 'Stock On Hand', bz.lowStock ? `${bz.lowStock} item${bz.lowStock === 1 ? '' : 's'} running low` : 'at cost') +
-      stat('💸', eur(bz.owed), 'Owed To Investors', bz.unpaidInvestors ? `${bz.unpaidInvestors} unpaid` : 'all paid');
-    const maxP = Math.max(1, ...bz.months.map(m => Math.abs(m.profit)));
-    document.getElementById('ins-biz-months').innerHTML = bz.months.map(m =>
-      `<div class="ins-row"><div class="ins-row-label" style="width:40px;">${m.label}</div><div class="ins-row-bar"><div class="ins-row-fill" style="width:${Math.abs(m.profit) / maxP * 100}%;background:${m.profit < 0 ? 'var(--red)' : 'var(--b-accent)'};"></div></div><div class="ins-row-value" style="width:70px;">${eur(m.profit)}</div></div>`).join('')
-      + `<div style="font-size:13px;color:var(--text-muted);margin-top:8px;">All-time profit (your share): <strong style="color:var(--text);">${eur(bz.profitAll)}</strong>${bz.topThisMonth ? ` · 🏆 Top seller this month: ${escapeHtml(bz.topThisMonth[0])}` : ''}</div>`;
-    document.getElementById('ins-biz-fulfil').innerHTML = bz.fulf.length
-      ? bz.fulf.slice(0, 5).map(f => `<div class="ins-deadline-row"><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:500;">${f.type === 'deliver' ? 'Deliver' : 'Collection'} · ${escapeHtml(f.items)}</div><div style="font-size:12px;color:var(--text-muted);">${_gcPretty(f.date)}${f.time ? ' at ' + f.time : ''}${f.buyer ? ' · ' + escapeHtml(f.buyer) : ''}</div></div><div style="font-size:13px;font-weight:500;color:${f.date < todayStr ? 'var(--red)' : 'var(--text-muted)'};">${window.bzFulfilWhen(f.date)}</div></div>`).join('')
-        + link('business', 'b-dashboard', 'Open Business Dashboard')
-      : empty('No deliveries or collections scheduled.', link('business', 'b-sales', 'Add one on a sale'));
-  } else {
-    ['ins-biz-stats', 'ins-biz-months', 'ins-biz-fulfil'].forEach(id => { document.getElementById(id).innerHTML = ''; });
-    document.getElementById('ins-biz-stats').innerHTML = empty('No sales logged yet.', link('business', 'b-sales', 'Log a sale'));
-  }
-
-  // ---- College ----
-  const colleges = [...(DB.colleges || []).filter(c => c.applying !== false), ...(DB.intlColleges || []).filter(c => c.applying !== false)];
-  const finishedSt = ['Submitted', 'Accepted', 'Rejected', 'Waitlisted', 'Deferred'];
-  const submitted = colleges.filter(c => finishedSt.includes(c.status)).length;
-  const caEssays = (DB.caSchools || []).filter(sc => !caIsArchived(sc)).reduce((a, sc) => a.concat(sc.essays || []), []);
-  const essaysTotal = DB.essays.length + caEssays.length + 1; // +1 = Common App personal statement
-  const essaysDone = DB.essays.filter(e => e.status === 'Complete').length + caEssays.filter(e => e.status === 'done').length + ((DB.caProfile.commonEssayStatus || '') === 'done' ? 1 : 0);
-  const prep = colleges.reduce((a, c) => a.concat(c.prepTasks || []), []);
-  const prepDone = prep.filter(t => t.done).length;
-  const best = getBestSAT();
-  document.getElementById('ins-col-stats').innerHTML =
-    stat('📨', `${submitted}/${colleges.length}`, 'Applications Submitted', colleges.length ? `${Math.round(submitted / colleges.length * 100)}% done` : 'none added yet') +
-    stat('📝', `${essaysDone}/${essaysTotal}`, 'Essays Done', `${Math.round(essaysDone / essaysTotal * 100)}% complete`) +
-    stat('✏️', best ? best.total : '—', 'Best SAT', DB.sat.length ? `${DB.sat.length} attempt${DB.sat.length === 1 ? '' : 's'}` : 'no scores yet') +
-    stat('🗂️', prep.length ? `${prepDone}/${prep.length}` : '—', 'Prep Tasks Done', prep.length ? `${Math.round(prepDone / prep.length * 100)}% complete` : 'no prep plans yet');
-
-  const statusKey = { Submitted: 'green', Accepted: 'green', 'In Progress': 'blue', Interview: 'purple', Waitlisted: 'purple', Deferred: 'amber', 'Planning to Apply': 'amber', Rejected: 'red', Researching: 'gray' };
-  const counts = {};
-  colleges.forEach(c => { counts[c.status] = (counts[c.status] || 0) + 1; });
-  document.getElementById('ins-app-status').innerHTML = Object.keys(counts).length
-    ? Object.entries(counts).map(([st, n]) => { const [col, light] = _insColorPair(statusKey[st] || 'gray'); return `<span class="ins-chip" style="background:${light};color:${col};">${escapeHtml(st)} · ${n}</span>`; }).join('')
-    : empty('No colleges added yet.', link('college', 'c-colleges', 'Add one'));
-
-  const dls = all.filter(i => i.kind === 'deadline' && !i.done && i.date >= todayStr).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  document.getElementById('ins-deadlines').innerHTML = dls.length
-    ? dls.map(d => { const n = _gcDaysUntil(d.date); return `<div class="ins-deadline-row"><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:500;">${escapeHtml(d.title)}</div><div style="font-size:12px;color:var(--text-muted);">${_gcPretty(d.date)}</div></div><div style="font-size:13px;font-weight:500;color:${n < 14 ? 'var(--red)' : n < 45 ? 'var(--amber)' : 'var(--text-muted)'};">${n}d</div></div>`; }).join('')
-    : empty('No upcoming deadlines.');
-  document.getElementById('ins-sat-chart').innerHTML = _insSatChart();
-
-  // ---- School & study ----
-  const wk = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const a = dateStr(d); d.setDate(d.getDate() + 6); return [a, dateStr(d)]; })();
-  const plan = (DB.tests || []).reduce((a, t) => a.concat((t.studyPlan || []).map(sp => Object.assign({ test: t }, sp))), []);
-  const weekPlan = plan.filter(sp => sp.date >= wk[0] && sp.date <= wk[1]);
-  const weekDone = weekPlan.filter(sp => sp.done);
-  const hwOpen = (DB.homework || []).filter(h => !h.done);
-  const hwLate = hwOpen.filter(h => h.dueDate < todayStr).length;
-  const nextTest = (DB.tests || []).filter(t => t.date >= todayStr).sort((a, b) => a.date.localeCompare(b.date))[0];
-  initSubjects();
-  const cao = calcCombinedCAOPoints(), c5 = calcCAOPointsForYear(5), c6 = calcCAOPointsForYear(6);
-  const weekMin = weekDone.reduce((a, sp) => a + (sp.minutes || 0), 0), weekMinTotal = weekPlan.reduce((a, sp) => a + (sp.minutes || 0), 0);
-  document.getElementById('ins-sch-stats').innerHTML =
-    stat('📝', nextTest ? _gcWhen(nextTest.date) : '—', 'Next Test', nextTest ? escapeHtml(nextTest.title) : 'none scheduled') +
-    stat('📘', hwOpen.length, 'Homework Open', hwLate ? `${hwLate} overdue` : 'none overdue', hwLate ? 'var(--red)' : '') +
-    stat('📖', weekPlan.length ? `${weekDone.length}/${weekPlan.length}` : '—', 'Study Sessions This Week', weekPlan.length ? `${_hwFmtMinutes(weekMin)} of ${_hwFmtMinutes(weekMinTotal)}` : 'nothing planned') +
-    stat('🏫', cao.withBonus || '—', 'Predicted CAO Points', cao.withBonus ? `5th ${c5.withBonus} · 6th ${c6.withBonus}` : 'add predicted grades');
-
-  const tests = (DB.tests || []).filter(t => t.date >= todayStr).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
-  document.getElementById('ins-tests').innerHTML = tests.length
-    ? tests.map(t => {
-        const sp = t.studyPlan || [], done = sp.filter(x => x.done).length;
-        const pct = sp.length ? Math.round(done / sp.length * 100) : 0;
-        return `<div class="ins-row" style="cursor:pointer;" onclick="gcalOpen('school','c-homework')"><div class="ins-row-label" style="width:170px;" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</div><div class="ins-row-bar">${sp.length ? `<div class="ins-row-fill" style="width:${pct}%;background:var(--c-accent);"></div>` : ''}</div><div class="ins-row-value" style="width:150px;">${sp.length ? `${done}/${sp.length} sessions` : 'no plan yet'} · ${_gcWhen(t.date)}</div></div>`;
-      }).join('')
-    : empty('No upcoming tests.', link('college', 'c-homework', 'Add one'));
 }
 
 // ============================================================
@@ -19946,6 +19812,19 @@ function bzInsights() {
     topThisMonth: Object.entries(byItem).sort((a, b) => b[1] - a[1])[0] || null,
   };
 }
+// For the Review page: one day's sales and activity, plus what needs a look now.
+function bzReview(day) {
+  const sales = BZ.sales.filter(s => s.date === day), pending = BZ.sales.filter(s => !saleCashReceived(s));
+  const live = BZ.orders.filter(o => o.status !== 'Cancelled'), label = k => (DOC_KINDS[k] || [k])[0];
+  return {
+    sales: { n: sales.length, in: sales.reduce((a, s) => a + saleRevenue(s), 0), profit: sales.reduce((a, s) => a + saleMyProfit(s), 0) },
+    pending: { n: pending.length, amount: pending.reduce((a, s) => a + saleRevenue(s) - num(s.fee) - num(s.shipping), 0) },
+    late: live.filter(o => soLate(o)).map(o => ({ id: o.id, name: orderDisplayName(o), days: soLate(o) })),
+    proof: live.map(o => ({ id: o.id, name: orderDisplayName(o), missing: soProof(o).missing.map(label) })).filter(x => x.missing.length),
+    low: BZ.inventory.filter(i => i.qty > 0 && i.qty <= i.threshold).length,
+    activity: (BZ.activityLog || []).filter(a => a.at && dateStr(new Date(a.at)) === day).map(a => a.action),
+  };
+}
 function bzCalendarItems() {
   const items = [];
   BZ.orders.forEach(o => {
@@ -20890,7 +20769,7 @@ Object.assign(window, {
   performUndo, exportBackup, openTrashModal, openActivityModal, openChannelsManager,
   bzMsaleSet, bzOrderItemSet, bzEnsure, bzSummary, updateBizBadges, bzRebase, loadOlderHistory, toggleHistoryEntry,
   bzImportOldHub: importOldHub,
-  openTaxReport, renderTaxReport, taxReportCSV, toggleFulfilDone, bzInsights, bzSupplier, bzCalendarItems,
+  openTaxReport, renderTaxReport, taxReportCSV, toggleFulfilDone, bzInsights, bzReview, bzSupplier, bzCalendarItems,
   bzMoneyEvents, bzLeave, bzOpenRef, bzGo, bzPay, bzArrive, bzRecord, expSay, soSay, soRec, soRecSave, soRecPdf,
   soView, soOpen, soClose, soDrag, soDrop, soPick, soPay, soPayRemove, soPlaced, soArrived, soEdit, soDelete, soDoc, soDocFiles, soDocClose, soDocSave, soDocRemove, orderDateChanged, orderCancel, bzFulfilments: fulfilList, bzFulfilWhen: fulfilWhen,
 });
@@ -21200,8 +21079,9 @@ window.cloudSync = function() {
 })();
 </script>
 <script src="money-calc.js?v=6"></script>
-<script src="money.js?v=8"></script>
+<script src="money.js?v=9"></script>
 <script src="bizmap.js?v=3"></script>
 <script src="where.js?v=2"></script>
+<script src="review.js?v=1"></script>
 </body>
 </html>

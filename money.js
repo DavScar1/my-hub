@@ -277,13 +277,16 @@ function planHtml() {
 const WAYS = { order: ['Paid supplier', 'Money back from supplier'], sale: ['Buyer paid', 'Buyer paid'], refund: ['Refunded buyer'], cost: ['Business cost'], investOut: ['Paid back investor'], investIn: ['', 'Investor put in'], sweep: ['', 'Moved to savings'], tax: ['Paid tax'], buy: ['Bought'], sell: ['', 'Sold'] };
 const accName = id => id ? (accById(id) || { name: 'a removed account' }).name : 'outside';
 function moveText(x) { return x.way === 'move' ? `${x.from ? accName(x.from) : 'In from outside'} to ${x.to ? accName(x.to) : 'outside'}` : x.way === 'tax' ? `Paid ${x.year} tax` : x.way === 'sweep' ? 'Moved to savings' : x.way === 'order' ? 'Out for an order' : 'Moved'; }
-function movesHtml() {
+function allMoves() {
   const m = store(), old = x => x.way === 'order' ? -x.amountC : x.amountC, inBal = x => !(x.fx || x.cx) || C.counted(m.snaps, x);
   const all = m.moves.map(x => ({ date: x.date, t: x.t || 0, text: moveText(x), label: x.note, c: x.way === 'move' ? (x.to ? x.amountC : -x.amountC) : x.way === 'tax' ? -x.amountC : old(x), both: x.way === 'move' && x.from && x.to, off: !inBal(x), act: x.fx || x.cx ? `<button class="mn-link" onclick="mnMoveRemove('${x.id}')">Remove</button>` : '' }))
     .concat(C.tradeMoves(m.trades).map(x => ({ date: x.date, t: x.t, text: WAYS[x.kind][x.amountC < 0 ? 0 : 1], label: x.label, c: x.amountC, off: !inBal(x), act: `<button class="mn-link" onclick="mnTrade('${esc(x.trade)}')">Open</button>` })))
     .concat((bizEvents() || []).map(x => ({ date: x.date, t: x.t, text: (WAYS[x.kind] || ['Moved', 'Moved'])[x.amountC < 0 ? 0 : 1] || 'Moved', label: x.label, c: x.amountC, off: !inBal(x), act: x.go ? `<button class="mn-link" onclick="bzOpenRef('${x.go[0]}','${esc(x.go[1])}')">Open</button>` : '' })))
     .sort((a, b) => a.date > b.date ? -1 : a.date < b.date ? 1 : b.t - a.t);
-  if (!all.length) return '';
+  return all;
+}
+function movesHtml() {
+  const all = allMoves(); if (!all.length) return '';
   return `<li class="mn-moves"><details class="mn-more" data-k="moves"><summary>${plural(all.length, 'move')} between your accounts</summary><p class="mn-note">Each one is logged once, where it happened: payments on their business page, fund purchases under Investing, and the rest with Move money. Open one to change it.</p><div class="mn-scroll"><table class="mn-table"><tbody>${all.slice(0, 20).map(x => `<tr><td>${dShort(x.date)}</td><td>${esc(x.text)}${x.label ? `, ${esc(x.label)}` : ''}${x.off ? ' <span class="mn-dim">already in a balance you entered</span>' : ''}</td><td class="num">${x.both ? '' : x.c < 0 ? '−' : '+'}${eur2(Math.abs(x.c))}</td><td class="num">${x.act}</td></tr>`).join('')}</tbody></table></div>${all.length > 20 ? '<p class="mn-note">Showing the latest 20.</p>' : ''}</details></li>`;
 }
 function mnMoveRemove(id) {
@@ -320,13 +323,17 @@ function mnMove(from, to) {
   _sayAgain = paint; paint();
 }
 const isInv = id => !!id && (accById(id) || {}).kind === 'invest';
-function jobsHtml(mo, P, I) {
+function jobList(mo, P, I) {
   const m = store(), jobs = [], stale = m.accounts.filter(a => { const b = latest(a); return !b || b.date.slice(0, 7) !== mo; });
   jobs.push([!stale.length, stale.length && stale.length < m.accounts.length ? 'Update ' + stale.map(a => a.name).join(' and ') : 'Update balances', `mnBalances(${stale.length ? `'${stale[0].id}'` : ''})`]);
   const waiting = total('business');
   if (mainBusiness() && waiting > 0) jobs.push([false, `Move ${eur(waiting)} from ${mainBusiness().name} to savings`, "mnMove('sweep')"]);
   if (P.investC) jobs.push([I.monthC >= P.investC, I.monthC && I.monthC < P.investC ? `Invest ${eur(P.investC - I.monthC)} more` : `Invest ${eur(P.investC)}`, 'mnTrade()']);
   m.pots.filter(p => p.monthlyC > 0).forEach(p => jobs.push([p.lastAdd === mo || (potTarget(p) > 0 && p.savedC >= potTarget(p)), `Move ${eur(p.monthlyC)} to ${p.name}`, `mnPotAdd('${p.id}')`]));
+  return jobs;
+}
+function jobsHtml(mo, P, I) {
+  const jobs = jobList(mo, P, I);
   return `<ul class="mn-jobs">${jobs.map(([done, t, fn]) => done ? `<li class="done">${icon('check')}<span>${esc(t)}</span><span class="mn-dim">Done</span></li>` : `<li><button type="button" onclick="${fn}"><i class="mn-box"></i><span>${esc(t)}</span>${icon('chevron-right')}</button></li>`).join('')}</ul>`;
 }
 
@@ -698,7 +705,17 @@ async function mnRead() {
 }
 
 // For the Business map: savings, what is free for orders, and anything still in the business account.
+// For the Review page: balances now, this month's jobs still to do, and the moves on one day.
+function mnReview(day) {
+  if (!ready()) return null; mnSettle();
+  const m = store(), mo = thisMonth();
+  return {
+    accs: m.accounts.map(a => { const b = latest(a); return { id: a.id, name: a.name, kind: a.kind, c: b ? b.amountC : null, cashC: b && b.cashC || 0, date: b ? b.date : '' }; }),
+    jobs: jobList(mo, C.planSummary(m), investStats()).filter(j => !j[0]).map(j => ({ text: j[1], fn: j[2] })),
+    moves: allMoves().filter(x => x.date === day).map(x => ({ text: x.label ? `${x.text}, ${x.label}` : x.text, c: x.c, both: !!x.both })),
+  };
+}
 function mnCycle() { mnSettle(); return ready() ? Object.assign(cycle(bizTax()), { waitingC: total('business') }) : null; }
 
-Object.assign(window, { mnMoveRemove, mnSayAgain, renderMoney, mnCycle, mnAccs, mnSay, mnSettle, mnSetup, mnBalances, mnAccounts, mnRate, mnRatePlan, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
+Object.assign(window, { mnReview, mnMoveRemove, mnSayAgain, renderMoney, mnCycle, mnAccs, mnSay, mnSettle, mnSetup, mnBalances, mnAccounts, mnRate, mnRatePlan, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
 })();

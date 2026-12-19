@@ -23,6 +23,7 @@
 <script src="money-calc.js?v=6"></script>
 <script src="bizmap.js?v=3"></script>
 <script src="where.js?v=2"></script>
+<script src="review.js?v=1"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -511,6 +512,23 @@ run('money events from the business', () => {
   eq('your own purchase record counts as proof of what you bought', C.orderProof(o).missing, ['payment']);
   const pdf = new TextDecoder('latin1').decode(C.purchaseRecordPDF(o, {}));
   eq('and the PDF says it is not an invoice', [pdf.startsWith('%PDF'), /This is not an invoice/.test(pdf), /A \\\(test\\\)/.test(pdf), /INVOICE/.test(pdf)], [true, true, true, false]);
+});
+run('review of the day', () => {
+  const R = ReviewCore, day = '2026-12-19';
+  const db = {
+    habits: [{ id: 'h1', name: 'Read' }, { id: 'h2', name: 'Walk' }], habitLog: { 'h1_2026-12-19': true, 'h2_2026-12-18': true },
+    todoTasks: [{ id: 't1', title: 'Late', dueDate: '2026-12-16' }, { id: 't2', title: 'Later', dueDate: '2026-12-25' }, { id: 't3', title: 'My day', myDay: day }, { id: 't4', title: 'Done', dueDate: day, completed: true }],
+    homework: [{ id: 'w1', title: 'Essay', subject: 'English', dueDate: '2026-12-20' }, { id: 'w2', title: 'Far', dueDate: '2026-12-30' }, { id: 'w3', title: 'Handed in', dueDate: '2026-12-20', done: true }],
+    tests: [{ id: 'x1', title: 'Maths', date: '2026-12-22', studyPlan: [{ id: 's1', date: '2026-12-18', minutes: 30 }, { id: 's2', date: day, minutes: 45, done: true }, { id: 's3', date: '2026-12-21' }] }, { id: 'x0', title: 'Old', date: '2026-12-01', studyPlan: [{ id: 's0', date: '2026-11-30' }] }],
+  };
+  eq('open: habits not ticked, due and my-day to-dos, homework due by tomorrow, study planned up to today', R.open(db, day).map(x => x.kind + ':' + x.id), ['habit:h2', 'todo:t1', 'todo:t3', 'homework:w1', 'study:s1']);
+  eq('overdue things say how late they are', R.open(db, day).filter(x => x.late).map(x => x.sub), ['To do, 3 days overdue', '30m, 1 day overdue']);
+  eq('study for a test that has passed is not asked for', R.open(db, day).some(x => x.id === 's0'), false);
+  eq('done: what was ticked for that day', R.done(db, day).map(x => x.kind + ':' + x.id), ['habit:h1', 'todo:t4', 'homework:w3', 'study:s2']);
+  eq('days in a row: today counts once closed, otherwise the run ends yesterday', [R.streak({ '2026-12-18': '21:00', '2026-12-17': '22:00' }, day), R.streak({ '2026-12-19': '21:00', '2026-12-18': '21:00' }, day), R.streak({ '2026-12-17': '1' }, day), R.streak(null, day)], [2, 2, 0, 0]);
+  eq('focus time adds up by activity, biggest first', R.focus([{ date: day, activityName: 'A', duration: 600 }, { date: day, activityName: 'B', duration: 3000 }, { date: day, activityName: 'A', duration: 1200 }, { date: '2026-12-18', activityName: 'C', duration: 9 }], day), [['B', 3000], ['A', 1800]]);
+  eq('durations read simply', [R.mins(1800), R.mins(3600), R.mins(5400), R.mins(0)], ['30m', '1h', '1h 30m', '0m']);
+  eq('dates step across months', [R.addDays('2026-12-31', 1), R.addDays('2026-03-01', -1), R.daysBetween('2026-12-16', day)], ['2027-01-01', '2026-02-28', 3]);
 });
 run('where do I', () => {
   const W = WhereCore, top = q => (W.find(q)[0] || {}).id;
