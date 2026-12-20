@@ -22,9 +22,9 @@
 <script src="bz-calc.js?v=16"></script>
 <script src="money-calc.js?v=6"></script>
 <script src="channels.js?v=1"></script>
-<script src="bizmap.js?v=4"></script>
-<script src="where.js?v=3"></script>
-<script src="review.js?v=2"></script>
+<script src="bizmap.js?v=5"></script>
+<script src="where.js?v=4"></script>
+<script src="review.js?v=3"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -450,6 +450,10 @@ run('business map', () => {
   eq('no source is left unused', Object.keys(X.SRC).filter(s => !topics.some(([, t]) => (t.know || []).some(n => n[1] === s))), []);
   eq('partnership jobs show only after a partnership has ended', [F, {}].map(f => X.checks({}, f).some(c => c.key === 'tax.partner')), [true, false]);
   eq('your own checks are added and can be hidden', X.checks({ own: [{ id: 'own1', key: 'tax.vat', every: 'week', text: 'Mine' }], hide: { own1: 1 } }, F).filter(c => c.own).map(c => [c.text, c.hidden]), [['Mine', true]]);
+  const own = { own: [{ id: 'o1', key: 'own', every: 'once', text: 'Call' }, { id: 'o2', key: 'own', every: 'week', text: 'Post' }, { id: 'o3', key: 'own', every: 'once', text: 'Plain' }], star: { o1: 1, o2: 1, [m.id]: 1 }, done: { o1: 'done' } };
+  eq('important jobs: only starred ones, weekly first, and a finished one is marked', X.important(own, F, day).map(c => [c.id, c.done]), [['o2', false], [m.id, false], ['o1', true]]);
+  eq('a starred weekly job comes back the next week', ['2026-12-18', '2026-12-22'].map(d => X.important(Object.assign({}, own, { done: { o2: '2026-12-14' } }), F, d)[0].done), [true, false]);
+  eq('a hidden job is not important', X.important(Object.assign({}, own, { hide: { o2: 1 } }), F, day).some(c => c.id === 'o2'), false);
   eq('search finds a word in a title first', X.search('vat', F)[0].key, 'tax.vat');
   eq('search with nothing to find', [X.search('', F).length, X.search('zebra', F).length], [0, 0]);
 });
@@ -535,22 +539,34 @@ run('selling channels', () => {
   const back = BzCalc.loadMoney(BzCalc.storeMoney({ listings: [L('l1', 'a', { price: 49.99 })], channels: [A, B] }));
   eq('listing prices and fixed fees are stored in cents and come back the same', [BzCalc.storeMoney({ listings: [L('l1', 'a', { price: 49.99 })] }).listings[0].priceC, back.listings[0].price, back.channels[0].feeFixed, back.channels[1].feeFixed], [4999, 49.99, 0.5, undefined]);
 });
-run('review of the day', () => {
-  const R = ReviewCore, day = '2026-12-19';
+run('review', () => {
+  const R = ReviewCore, day = '2026-12-20', E = (id, status, o) => Object.assign({ id, title: 'Essay ' + id, status, content: '', wordLimit: '100' }, o);
   const db = {
-    habits: [{ id: 'h1', name: 'Read' }, { id: 'h2', name: 'Walk' }], habitLog: { 'h1_2026-12-19': true, 'h2_2026-12-18': true },
-    todoTasks: [{ id: 't1', title: 'Late', dueDate: '2026-12-16' }, { id: 't2', title: 'Later', dueDate: '2026-12-25' }, { id: 't3', title: 'My day', myDay: day }, { id: 't4', title: 'Done', dueDate: day, completed: true }],
-    homework: [{ id: 'w1', title: 'Essay', subject: 'English', dueDate: '2026-12-20' }, { id: 'w2', title: 'Far', dueDate: '2026-12-30' }, { id: 'w3', title: 'Handed in', dueDate: '2026-12-20', done: true }],
-    tests: [{ id: 'x1', title: 'Maths', date: '2026-12-22', studyPlan: [{ id: 's1', date: '2026-12-18', minutes: 30 }, { id: 's2', date: day, minutes: 45, done: true }, { id: 's3', date: '2026-12-21' }] }, { id: 'x0', title: 'Old', date: '2026-12-01', studyPlan: [{ id: 's0', date: '2026-11-30' }] }],
+    colleges: [{ name: 'Alpha', deadline: '2026-12-30', status: 'Planning to Apply', applying: true }, { name: 'Beta', status: 'Submitted', applying: true }, { name: 'Gamma', deadline: '2027-01-09', status: 'Planning to Apply', applying: true }, { name: 'Delta', status: 'Accepted', applying: true }, { name: 'Skip', deadline: '2027-01-01', status: 'Researching', applying: false }],
+    caSchools: [{ id: 'a', name: 'Alpha University', deadline: '2027-01-01', essays: [E('1', 'done'), E('2', 'drafting', { content: 'one two three' }), E('3', 'not_started')], requirements: [{ done: true }, { done: false }] },
+      { id: 'b', name: 'Beta College', deadline: '2027-01-02', essays: [E('4', 'not_started')] }, { id: 'c', name: 'The University of Early', deadline: '2026-12-22', essays: [E('5', 'not_started'), E('6'), E('7', 'not_started'), E('8', 'not_started')] },
+      { id: 'd', name: 'Past', deadline: '2026-11-01', essays: [E('9', 'not_started')] }, { id: 'e', name: 'Put away', deadline: '2027-01-05', archived: true, essays: [E('10', 'drafting')] }],
+    caProfile: { commonEssayStatus: 'reviewing', commonEssayContent: 'a b' }, essays: [{ id: 'f', college: 'Old', type: 'Letter', status: 'Complete' }, { id: 'g', college: 'New', type: 'Letter', status: 'First Draft', content: 'x' }],
   };
-  eq('open: habits not ticked, due and my-day to-dos, homework due by tomorrow, study planned up to today', R.open(db, day).map(x => x.kind + ':' + x.id), ['habit:h2', 'todo:t1', 'todo:t3', 'homework:w1', 'study:s1']);
-  eq('overdue things say how late they are', R.open(db, day).filter(x => x.late).map(x => x.sub), ['To do, 3 days overdue', '30m, 1 day overdue']);
-  eq('study for a test that has passed is not asked for', R.open(db, day).some(x => x.id === 's0'), false);
-  eq('done: what was ticked for that day', R.done(db, day).map(x => x.kind + ':' + x.id), ['habit:h1', 'todo:t4', 'homework:w3', 'study:s2']);
-  eq('days in a row: today counts once closed, otherwise the run ends yesterday', [R.streak({ '2026-12-18': '21:00', '2026-12-17': '22:00' }, day), R.streak({ '2026-12-19': '21:00', '2026-12-18': '21:00' }, day), R.streak({ '2026-12-17': '1' }, day), R.streak(null, day)], [2, 2, 0, 0]);
-  eq('focus time adds up by activity, biggest first', R.focus([{ date: day, activityName: 'A', duration: 600 }, { date: day, activityName: 'B', duration: 3000 }, { date: day, activityName: 'A', duration: 1200 }, { date: '2026-12-18', activityName: 'C', duration: 9 }], day), [['B', 3000], ['A', 1800]]);
-  eq('durations read simply', [R.mins(1800), R.mins(3600), R.mins(5400), R.mins(0)], ['30m', '1h', '1h 30m', '0m']);
-  eq('dates step across months', [R.addDays('2026-12-31', 1), R.addDays('2026-03-01', -1), R.daysBetween('2026-12-16', day)], ['2027-01-01', '2026-02-28', 3]);
+  const c = R.college(db, day);
+  eq('colleges left: not past, put away or already sent, and soonest first', c.schools.map(s => [s.name, s.left, s.total, s.days]), [['The University of Early', 4, 4, 2], ['Alpha University', 2, 3, 10], ['Gamma', 0, 0, 20]]);
+  eq('when the two pages disagree on a deadline, the earlier one counts and both are shown', c.schools.map(s => [s.date, s.clash]), [['2026-12-22', null], ['2026-12-30', { colleges: '2026-12-30', essays: '2027-01-01' }], ['2027-01-09', null]]);
+  eq('the pace meets the tightest deadline, not just the last one', [c.left, c.pace], [6, 2]);
+  eq('writing now: drafting or reviewing only, with word counts', c.writing.map(e => [e.key, e.status, e.words, e.limit]), [['common', 'Reviewing', 2, 650], ['s:a:2', 'Drafting', 3, 100], ['f:g', 'Drafting', 1, 0]]);
+  eq('start next follows the deadlines', c.next.map(e => e.key), ['s:c:5', 's:c:6', 's:c:7', 's:c:8', 's:a:3']);
+  eq('applied and offers', [c.sent, c.going, c.accepted], [2, 4, 1]);
+  eq('an empty hub has nothing to show and nothing breaks', [R.college({}, day).left, R.college({}, day).pace, R.todo({}, day).length, R.buy(undefined, day).need.length, R.events([], day, 42).length], [0, 0, 0, 0, 0]);
+  const todo = R.todo({ todoTasks: [{ id: 't1', title: 'No date' }, { id: 't2', title: 'Star', important: true }, { id: 't3', title: 'Late', dueDate: '2026-12-18' }, { id: 't4', title: 'Done', completed: true }, { id: 't5', title: 'Later', dueDate: '2026-12-29' }, { id: 't6', title: 'My day', myDay: day }], homework: [{ id: 'h1', title: 'Essay', subject: 'English', dueDate: '2026-12-21' }, { id: 'h2', done: true }],
+    tests: [{ id: 'x', title: 'Maths', date: '2027-01-08', studyPlan: [{ id: 's1', date: '2026-12-19', minutes: 30 }, { id: 's2', date: '2026-12-25' }] }, { id: 'y', title: 'Old', date: '2026-12-01', studyPlan: [{ id: 's3', date: '2026-11-30' }] }],
+    monthScenarios: [{ id: 'p', month: '2026-12', title: 'Plan', scenarios: [{ active: true, tasks: [{ id: 'k1', text: 'Plan job' }, { id: 'k2', text: 'x', done: true }] }, { active: false, tasks: [{ id: 'k3', text: 'Other' }] }] }, { id: 'q', month: '2026-11', scenarios: [{ active: true, tasks: [{ id: 'k4', text: 'Past' }] }] }] }, day, [{ kind: 'fulfil', id: 'd1', text: 'Deliver', date: day, rank: 1 }]);
+  eq('to do runs late, today, important, dated, plan, then undated', todo.map(x => x.id), ['t3', 's1', 'd1', 't6', 't2', 'h1', 't5', 'k1', 't1']);
+  eq('only late things are marked late, and say by how much', todo.filter(x => x.late).map(x => x.sub), ['2 days late', '30 minutes, 1 day late']);
+  const b = R.buy({ skincare: [{ id: '1', name: 'A', stock: 'low' }, { id: '2', name: 'B', stock: 'full' }, { id: '3', name: 'C', stock: 'empty', ordered: true }], supps: [{ id: '4', name: 'D', stock: 'empty' }], clothes: [{ id: '5', name: 'E', priority: 'high' }, { id: '6', name: 'F', priority: 'low' }, { id: '7', name: 'G', priority: 'high', needBy: '2026-12-23', budget: '40' }] }, day);
+  eq('to buy: needed by a date first, then empty, low and the rest', b.need.map(x => [x.id, x.sub]), [['7', 'Needed in 3 days, €40'], ['4', 'Empty'], ['1', 'Running low'], ['5', '']]);
+  eq('ordered things are on the way, not to buy', b.way.map(x => x.id), ['3']);
+  const ev = R.events([{ date: '2026-12-19', endDate: '2026-12-21', title: 'Trip' }, { date: '2026-12-19', title: 'Gone' }, { date: '2026-12-23', title: 'Beta decision' }, { date: '2026-12-23', title: 'Beta Decision', page: 'gc' }, { date: '2026-12-22', title: 'A to-do', page: 'l-todo' }, { date: '2026-12-22', title: 'Homework: x', page: 'c-homework' }, { date: '2027-01-08', title: 'Test: y', page: 'c-homework' }, { date: '2027-03-01', title: 'Far' }, { date: '2026-12-24', title: 'Off', done: true }], day, 42);
+  eq('coming up: what is on now or soon, each once, without to-dos', ev.map(x => x.title), ['Trip', 'Beta decision', 'Test: y']);
+  eq('days are worded simply', ['2026-12-20', '2026-12-21', '2026-12-30', '2026-12-19', '2026-12-10'].map(d => R.when(d, day)), ['Today', 'Tomorrow', 'In 10 days', '1 day late', '10 days late']);
 });
 run('where do I', () => {
   const W = WhereCore, top = q => (W.find(q)[0] || {}).id;

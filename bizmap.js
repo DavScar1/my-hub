@@ -168,10 +168,13 @@ function checks(saved, facts) {
     (t.do || []).forEach(d => out.push({ id: key + '.' + d[0], key, every: d[1], text: d[2], first: !!d[3] }));
     (S.own || []).filter(o => o.key === key).forEach(o => out.push({ id: o.id, key, every: o.every, text: o.text, own: true }));
   }));
-  return out.map(c => Object.assign(c, { hidden: !!(S.hide || {})[c.id] }));
+  (S.own || []).filter(o => o.key === 'own').forEach(o => out.push({ id: o.id, key: 'own', every: o.every, text: o.text, own: true })); // jobs that belong to no topic
+  return out.map(c => Object.assign(c, { hidden: !!(S.hide || {})[c.id], star: !!(S.star || {})[c.id] }));
 }
 const under = (c, key) => !key || c.key === key || c.key.startsWith(key + '.');
 const isDone = (c, saved, day) => ((saved && saved.done) || {})[c.id] === periodKey(c.every, day);
+// Starred jobs still to do, the soonest to come round first. The Review page shows these.
+const important = (saved, facts, day) => checks(saved, facts).filter(c => c.star && !c.hidden).map(c => Object.assign(c, { done: isDone(c, saved, day) })).sort((a, b) => Object.keys(EVERY).indexOf(a.every) - Object.keys(EVERY).indexOf(b.every));
 function search(q, facts) {
   const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return [];
   const hits = [];
@@ -182,7 +185,7 @@ function search(q, facts) {
   }));
   return hits.sort((a, b) => b.score - a.score);
 }
-window.BizMapCore = { MAP, SRC, GROUPS, EVERY, periodKey, checks, under, isDone, search, findTopic };
+window.BizMapCore = { MAP, SRC, GROUPS, EVERY, periodKey, checks, under, isDone, important, search, findTopic };
 
 if (!document.getElementById('bm-body')) return; // the tests load this file without the page
 
@@ -346,8 +349,8 @@ const bmFit = () => paintMap(true);
 
 // ---------- the panel beside it ----------
 function checkHtml(c, where) {
-  const done = isDone(c, saved(), today()), T = where && findTopic(c.key);
-  return `<li class="${done ? 'done' : ''}"><label><input type="checkbox" ${done ? 'checked' : ''} onchange="bmTick('${c.id}',this.checked)"><span>${esc(c.text)}${where ? '' : `<small>${EVERY[c.every][1]}</small>`}</span></label>${where ? `<button type="button" class="bm-tag" style="--c:${GROUPS[T.b.group][1]}" onclick="bmPick('${T.b.id}','${T.t.id}',event)"><span class="sr-only">Open </span>${esc(T.t.name)}</button>` : ''}<button type="button" class="bm-hide" onclick="bmHide('${c.id}')" aria-label="Hide: ${esc(c.text)}" title="Hide this check">${icon('x')}</button></li>`;
+  const done = isDone(c, saved(), today()), T = where && findTopic(c.key); // a job of your own has no topic
+  return `<li class="${done ? 'done' : ''}"><label><input type="checkbox" ${done ? 'checked' : ''} onchange="bmTick('${c.id}',this.checked)"><span>${esc(c.text)}${where ? '' : `<small>${EVERY[c.every][1]}</small>`}</span></label>${T ? `<button type="button" class="bm-tag" style="--c:${GROUPS[T.b.group][1]}" onclick="bmPick('${T.b.id}','${T.t.id}',event)"><span class="sr-only">Open </span>${esc(T.t.name)}</button>` : ''}<button type="button" class="bm-hide bm-star" onclick="bmStar('${c.id}')" aria-pressed="${c.star}" aria-label="Important: ${esc(c.text)}" title="${c.star ? 'Remove the star' : 'Mark as important. It shows in Review'}">${icon('star')}</button><button type="button" class="bm-hide" onclick="bmHide('${c.id}')" aria-label="Hide: ${esc(c.text)}" title="Hide this check">${icon('x')}</button></li>`;
 }
 function topicHtml(b, t) {
   const key = b.id + '.' + t.id, list = checks(saved(), FACTS()).filter(c => c.key === key && !c.hidden), live = L.topic[key], need = L.need.filter(n => n.key === key), all = topics(b), i = all.indexOf(t), next = all[i + 1];
@@ -387,11 +390,11 @@ function resultsHtml() {
   return `<section class="card bm-results" aria-live="polite"><h3>${hits.length ? many(hits.length, 'match', 'matches') : 'Nothing found'}</h3>${hits.length ? rowsHtml(hits.map(h => ({ b: h.b.id, t: h.t.id, text: h.t.name, sub: `${h.b.name}. ${h.t.why}` }))) : '<p class="bm-why">Try a shorter word, like "tax" or "post".</p>'}</section>`;
 }
 function listHtml() {
-  const all = checks(saved(), FACTS()), seen = all.filter(c => !c.hidden), hid = all.filter(c => c.hidden), d = today();
-  const card = k => { const list = seen.filter(c => c.every === k), n = list.filter(c => isDone(c, saved(), d)).length, first = list.filter(c => c.first), rest = list.filter(c => !c.first);
+  const all = checks(saved(), FACTS()).sort((a, b) => b.star - a.star), seen = all.filter(c => !c.hidden), hid = all.filter(c => c.hidden), d = today();
+  const card = k => { const list = seen.filter(c => c.every === k), n = list.filter(c => isDone(c, saved(), d)).length, now = c => c.first || c.star || c.key === 'own', first = list.filter(now), rest = list.filter(c => !now(c));
     const body = k === 'once' ? `<h4>Start with these</h4><ul class="bm-checks">${first.map(c => checkHtml(c, 1)).join('')}</ul><details class="bm-more"${S.rest ? ' open' : ''} ontoggle="bmRest(this.open)"><summary>The rest, when you have time (${rest.filter(c => !isDone(c, saved(), d)).length} left)</summary><ul class="bm-checks">${rest.map(c => checkHtml(c, 1)).join('')}</ul></details>` : `<ul class="bm-checks">${list.map(c => checkHtml(c, 1)).join('')}</ul>`;
     return `<section class="card bm-card"><div class="bm-card-h"><h3>${EVERY[k][0]}</h3><span>${n === list.length ? 'All done' : `${n} of ${list.length} done`}</span></div><div class="bm-prog" aria-hidden="true"><i style="transform:scaleX(${list.length ? n / list.length : 0})"></i></div>${body}</section>`; };
-  return `<div class="bm-lists"><div>${['week', 'month', 'year'].map(card).join('')}</div><div>${card('once')}${hid.length ? `<details class="bm-more bm-hidden"><summary>Hidden (${hid.length})</summary><ul class="bm-rows">${hid.map(c => `<li class="bm-hid"><span>${esc(c.text)}</span><button type="button" class="bm-link" onclick="bmShow('${c.id}')">Bring back</button></li>`).join('')}</ul></details>` : ''}</div></div>`;
+  return `<section class="card bm-card bm-new"><h3>Add your own job</h3><form onsubmit="bmAdd(event,'own')"><input type="text" aria-label="Your job" maxlength="120" placeholder="What needs doing" required><select aria-label="How often">${['once', 'week', 'month', 'year'].map(k => `<option value="${k}">${EVERY[k][1]}</option>`).join('')}</select><label><input type="checkbox" checked>Important</label><button class="btn btn-secondary btn-sm">Add</button></form><p>Press the star beside any job to make it important. Important jobs show in Review.</p></section><div class="bm-lists"><div>${['week', 'month', 'year'].map(card).join('')}</div><div>${card('once')}${hid.length ? `<details class="bm-more bm-hidden"><summary>Hidden (${hid.length})</summary><ul class="bm-rows">${hid.map(c => `<li class="bm-hid"><span>${esc(c.text)}</span><button type="button" class="bm-link" onclick="bmShow('${c.id}')">Bring back</button></li>`).join('')}</ul></details>` : ''}</div></div>`;
 }
 
 // ---------- actions ----------
@@ -405,6 +408,7 @@ function bmPick(b, t, ev) {
   if (small && S.b) $('bm-panel').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
 function refresh() {
+  if (!$('bm-main')) return; // ticked from Review before the map was ever opened
   L = readLive();
   if (S.view === 'list') { const y = window.scrollY; $('bm-main').innerHTML = listHtml(); window.scrollTo(0, y); } else { paintMap(false); paintPanel(); }
 }
@@ -414,10 +418,17 @@ function bmTick(id, on) {
   save(); refresh(); const back = document.querySelector(`.bm-checks input[onchange*="'${id}'"]`); if (back) back.focus({ preventScroll: true });
 }
 function bmHide(id) { edit('hide')[id] = 1; save(); refresh(); }
+function bmStar(id) {
+  const s = edit('star'); if (s[id]) delete s[id]; else s[id] = 1; save(); refresh();
+  const b = document.querySelector(`#bm-main .bm-star[onclick*="'${id}'"]`); if (b && currentPageId === 'b-map') b.focus({ preventScroll: true });
+}
+const bmImportant = all => important(saved(), FACTS(), today()).filter(c => all || !c.done);
+function bmAddImportant(text) { const id = 'own' + uid(); edit('own').push({ id, key: 'own', every: 'once', text }); edit('star')[id] = 1; save(); refresh(); }
 function bmShow(id) { delete edit('hide')[id]; save(); refresh(); }
 function bmAdd(ev, key) {
   ev.preventDefault(); const f = ev.target, text = f.querySelector('input').value.trim(); if (!text) return;
-  edit('own').push({ id: 'own' + uid(), key, every: f.querySelector('select').value, text }); save(); refresh();
+  const id = 'own' + uid(), imp = f.querySelector('input[type=checkbox]');
+  edit('own').push({ id, key, every: f.querySelector('select').value, text }); if (imp && imp.checked) edit('star')[id] = 1; save(); refresh();
 }
 let _note = null;
 function bmNote(key, v) { _note = [key, v]; clearTimeout(_noteTimer); _noteTimer = setTimeout(bmNoteSave, 800); }
@@ -434,5 +445,5 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || currentPageId !== 'b-map' || document.querySelector('.modal-overlay.open') || (e.target.matches && e.target.matches('textarea,input,select')) || !S.b || S.view !== 'map') return;
   const at = S.t ? S.b + '.' + S.t : S.b; bmPick(S.t ? S.b : null, null); const f = document.querySelector(`#bm-world [data-k="${at}"]`); if (f) f.focus({ preventScroll: true });
 });
-Object.assign(window, { renderBizMap, bmPick, bmZoom, bmFit, bmTick, bmHide, bmShow, bmAdd, bmNote, bmNoteSave, bmView, bmSearch, bmAll, bmRest, bmOpen });
+Object.assign(window, { renderBizMap, bmPick, bmZoom, bmFit, bmTick, bmStar, bmImportant, bmAddImportant, bmHide, bmShow, bmAdd, bmNote, bmNoteSave, bmView, bmSearch, bmAll, bmRest, bmOpen });
 })();

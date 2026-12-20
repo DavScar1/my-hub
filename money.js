@@ -705,17 +705,7 @@ async function mnRead() {
 }
 
 // For the Business map: savings, what is free for orders, and anything still in the business account.
-// For the Review page: balances now, this month's jobs still to do, and the moves on one day.
-function mnReview(day) {
-  if (!ready()) return null; mnSettle();
-  const m = store(), mo = thisMonth();
-  return {
-    accs: m.accounts.map(a => { const b = latest(a); return { id: a.id, name: a.name, kind: a.kind, c: b ? b.amountC : null, cashC: b && b.cashC || 0, date: b ? b.date : '' }; }),
-    jobs: jobList(mo, C.planSummary(m), investStats()).filter(j => !j[0]).map(j => ({ text: j[1], fn: j[2] })),
-    moves: allMoves().filter(x => x.date === day).map(x => ({ text: x.label ? `${x.text}, ${x.label}` : x.text, c: x.c, both: !!x.both })),
-  };
-}
 function mnCycle() { mnSettle(); return ready() ? Object.assign(cycle(bizTax()), { waitingC: total('business') }) : null; }
 
-Object.assign(window, { mnReview, mnMoveRemove, mnSayAgain, renderMoney, mnCycle, mnAccs, mnSay, mnSettle, mnSetup, mnBalances, mnAccounts, mnRate, mnRatePlan, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
+Object.assign(window, { mnMoveRemove, mnSayAgain, renderMoney, mnCycle, mnAccs, mnSay, mnSettle, mnSetup, mnBalances, mnAccounts, mnRate, mnRatePlan, mnMove, mnUndoMove, mnOpenTax, mnPlan, mnTrade, mnPrior, mnPot, mnPotAdd, mnImport, mnRead, mnLook, mnClose, mnDelete, mnRestore, mnTaxPaid });
 })();

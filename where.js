@@ -40,6 +40,7 @@ const JOBS = [
   J('report', GROUPS[3], 'Open the tax report', 'Dashboard', 'return file profit loss year', () => at('b-dashboard', () => openTaxReport())()),
   J('pack', GROUPS[3], 'Make a pack for your accountant', 'Business settings', 'zip files export send', at('b-settings', look('#acct-pack-btn'))),
   J('restore', GROUPS[3], 'Get back something you deleted', 'Recently deleted', 'restore undo bin trash', () => at('b-dashboard', () => openTrashModal())()),
+  J('star', GROUPS[3], 'Mark a business job as important', 'Business map, checklist', 'star priority checklist review to do task', () => at('b-map', () => bmView('list'))()),
   J('next', GROUPS[3], 'See what to do next', 'Business map', 'checklist jobs help guide', at('b-map')),
 ];
 const QUICK = ['pay', 'arrived', 'sale', 'paid', 'sweep', 'cost'];
