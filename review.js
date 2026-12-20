@@ -4,25 +4,24 @@ const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const addDays = (ds, n) => { const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
 const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
-const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+const words = s => EssayCore.words(s);
 const SENT = ['Submitted', 'Accepted', 'Rejected', 'Waitlisted', 'Deferred'];
 
 // The parts that only read data, kept apart so they can be tested.
 const Core = {
   addDays, daysBetween,
-  // "Example" on the Colleges page and "Example University" in Essays are the same place.
-  same: s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !['university', 'college', 'of', 'the', 'and', 'at', 'in'].includes(w)).join(' '),
+  same: s => EssayCore.same(s),
   when(ds, day) { const n = daysBetween(day, ds); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? '1 day late' : n < 0 ? -n + ' days late' : 'In ' + n + ' days'; },
 
   // Applications still to send, the essays they need, and what's being written now.
   college(db, day) {
     const track = (db.colleges || []).concat(db.intlColleges || []), find = n => track.find(c => Core.same(c.name) === Core.same(n));
-    const shut = s => s.archived === true || (s.archived !== false && !!s.deadline && s.deadline < day), open = e => (e.status || 'not_started') !== 'done';
+    const shut = s => s.archived === true || (s.archived !== false && !!s.deadline && s.deadline < day);
     const live = (db.caSchools || []).filter(s => !shut(s) && !SENT.includes((find(s.name) || {}).status));
     const schools = live.map(s => {
       // if the Colleges page has another date, go by the earlier one and say so
-      const es = s.essays || [], t = find(s.name), other = t && t.deadline >= day && s.deadline && t.deadline !== s.deadline ? t.deadline : '', date = other && other < s.deadline ? other : s.deadline || '';
-      return { id: s.id, name: s.name, date, days: date ? daysBetween(day, date) : null, total: es.length, left: es.filter(open).length,
+      const es = EssayCore.plan(s), t = find(s.name), other = t && t.deadline >= day && s.deadline && t.deadline !== s.deadline ? t.deadline : '', date = other && other < s.deadline ? other : s.deadline || '';
+      return { id: s.id, name: s.name, date, days: date ? daysBetween(day, date) : null, total: es.total, left: es.left,
         checks: (s.requirements || []).filter(r => !r.done).length, clash: other ? { colleges: other, essays: s.deadline } : null };
     });
     // on the Colleges page with a date, but not in Essays yet
@@ -33,9 +32,11 @@ const Core = {
     let sum = 0, pace = 0; schools.filter(s => s.date).forEach(s => { sum += s.left; pace = Math.max(pace, sum / Math.max(1, s.days)); });
     const p = db.caProfile || {}, writing = [], next = [], at = { drafting: 'Drafting', reviewing: 'Reviewing' };
     if (at[p.commonEssayStatus]) writing.push({ key: 'common', title: 'Common App essay', group: 'Every college', words: words(p.commonEssayContent), limit: 650, status: at[p.commonEssayStatus] });
-    schools.map(x => live.find(s => s.id === x.id)).filter(Boolean).forEach(s => (s.essays || []).forEach(e => {
-      const x = { key: 's:' + s.id + ':' + e.id, title: e.title || 'Essay', group: s.name, words: words(e.content), limit: parseInt(e.wordLimit) || 0, status: at[e.status] || 'Not started' };
-      if (at[e.status]) writing.push(x); else if (open(e)) next.push(x);
+    schools.map(x => live.find(s => s.id === x.id)).filter(Boolean).forEach(s => EssayCore.jobs(EssayCore.plan(s)).forEach(j => {
+      // a choice you haven't made yet is one thing to do, however many options it has
+      if (!j.essay) return next.push({ key: 's:' + s.id + ':' + j.set.options[0].id, title: j.set.name, group: s.name, words: 0, limit: 0, status: 'Not started', pick: `Choose ${j.set.need} of ${j.set.options.length}` });
+      const e = j.essay, x = { key: 's:' + s.id + ':' + e.id, title: EssayCore.label(e, j.set).title, group: s.name, words: words(e.content), limit: parseInt(e.wordLimit) || 0, status: at[e.status] || 'Not started' };
+      if (at[e.status]) writing.push(x); else if (e.status !== 'done') next.push(x);
     }));
     (db.essays || []).filter(e => !['Complete', 'Not Started', '', undefined].includes(e.status)).forEach(e => writing.push({ key: 'f:' + e.id, title: e.type || 'Essay', group: e.college || 'Other', words: words(e.content), limit: parseInt(e.wordLimit) || 0, status: /Revis|Review/.test(e.status) ? 'Reviewing' : 'Drafting' }));
     const going = track.filter(c => c.applying !== false);
@@ -101,11 +102,11 @@ function list(id, rows, show, html, cls) {
 
 function collegeHtml(day) {
   const c = Core.college(DB, day), f = c.first;
-  const essay = e => `<li class="rv-row"><button type="button" onclick="rvEssay('${q(e.key)}')"><span class="rv-t">${esc(e.title)}<small>${esc(e.group)}</small></span><span class="rv-r">${e.status === 'Not started' ? (e.limit ? `${e.limit} words` : 'No limit') : `${e.status}<small${e.limit && e.words > e.limit ? ' class="bad"' : ''}>${e.words}${e.limit ? ' of ' + e.limit : ''} words</small>`}</span></button></li>`;
+  const essay = e => `<li class="rv-row"><button type="button" onclick="rvEssay('${q(e.key)}')"><span class="rv-t">${esc(e.title)}<small>${esc(e.group)}</small></span><span class="rv-r">${e.pick ? e.pick : e.status === 'Not started' ? (e.limit ? `${e.limit} words` : 'No limit') : `${e.status}<small${e.limit && e.words > e.limit ? ' class="bad"' : ''}>${e.words}${e.limit ? ' of ' + e.limit : ''} words</small>`}</span></button></li>`;
   const school = s => `<li class="rv-row rv-school"><button type="button" onclick="rvSchool('${q(s.id)}')"><span class="rv-t">${esc(s.name)}<small>${s.total ? (s.left ? `${s.total - s.left} of ${N(s.total, 'essay')} done` : 'Essays done') : 'No essays added'}${s.checks ? `, ${N(s.checks, 'other step')} left` : ''}</small></span><span class="rv-r${s.days != null && s.days <= 7 ? ' bad' : ''}">${s.date ? date(s.date) : 'No date'}<small>${s.date ? Core.when(s.date, day) : ''}</small></span><span class="rv-bar" aria-hidden="true"><i style="width:${s.total ? (s.total - s.left) / s.total * 100 : 0}%"></i></span></button>${s.clash ? `<p class="rv-warn">${icon('triangle-alert')}<span>Colleges says ${date(s.clash.colleges)}, Essays says ${date(s.clash.essays)}. Check which is right.</span><button type="button" class="rv-link" onclick="rvGo('college','c-colleges')">Fix</button></p>` : ''}</li>`;
   const body = stats([
     ['Essays left', c.left, c.schools.length ? `for ${N(c.schools.length, 'college')}` : ''],
-    c.left && c.pace ? ['To finish on time', c.pace + ' a day', 'counting optional ones'] : null,
+    c.left && c.pace ? ['To finish on time', c.pace + ' a day', 'to meet every deadline'] : null,
     f ? ['Next deadline', date(f.date), Core.when(f.date, day).toLowerCase(), f.days <= 7] : null,
     ['Applied', `${c.sent} of ${c.going}`, c.accepted ? N(c.accepted, 'offer') + ' so far' : ''],
   ]) + `<div class="rv-two"><div><h4>Writing now</h4>${c.writing.length ? list('writing', c.writing, 5, essay) : none('No essay is being drafted or reviewed')}${c.next.length ? `<h4>Start next</h4><ul class="rv-list">${c.next.slice(0, 5).map(essay).join('')}</ul>` : ''}</div>

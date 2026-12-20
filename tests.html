@@ -24,7 +24,8 @@
 <script src="channels.js?v=1"></script>
 <script src="bizmap.js?v=5"></script>
 <script src="where.js?v=4"></script>
-<script src="review.js?v=3"></script>
+<script src="essays.js?v=1"></script>
+<script src="review.js?v=4"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -539,6 +540,27 @@ run('selling channels', () => {
   const back = BzCalc.loadMoney(BzCalc.storeMoney({ listings: [L('l1', 'a', { price: 49.99 })], channels: [A, B] }));
   eq('listing prices and fixed fees are stored in cents and come back the same', [BzCalc.storeMoney({ listings: [L('l1', 'a', { price: 49.99 })] }).listings[0].priceC, back.listings[0].price, back.channels[0].feeFixed, back.channels[1].feeFixed], [4999, 49.99, 0.5, undefined]);
 });
+run('essays', () => {
+  const X = EssayCore, E = (id, title, o) => Object.assign({ id, title, status: 'not_started', content: '' }, o), P = es => X.plan({ essays: es }), n = p => [p.total, p.done, p.left];
+  eq('a choice is read from the title', ['Sup 2 (Opt 1)', 'Long Sup - Option 3', '1 - (Choose 2)', 'Essay (pick one of three)', 'Sup 2', 'Adopt 3 pets', 'Options', 'Option 1'].map(x => X.fromTitle(x)), [{ name: 'Sup 2', need: 1 }, { name: 'Long Sup', need: 1 }, { name: 'Choose 2', need: 2 }, { name: 'Essay', need: 1 }, null, null, null, { name: 'Choice', need: 1 }]);
+  const nine = [E('1', 'Sup 1')].concat([1, 2].map(i => E('2' + i, `Sup 2 (Opt ${i})`)), [1, 2, 3, 4, 5, 6].map(i => E('3' + i, `Sup 3 (Opt ${i})`)));
+  eq('nine prompts with two choices are three essays', n(P(nine)), [3, 0, 3]);
+  eq('each open choice is one job', X.jobs(P(nine)).map(j => j.essay ? j.essay.id : [j.set.name, j.pick]), ['1', ['Sup 2', 1], ['Sup 3', 1]]);
+  nine[4].content = 'some words'; eq('starting an option picks it', X.jobs(P(nine)).map(j => j.essay ? j.essay.id : j.set.name), ['1', 'Sup 2', '32']);
+  let set = P(nine).slots[2]; X.pick(set, nine[7]); eq('changing your mind swaps the pick and keeps the text', [P(nine).slots[2].chosen.map(e => e.id), nine[4].content], [['35'], 'some words']);
+  nine[7].status = 'done'; eq('the pick being done finishes the choice', n(P(nine)), [3, 1, 2]);
+  const four = [1, 2, 3, 4].map(i => E('q' + i, `${i} - (Choose 2)`)); eq('choose 2 of 4 is two essays', n(P(four)), [2, 0, 2]);
+  four[0].status = 'done'; eq('one done leaves one to pick', [n(P(four)), X.jobs(P(four)).map(j => j.pick || 0)], [[2, 1, 1], [0, 1]]);
+  four[1].status = 'drafting'; eq('a third pick is refused until one is dropped', [X.pick(P(four).slots[0], four[2]), four[2].pick], [false, undefined]);
+  four.forEach(e => e.status = 'done'); eq('doing all four still counts as two', n(P(four)), [2, 2, 0]);
+  eq('your own setting beats the title', [n(P([E('a', 'S (Opt 1)', { choice: '' }), E('b', 'S (Opt 2)', { choice: '' })])), n(P([E('a', 'Music', { choice: 'Long' }), E('b', 'Home', { choice: 'long' })]))], [[2, 0, 2], [1, 0, 1]]);
+  eq('how many to write can be set', n(X.plan({ choose: [{ name: 'L', need: 2 }], essays: ['a', 'b', 'c'].map(i => E(i, i, { choice: 'L' })) })), [2, 0, 2]);
+  eq('one option on its own is just an essay', [n(P([E('a', 'S (Opt 1)')])), n(P([])), n(X.plan({}))], [[1, 0, 1], [0, 0, 0], [0, 0, 0]]);
+  const s3 = P(nine).slots[2]; eq('names inside a choice', [X.label(s3.options[1], s3), X.label(E('z', 'Why us'), null).title], [{ title: 'Sup 3', opt: 'Option 2 of 6' }, 'Why us']);
+  const db = { colleges: [{ name: 'Alpha', deadline: '2027-01-01' }, { name: 'Sent', status: 'Submitted' }], caSchools: [{ id: 'a', name: 'Alpha University', deadline: '2027-01-05', essays: nine }, { id: 'b', name: 'Beta', deadline: '2027-01-04', essays: [E('1', 'x')] }, { id: 'c', name: 'Sent College', deadline: '2027-01-09', essays: [E('1', 'x')] }, { id: 'd', name: 'Old', deadline: '2026-11-01', essays: [E('1', 'x')] }, { id: 'e', name: 'Full', deadline: '2027-01-09', essays: [E('1', 'x', { status: 'done' })] }, { id: 'f', name: 'None' }] }, L = X.list(db, '2026-12-20');
+  eq('colleges by due date, the earlier date counts when two pages disagree', [L.dates.map(d => [d.date, d.colleges.map(x => x.sc.id)]), L.left, L.first], [[['2027-01-01', ['a']], ['2027-01-04', ['b']], ['', ['f']]], 3, '2027-01-01']);
+  eq('sent or done is finished, and old dates are past', [L.finished.map(x => x.sc.id), L.past.map(x => x.sc.id)], [['c', 'e'], ['d']]);
+});
 run('review', () => {
   const R = ReviewCore, day = '2026-12-20', E = (id, status, o) => Object.assign({ id, title: 'Essay ' + id, status, content: '', wordLimit: '100' }, o);
   const db = {
@@ -554,6 +576,8 @@ run('review', () => {
   eq('the pace meets the tightest deadline, not just the last one', [c.left, c.pace], [6, 2]);
   eq('writing now: drafting or reviewing only, with word counts', c.writing.map(e => [e.key, e.status, e.words, e.limit]), [['common', 'Reviewing', 2, 650], ['s:a:2', 'Drafting', 3, 100], ['f:g', 'Drafting', 1, 0]]);
   eq('start next follows the deadlines', c.next.map(e => e.key), ['s:c:5', 's:c:6', 's:c:7', 's:c:8', 's:a:3']);
+  const pk = R.college({ caSchools: [{ id: 'p', name: 'P', deadline: '2027-01-01', essays: [E('1', 'not_started', { title: 'S (Opt 1)' }), E('2', 'not_started', { title: 'S (Opt 2)' })] }] }, day);
+  eq('a choice counts once in Review', [pk.left, pk.next.map(e => [e.key, e.title, e.pick])], [1, [['s:p:1', 'S', 'Choose 1 of 2']]]);
   eq('applied and offers', [c.sent, c.going, c.accepted], [2, 4, 1]);
   eq('an empty hub has nothing to show and nothing breaks', [R.college({}, day).left, R.college({}, day).pace, R.todo({}, day).length, R.buy(undefined, day).need.length, R.events([], day, 42).length], [0, 0, 0, 0, 0]);
   const todo = R.todo({ todoTasks: [{ id: 't1', title: 'No date' }, { id: 't2', title: 'Star', important: true }, { id: 't3', title: 'Late', dueDate: '2026-12-18' }, { id: 't4', title: 'Done', completed: true }, { id: 't5', title: 'Later', dueDate: '2026-12-29' }, { id: 't6', title: 'My day', myDay: day }], homework: [{ id: 'h1', title: 'Essay', subject: 'English', dueDate: '2026-12-21' }, { id: 'h2', done: true }],
