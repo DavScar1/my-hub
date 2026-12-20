@@ -18,6 +18,8 @@ const JOBS = [
   J('proof', GROUPS[0], 'Upload a bank statement or photo', 'Supplier orders', 'proof document file add receipt screenshot pdf', () => { bzGo('b-calendar'); soView('docs'); soDoc(); }),
   J('stock', GROUPS[0], 'See what\'s in stock', 'Inventory', 'boxes left quantity', at('b-inventory')),
   J('count', GROUPS[0], 'Enter a stock count', 'Inventory', 'stocktake year end december value', at('b-inventory', look('#inv-snapshots'))),
+  J('list', GROUPS[1], 'List a box for sale', 'Selling channels', 'listing put up advertise price ebay cardmarket vinted adverts', () => at('b-channels', () => chBox(''))()),
+  J('channels', GROUPS[1], 'See where your boxes are listed', 'Selling channels', 'channel platform marketplace fees compare best where selling take down', at('b-channels')),
   J('sale', GROUPS[1], 'Log a sale', 'Sales log', 'sold sell add record', () => at('b-sales', () => openSaleModal())()),
   J('multi', GROUPS[1], 'Log one sale with several items', 'Sales log', 'multi bundle sold', () => at('b-sales', () => openMultiSaleModal())()),
   J('sent', GROUPS[1], 'Mark a sale as posted', 'Sales log', 'shipped ship sent unshipped post', at('b-sales', look('.pay-pill.pill-gray', 'Every sale is already marked as posted', 'Press Unshipped beside the sale you posted'))),

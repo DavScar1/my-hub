@@ -19,11 +19,12 @@
 <p>Checks the money maths in <code>bz-calc.js</code> and <code>money-calc.js</code> with made-up numbers. No real data is used or loaded.</p>
 <div id="sum" class="sum">Running…</div>
 <div id="out"></div>
-<script src="bz-calc.js?v=15"></script>
+<script src="bz-calc.js?v=16"></script>
 <script src="money-calc.js?v=6"></script>
-<script src="bizmap.js?v=3"></script>
-<script src="where.js?v=2"></script>
-<script src="review.js?v=1"></script>
+<script src="channels.js?v=1"></script>
+<script src="bizmap.js?v=4"></script>
+<script src="where.js?v=3"></script>
+<script src="review.js?v=2"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -512,6 +513,27 @@ run('money events from the business', () => {
   eq('your own purchase record counts as proof of what you bought', C.orderProof(o).missing, ['payment']);
   const pdf = new TextDecoder('latin1').decode(C.purchaseRecordPDF(o, {}));
   eq('and the PDF says it is not an invoice', [pdf.startsWith('%PDF'), /This is not an invoice/.test(pdf), /A \\\(test\\\)/.test(pdf), /INVOICE/.test(pdf)], [true, true, true, false]);
+});
+run('selling channels', () => {
+  const C = ChannelCore, day = '2026-12-20', A = { id: 'a', name: 'Shop A', owner: 'Me', feePercent: 10, feeFixed: 0.5 }, B = { id: 'b', name: 'Shop B' };
+  const d = (listings, sales, qty) => ({ channels: [A, B], listings, sales: sales || [], inventory: [{ id: 'i1', name: 'Test box', qty: qty == null ? 5 : qty, cost: 30 }] });
+  const L = (id, ch, o) => Object.assign({ id, inv: 'i1', item: 'Test box', ch, price: 50, qty: 5, date: '2026-12-10' }, o), S = (o) => Object.assign({ id: 's', date: '2026-12-15', platform: 'Shop A (Me)', item: 'Test box', qty: 1, price: 50, cost: 30, fee: 5.5, shipping: 4 }, o);
+  eq('what you keep is the price less the percentage and the fixed fee', [C.fee(50, A), C.keep(50, A), C.keep(50, B), C.fee(0, A), C.fee(19.99, { feePercent: 5 })], [5.5, 44.5, 50, 0, 1]);
+  eq('the matching price leaves at least as much, to the cent', [C.match(44.5, A), C.keep(C.match(40, A), A) >= 40, C.keep(C.match(40, A) - 0.01, A) < 40, C.match(44.5, B)], [50, true, true, 44.5]);
+  eq('a channel without an account owner is just its name', [C.label(A), C.label(B)], ['Shop A (Me)', 'Shop B']);
+  eq('a renamed channel keeps its old sales', [C.find([Object.assign({}, A, { name: 'New', was: ['Shop A (Me)'] })], 'Shop A (Me)').id, C.find([A], 'Nowhere')], ['a', null]);
+  eq('sales linked to a listing bring it down, and deleting one puts it back', [C.left(L('l1', 'a'), [S({ li: 'l1', qty: 2 })]), C.left(L('l1', 'a'), []), C.left(L('l1', 'a'), [S({ li: 'l1', qty: 9 })])], [3, 5, 0]);
+  eq('a new sale finds its listing by channel and box, not if it is older, taken down or sold through', [C.linkFor(d([L('l1', 'a')]), S()), C.linkFor(d([L('l1', 'b')]), S()), C.linkFor(d([L('l1', 'a')]), S({ date: '2026-12-01' })), C.linkFor(d([L('l1', 'a', { ended: day })]), S()), C.linkFor(d([L('l1', 'a')]), S({ item: 'TEST BOX ' })), C.linkFor(d([L('l1', 'a', { qty: 1 })], [S({ li: 'l1' })]), S())], ['l1', '', '', '', 'l1', '']);
+  const kinds = x => C.issues(x, day).map(i => i.type);
+  eq('nothing to sort when listings match stock', kinds(d([L('l1', 'a'), L('l2', 'b')])), []);
+  eq('sold out but still up is one job naming every channel', C.issues(d([L('l1', 'a'), L('l2', 'b')], [], 0), day).map(i => [i.type, i.urgent, i.where]), [['soldout', true, ['Shop A', 'Shop B']]]);
+  eq('more up than you have, a price that loses money, and a listing gone quiet', [kinds(d([L('l1', 'a')], [], 2)), kinds(d([L('l1', 'a', { price: 30 })])), kinds(d([L('l1', 'a', { date: '2026-11-20' })])), kinds(d([L('l1', 'a', { date: '2026-11-20', checked: '2026-12-01' })]))], [['over'], ['loss'], ['stale'], []]);
+  eq('sales with no channel, and sales with no fee, are counted by order', C.issues(d([], [S({ platform: 'Other', groupId: 'g' }), S({ id: 's2', platform: 'Other', groupId: 'g' }), S({ id: 's3', fee: 0 }), S({ id: 's4', fee: 0, feeOk: 1 }), S({ id: 's5', fee: 0, platform: 'Shop B' })]), day).map(i => [i.type, i.n]), [['where', 1], ['fee', 1]]);
+  const st = C.stats([S({ id: '1', cashStatus: 'received', cashInDate: '2026-12-17', profitShare: 0.5 }), S({ id: '2', cashStatus: 'received', cashInDate: '2026-12-19' }), S({ id: '3', cashStatus: 'received', cashInDate: '2026-12-25' }), S({ id: '4', cashStatus: 'pending' })]);
+  eq('totals per channel: takings, fees, your share of profit, waiting and the usual wait', [st.orders, st.boxes, st.takings, st.fees, st.mine, st.margin, st.waiting, st.waitingN, st.paidIn], [4, 4, 200, 22, 36.75, 21, 40.5, 1, 4]);
+  eq('only small sellers escape reporting: under 30 sales and no more than €2,000', [C.reports([S({ qty: 40 })], '2026'), C.reports([S({ qty: 41 })], '2026'), C.reports([...Array(30)].map((_, i) => S({ id: 'x' + i })), '2026'), C.reports([S({ qty: 41 })], '2025')], [false, true, true, false]);
+  const back = BzCalc.loadMoney(BzCalc.storeMoney({ listings: [L('l1', 'a', { price: 49.99 })], channels: [A, B] }));
+  eq('listing prices and fixed fees are stored in cents and come back the same', [BzCalc.storeMoney({ listings: [L('l1', 'a', { price: 49.99 })] }).listings[0].priceC, back.listings[0].price, back.channels[0].feeFixed, back.channels[1].feeFixed], [4999, 49.99, 0.5, undefined]);
 });
 run('review of the day', () => {
   const R = ReviewCore, day = '2026-12-19';

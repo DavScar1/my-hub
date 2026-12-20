@@ -117,6 +117,8 @@ const MONEY_SPEC = {
   priceRefs: { plain: ['cost'] },
   payouts: { plain: ['amount'] },
   expenses: { plain: ['amount'] },
+  listings: { plain: ['price'] },
+  channels: { plain: ['feeFixed'] },
 };
 const MONEY_SCALARS = ['balanceBaseline', 'taxAccountBalance'];
 

@@ -66,7 +66,7 @@ const MAP = [
       each: ['Every box', ['Keep the photos and messages that show where it came from', 'Don\'t sell a box you\'re unsure about']] },
   ] },
   { id: 'sell', step: 4, name: 'Sell', say: 'List it, price it, look after the buyer', group: 'people', icon: 'shopping-bag', topics: [
-    { id: 'where', name: 'Where you sell', why: 'Each marketplace has its own fees and its own rules for businesses.', page: ['b-settings', 'Open Business settings'],
+    { id: 'where', name: 'Where you sell', why: 'Each marketplace has its own fees and its own rules for businesses.', page: ['b-channels', 'Open Selling channels'],
       do: [['accounts', 'once', 'Check each marketplace knows you\'re a business', 1]],
       know: [['Cardmarket asks business sellers for proof of registration. Outside Germany, it also asks for a VAT number before you can sell to other countries.', 'cardmarket', 'cardmarket'],
         ['Vinted doesn\'t list Ireland for business accounts yet, so check what it allows before you sell there.', 'vinted', 'vinted']] },

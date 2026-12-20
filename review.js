@@ -101,6 +101,7 @@ function attention(day, M, B) {
     B.late.slice(0, 3).forEach(o => out.push({ area: 'business', text: `${o.name} is ${N(o.days, 'day')} late`, sub: 'Ask your supplier where it is', fn: `bzOpenRef('order','${q(o.id)}')` }));
     B.proof.slice(0, 3).forEach(o => out.push({ area: 'business', text: `${o.name}: add ${o.missing.join(' and ').toLowerCase()}`, sub: 'Proof for this order', fn: `bzOpenRef('order','${q(o.id)}')` }));
     if (B.proof.length > 3) out.push({ area: 'business', text: `${N(B.proof.length - 3, 'more order')} missing proof`, sub: 'Supplier orders', fn: "rvGo('business','b-calendar')" });
+    if (B.listings) out.push({ area: 'business', text: `${N(B.listings, 'listing')} showing more than you have`, sub: 'Selling channels', fn: "rvGo('business','b-channels')" });
     if (B.low) out.push({ area: 'business', text: `${N(B.low, 'item')} running low`, sub: 'Inventory', fn: "rvGo('business','b-inventory')" });
   }
   if (M) M.jobs.forEach(j => out.push({ area: 'money', text: j.text, sub: 'Money, this month', fn: `rvGo('','money');${j.fn}` }));
