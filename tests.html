@@ -25,7 +25,8 @@
 <script src="bizmap.js?v=5"></script>
 <script src="where.js?v=4"></script>
 <script src="essays.js?v=1"></script>
-<script src="review.js?v=4"></script>
+<script src="experiences.js?v=1"></script>
+<script src="review.js?v=5"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -560,6 +561,26 @@ run('essays', () => {
   const db = { colleges: [{ name: 'Alpha', deadline: '2027-01-01' }, { name: 'Sent', status: 'Submitted' }], caSchools: [{ id: 'a', name: 'Alpha University', deadline: '2027-01-05', essays: nine }, { id: 'b', name: 'Beta', deadline: '2027-01-04', essays: [E('1', 'x')] }, { id: 'c', name: 'Sent College', deadline: '2027-01-09', essays: [E('1', 'x')] }, { id: 'd', name: 'Old', deadline: '2026-11-01', essays: [E('1', 'x')] }, { id: 'e', name: 'Full', deadline: '2027-01-09', essays: [E('1', 'x', { status: 'done' })] }, { id: 'f', name: 'None' }] }, L = X.list(db, '2026-12-20');
   eq('colleges by due date, the earlier date counts when two pages disagree', [L.dates.map(d => [d.date, d.colleges.map(x => x.sc.id)]), L.left, L.first], [[['2027-01-01', ['a']], ['2027-01-04', ['b']], ['', ['f']]], 3, '2027-01-01']);
   eq('sent or done is finished, and old dates are past', [L.finished.map(x => x.sc.id), L.past.map(x => x.sc.id)], [['c', 'e'], ['d']]);
+});
+run('experiences', () => {
+  const X = XpCore, day = '2026-12-21';
+  eq('summer and Christmas are peak', ['2027-07-10', '2026-12-28', '2027-01-04', '2027-01-20', '2027-03-15'].map(X.peak), [true, true, true, false, false]);
+  eq('book flights 8 weeks out, 12 in peak, and never in the past', [X.bookBy('flight', '2027-04-01', day), X.bookBy('flight', '2027-07-30', day), X.bookBy('flight', '2027-01-10', day), X.bookBy('stay', '2027-04-01', day), X.bookBy('other', '2027-04-01', day), X.bookBy('flight', '', day)], ['2027-02-04', '2027-05-07', day, '2027-03-04', '', '']);
+  eq('the usual list', X.usual('2027-04-01', day).map(b => [b.kind, b.bookBy]), [['flight', '2027-02-04'], ['stay', '2027-03-04'], ['insurance', '2027-02-04'], ['transfer', '2027-03-18'], ['passport', '2027-02-18']]);
+  eq('no passport check at home', X.usual('2027-04-01', day, false).length, 4);
+  eq('trip states', [{}, { startDate: '2026-12-01', endDate: '2026-12-05' }, { startDate: '2026-12-20', endDate: '2026-12-23' }, { startDate: '2027-02-01' }, { startDate: '2026-12-21' }].map(t => X.state(t, day)), ['idea', 'done', 'now', 'soon', 'now']);
+  const trip = { id: 't', title: 'City break', startDate: '2027-02-10', endDate: '2027-02-14', bookings: [{ id: 'a', kind: 'flight', title: 'Flights', status: 'booked', cost: '89' }, { id: 'b', kind: 'stay', title: 'Hostel', status: 'todo', bookBy: '2027-01-13', cost: '€120' }, { id: 'c', kind: 'insurance', title: 'Insurance', status: 'todo', bookBy: '2026-12-15' }, { id: 'd', kind: 'activity', title: 'Show', status: 'todo' }] };
+  const s = X.sum(trip); eq('a trip\'s bookings add up', [s.total, s.booked, s.spent, s.guess, s.next.id], [4, 1, 89, 120, 'c']);
+  const old = { id: 'o', startDate: '2026-10-01', endDate: '2026-10-03', bookings: [{ id: 'z', status: 'todo', bookBy: '2026-09-01' }] };
+  eq('to book: late first, undated last, finished trips left out', X.toBook({ trips: [trip, old] }, day).map(r => [r.b.id, r.late, r.left]), [['c', true, -6], ['b', false, 23], ['d', false, null]]);
+  const db = { trips: [trip, old, { id: 'i', title: 'Lisbon someday', startDate: '' }], experiences: [{ id: '1', title: 'Party', status: 'plan', date: '2026-12-19' }, { id: '2', title: 'Gig', status: 'plan', date: '2027-01-05', time: '20:00' }, { id: '3', title: 'Climbing', status: 'plan', date: '' }, { id: '4', title: 'Dinner', status: 'went', date: '2026-12-02', stretch: true }, { id: '5', title: 'Night out', status: 'went', date: '2026-11-20' }, { id: '6', title: 'Skipped', status: 'skip', date: '2026-12-01' }] };
+  const F = X.feed(db, day);
+  eq('did you go: plans whose day has passed', F.check.map(x => x.id), ['1']);
+  eq('coming up mixes trips and plans by date', F.coming.map(c => c.trip ? c.trip.id : c.x.id), ['2', 't']);
+  eq('ideas have no date', F.ideas.map(v => v.id), ['3', 'i']);
+  eq('done, newest first', F.done.map(c => c.trip ? c.trip.id : c.x.id), ['4', '5', 'o']);
+  eq('counts: this month, last month, this year, comfort zone, trips', X.stats(db, day), { month: 1, last: 1, year: 3, stretch: 1, trips: 1 });
+  eq('an empty hub', [X.feed({}, day).coming.length, X.toBook({}, day).length, X.stats({}, day).year], [0, 0, 0]);
 });
 run('review', () => {
   const R = ReviewCore, day = '2026-12-20', E = (id, status, o) => Object.assign({ id, title: 'Essay ' + id, status, content: '', wordLimit: '100' }, o);

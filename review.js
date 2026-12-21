@@ -69,7 +69,7 @@ const Core = {
   // Dated things that happen, rather than things to do: the to-do list and the college list already show those.
   events(items, day, days) {
     const end = addDays(day, days), seen = new Set();
-    return (items || []).filter(i => !i.done && i.date <= end && (i.date >= day || (i.endDate && i.endDate >= day)) && !['l-todo', 'l-goals', 'c-colleges', 'c-essays'].includes(i.page) && !/^(Homework|Study|Deliver|Collection|Order placed)\b/.test(i.title))
+    return (items || []).filter(i => !i.done && i.date <= end && (i.date >= day || (i.endDate && i.endDate >= day)) && !['l-todo', 'l-goals', 'c-colleges', 'c-essays'].includes(i.page) && !/^(Homework|Study|Deliver|Collection|Order placed|Book:)/.test(i.title))
       .sort((a, b) => a.date.localeCompare(b.date) || String(a.time || '').localeCompare(String(b.time || '')))
       .filter(i => { const k = i.date + Core.same(i.title); if (seen.has(k)) return false; seen.add(k); return true; });
   },
@@ -116,7 +116,7 @@ function collegeHtml(day) {
 
 function todoHtml(day) {
   const biz = safe(() => (window.bzFulfilments ? bzFulfilments(false) : []).filter(f => f.date <= addDays(day, 7)).map(f => ({ kind: 'fulfil', id: f.ids[0], extra: f.grouped ? f.key : '', text: `${f.type === 'deliver' ? 'Deliver' : 'Collection'}: ${f.items}`, sub: [Core.when(f.date, day), f.time, f.buyer].filter(Boolean).join(', '), date: f.date, rank: f.date < day ? 0 : f.date === day ? 1 : 3 })), []);
-  const rows = Core.todo(DB, day, biz);
+  const rows = Core.todo(DB, day, biz.concat(safe(() => window.xpReviewTodo ? xpReviewTodo(day) : [], [])));
   return card('todo', 'life', 'square-check', 'To do', ['Open list', "rvGo('life','l-todo')"], (rows.length ? list('todo', rows, 7, row) : none('Nothing to do')) + `<form class="rv-add" onsubmit="return rvAddTodo(event)"><input type="text" id="rv-add-todo" maxlength="200" aria-label="New to-do" placeholder="Add something to do"><button type="submit" class="btn btn-secondary btn-sm">Add</button></form>`);
 }
 
@@ -200,7 +200,8 @@ function flip(kind, id, extra) {
 }
 function rvTick(el, kind, id, extra) {
   keepPlace(el); let name;
-  if (kind === 'fulfil') { toggleFulfilDone(id, extra || undefined); name = 'Delivery or collection'; } // the business saves its own records
+  if (kind === 'booking') { name = xpToggleBooked(extra, id); if (!name) return; }
+  else if (kind === 'fulfil') { toggleFulfilDone(id, extra || undefined); name = 'Delivery or collection'; } // the business saves its own records
   else if (kind === 'biz') { const c = bmImportant(true).find(x => x.id === id); if (!c) return; name = c.text; bmTick(id, !c.done); }
   else { name = flip(kind, id, extra); if (!name) return; save(); }
   paint(); showToast(`Updated: ${name}`, [['Undo', () => rvTick(null, kind, id, extra)]]);
