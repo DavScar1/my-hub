@@ -61,8 +61,8 @@ const Core = {
   panels(map, size) {
     const pos = {}, rects = {}, zones = (map.zones || []).slice(), loose = Core.inZone(map, null); if (loose.length) zones.push({ id: '', name: 'Not in a group', place: 'below' });
     const left = zones.filter(z => z.place === 'main').concat(zones.filter(z => z.place === 'below')), side = zones.filter(z => z.place === 'side'), W = Z.main + Z.pad * 2;
-    const fill = (z, x, y) => { const l = z.id ? Core.inZone(map, z) : loose, two = z.place === 'below', w = z.place === 'main' ? Z.main : two ? Z.half : Z.side; let c = y + Z.head;
-      for (let i = 0; i < l.length; i += two ? 2 : 1) { const r = l.slice(i, i + (two ? 2 : 1)), h = Math.max(...r.map(n => size(n.id).h)); r.forEach((n, k) => { pos[n.id] = { x: x + Z.pad + k * (w + Z.gap), y: c, w, h, dir: 1 }; }); c += h + Z.gap; }
+    const fill = (z, x, y) => { const l = z.id ? Core.inZone(map, z) : loose, two = z.place === 'below', w = z.place === 'main' ? Z.main : two ? Z.half : Z.side, mid = !z.id && l.length === 1 ? (Z.half + Z.gap) / 2 : 0; let c = y + Z.head;
+      for (let i = 0; i < l.length; i += two ? 2 : 1) { const r = l.slice(i, i + (two ? 2 : 1)), h = Math.max(...r.map(n => size(n.id).h)); r.forEach((n, k) => { pos[n.id] = { x: x + Z.pad + mid + k * (w + Z.gap), y: c, w, h, dir: 1 }; }); c += h + Z.gap; }
       const h = l.length ? c - Z.gap + Z.pad - y : Z.head + 56; rects[z.id] = { x, y, w: w * (two ? 2 : 1) + (two ? Z.gap : 0) + Z.pad * 2, h }; return y + h; };
     let a = 0, b = 0; left.forEach(z => { a = fill(z, 0, a) + Z.between; }); side.forEach(z => { b = fill(z, left.length ? W + Z.between : 0, b) + Z.between; });
     // the two sides finish level

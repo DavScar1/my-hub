@@ -30,7 +30,7 @@
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
 <script src="goals.js?v=1"></script>
-<script src="mindmap.js?v=3"></script>
+<script src="mindmap.js?v=4"></script>
 <script src="review.js?v=7"></script>
 <script>
 const out = document.getElementById('out');
@@ -627,6 +627,7 @@ run('mind map', () => {
   eq('in groups, lines mean nothing', [X.tree(dz).roots.length, X.below(X.tree(dz), 'a')], [8, []]); eq('who is in each group', ['main', 'all', 'later', ''].map(zi), [['a', 'b', 'c'], ['d', 'e'], ['f', 'g'], ['h']]);
   const pz = X.panels(dz, () => ({ w: 200, h: 60 })), inside = (b, r) => b.x >= r.x && b.y >= r.y && b.x + b.w <= r.x + r.w && b.y + b.h <= r.y + r.h; eq('every box sits inside its own group, and none overlap', [dz.nodes.every(n => inside(pz.pos[n.id], pz.rects[n.zone || ''])), clash(pz.pos), clash(pz.rects)], [true, false, false]);
   eq('main on the left, all day under it, the rest down the side, finishing level', [pz.rects.main.x, pz.rects.all.y > pz.rects.main.y + pz.rects.main.h - 1, pz.rects.later.x > pz.rects.main.w, pz.rects.later.y, Math.round(pz.rects.later.y + pz.rects.later.h) === Math.round(pz.rects[''].y + pz.rects[''].h)], [0, true, true, 0, true]);
+  const centred = (b, r) => b.x - r.x === r.x + r.w - b.x - b.w; eq('a box alone in no group sits in the middle; two fill the row', [centred(pz.pos.h, pz.rects['']), (d => [d.pos.h.x, d.pos.i.x > d.pos.h.x])(X.panels(Object.assign({}, dz, { nodes: dz.nodes.concat({ id: 'i', text: 'i' }) }), size))], [true, [pz.pos.d.x, true]]);
   X.toZone(dz, 'f', 'main', 1); eq('moved into another group, in place', [zi('main'), zi('later')], [['a', 'f', 'b', 'c'], ['g']]); X.toZone(dz, 'c', 'main', 0); eq('reordered in its group', zi('main'), ['c', 'a', 'f', 'b']); X.toZone(dz, 'g', ''); eq('or in none', zi(''), ['h', 'g']);
   const nz = X.add(dz, '', 'x', uid, 'a').id; eq('a new box joins the group of the one beside it', zi('main'), ['c', 'a', nz, 'f', 'b']); eq('or the main group', X.add(dz, '', 'y', uid).zone, 'main'); eq('deleting one leaves the ones it had lines to', [X.remove(dz, 'a'), zi('all')], [1, ['d', 'e']]);
   const hb = { id: 'h', layout: 'zones', zones: X.dayZones(), nodes: [{ id: 'biz', text: 'Business', zone: 'main' }, { id: 's', text: 'S', zone: 'main' }, { id: 'one', text: 'First', link: 'p:b-dashboard', zone: 'all' }, { id: 'two', text: 'New business', link: '' }], edges: [] }, hz = z => X.inZone(hb, z ? { id: z } : null).map(n => n.id);
