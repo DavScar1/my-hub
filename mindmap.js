@@ -57,12 +57,13 @@ const Core = {
   parts: (map, id) => map.nodes.filter(n => n.in === id && Core.holder(map, n)),
   putIn(map, id, to) { const n = map.nodes.find(x => x.id === id); if (!to) { const h = Core.holder(map, n); delete n.in; if (h && h.zone) n.zone = h.zone; return true; } if (to === id || Core.parts(map, id).length || (map.nodes.find(x => x.id === to) || { in: 1 }).in) return false; n.in = to; delete n.zone; return true; },
   inZone: (map, z) => map.nodes.filter(n => !Core.holder(map, n) && ((Core.zoneOf(map, n) || {}).id || '') === (z ? z.id : '')),
+  // Two to a row, a last one on its own sits in the middle.
   // Groups as panels: main ones and wide ones on the left, side ones down the right. Boxes in no group go last.
   panels(map, size) {
     const pos = {}, rects = {}, zones = (map.zones || []).slice(), loose = Core.inZone(map, null); if (loose.length) zones.push({ id: '', name: 'Not in a group', place: 'below' });
     const left = zones.filter(z => z.place === 'main').concat(zones.filter(z => z.place === 'below')), side = zones.filter(z => z.place === 'side'), W = Z.main + Z.pad * 2;
-    const fill = (z, x, y) => { const l = z.id ? Core.inZone(map, z) : loose, two = z.place === 'below', w = z.place === 'main' ? Z.main : two ? Z.half : Z.side, mid = !z.id && l.length === 1 ? (Z.half + Z.gap) / 2 : 0; let c = y + Z.head;
-      for (let i = 0; i < l.length; i += two ? 2 : 1) { const r = l.slice(i, i + (two ? 2 : 1)), h = Math.max(...r.map(n => size(n.id).h)); r.forEach((n, k) => { pos[n.id] = { x: x + Z.pad + mid + k * (w + Z.gap), y: c, w, h, dir: 1 }; }); c += h + Z.gap; }
+    const fill = (z, x, y) => { const l = z.id ? Core.inZone(map, z) : loose, two = z.place === 'below', w = z.place === 'main' ? Z.main : two ? Z.half : Z.side; let c = y + Z.head;
+      for (let i = 0; i < l.length; i += two ? 2 : 1) { const r = l.slice(i, i + (two ? 2 : 1)), h = Math.max(...r.map(n => size(n.id).h)), mid = two && r.length === 1 ? (Z.half + Z.gap) / 2 : 0; r.forEach((n, k) => { pos[n.id] = { x: x + Z.pad + mid + k * (w + Z.gap), y: c, w, h, dir: 1 }; }); c += h + Z.gap; }
       const h = l.length ? c - Z.gap + Z.pad - y : Z.head + 56; rects[z.id] = { x, y, w: w * (two ? 2 : 1) + (two ? Z.gap : 0) + Z.pad * 2, h }; return y + h; };
     let a = 0, b = 0; left.forEach(z => { a = fill(z, 0, a) + Z.between; }); side.forEach(z => { b = fill(z, left.length ? W + Z.between : 0, b) + Z.between; });
     // the two sides finish level
