@@ -26,8 +26,9 @@
 <script src="where.js?v=4"></script>
 <script src="essays.js?v=1"></script>
 <script src="calendar.js?v=1"></script>
-<script src="experiences.js?v=1"></script>
-<script src="review.js?v=6"></script>
+<script src="experiences.js?v=2"></script>
+<script src="colleges.js?v=1"></script>
+<script src="review.js?v=7"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -592,6 +593,28 @@ run('calendar', () => {
   eq('business entries never join each other', M(I('b-calendar', '2026-09-02', 'Deliver: box', { group: 'business' }), I('b-sales', '2026-09-02', 'Deliver: box', { group: 'business' })).length, 2);
   eq('merging twice changes nothing', JSON.stringify(C.merge(d)), JSON.stringify(d));
   eq('nothing in, nothing out', [C.merge([]).length, C.merge(undefined).length, Object.keys(C.byDate([])).length], [0, 0, 0]);
+});
+run('colleges', () => {
+  const X = CollegeCore, day = '2026-12-22', E = (id, status) => ({ id, title: 'Essay ' + id, status, content: '' }), names = l => l.map(v => v.c.name);
+  const db = { collegeTargets: { Reach: 3, Match: 2, Safety: 1 }, timelineEvents: [{ title: 'Beta Decision', date: '2027-01-15' }, { title: 'Ivy Day', date: '2027-04-01' }, { title: 'UK Decision', date: '2027-01-22' }],
+    colleges: [{ id: '1', name: 'Alpha', status: 'Planning to Apply', applying: true, type: 'Reach', appType: 'Regular Decision', deadline: '' }, { id: '2', name: 'Beta', status: 'Submitted', applying: true, type: 'Match' }, { id: '3', name: 'Gamma', status: 'Accepted', applying: true, type: 'Safety', cost: '60,000', aid: '20000' }, { id: '4', name: 'Delta', status: 'Rejected', applying: true, type: 'Reach' }, { id: '5', name: 'Maybe', status: 'Planning to Apply', applying: false, type: 'Reach' },
+      { id: '6', name: 'UK', status: 'Waitlisted', type: 'Match' }, { id: '7', name: 'Zeta', status: 'In Progress', type: 'Reach', appType: 'Early Decision (ED)', deadline: '2027-01-01' }, { id: '8', name: 'Theta', status: 'Accepted', type: 'Safety', cost: '30000' }, { id: '9', name: 'Iota', status: 'Accepted', type: 'Safety' }],
+    intlColleges: [{ id: '10', name: 'Kappa', status: 'Accepted', type: 'Reach', country: 'Italy', cost: '15000', top: true }],
+    caSchools: [{ id: 'a', name: 'Alpha University', deadline: '2027-01-04', dtype: 'RD', essays: [E('x', 'done'), E('y')], requirements: [{ id: 'r', done: true }, { id: 's' }, { id: 't', optional: true }, { id: 'u', later: true }] }, { id: 'z', name: 'Zeta College', deadline: '2027-01-05', dtype: 'RD', essays: [] }, { id: 'n', name: 'Not Listed', deadline: '2027-01-09', essays: [] }, { id: 'o', name: 'Old One', deadline: '2026-10-01', essays: [] }] };
+  const G = X.groups(db, day), get = id => X.view(db, X.all(db).find(x => x.c.id === id), day);
+  eq('colleges by where they stand', [names(G.send), names(G.wait), names(G.maybe), names(G.no)], [['Zeta', 'Alpha'], ['Beta', 'UK'], ['Maybe'], ['Delta']]);
+  eq('offers: favourites, then cheapest, then no cost yet', names(G.offer), ['Kappa', 'Theta', 'Gamma', 'Iota']);
+  eq('every college is in exactly one group', Object.values(G).reduce((a, l) => a + l.length, 0), 10);
+  eq('what you would pay', [X.pays({ cost: '60,000', aid: '20000' }), X.pays({ cost: '$1,000.50' }), X.pays({ aid: '5' }), X.pays({ cost: '10', aid: '50' }), X.num('-'), X.num('')], [40000, 1000.5, null, 0, null, null]);
+  const a = get('1'); eq('a blank date, the essays and steps come from Essays', [a.date, a.left, a.plan.left, a.steps.left, a.steps.now.length, a.clash], ['2027-01-04', 13, 1, 1, 2, '']);
+  const z = get('7'); eq('two dates: the earlier one ahead, and it says so', [z.date, z.clash], ['2027-01-01', '2027-01-05']);
+  eq('when one date has passed, the one still ahead counts', X.due({ deadline: '2026-11-01' }, { deadline: '2027-01-05' }, day), { date: '2027-01-05', clash: '2026-11-01' });
+  eq('binding, and Essays disagreeing about it', [z.binding, z.planClash, a.binding, a.planClash], [true, 'RD', false, '']);
+  eq('decision dates from the timeline, by short name too', [get('2').hears, get('6').hears, a.hears, X.hears(db, { name: 'Yale' }), X.hears(db, { name: 'Beta', decisionOn: '2027-02-02' })], ['2027-01-15', '2027-01-22', '', '2027-04-01', '2027-02-02']);
+  eq('a link you chose wins, and nothing else takes that entry', [X.link(db, { name: 'Other', caId: 'n' }).id, X.link({ caSchools: db.caSchools, colleges: [{ id: 'q', name: 'Q', caId: 'a' }] }, { id: '1', name: 'Alpha' })], ['n', null]);
+  eq('in Essays but not here: only ones still ahead', X.missing(db, day).map(s => s.id), ['n']);
+  eq('balance leaves out the maybes', X.balance(db).map(b => [b.type, b.n, b.goal]), [['Reach', 4, 3], ['Match', 2, 2], ['Safety', 3, 1]]);
+  eq('an empty hub', [Object.values(X.groups({}, day)).flat().length, X.missing({}, day).length, X.balance({}).length], [0, 0, 3]);
 });
 run('experiences', () => {
   const X = XpCore, day = '2026-12-21';

@@ -120,7 +120,8 @@ function renderTrips() { if (!root()) return; const a = document.activeElement; 
 
 // ---------- one form for everything ----------
 let form = null;
-function modal(title, fields, onSave, onDelete) {
+function modal(title, fields, onSave, onDelete, after) {
+  after = after || renderTrips;
   let el = $('xp-modal');
   if (!el) { el = document.createElement('div'); el.className = 'modal-overlay'; el.id = 'xp-modal'; el.addEventListener('click', e => { if (e.target === el) closeModal('xp-modal'); }); document.body.appendChild(el); }
   const f = (k, l, input) => `<div class="form-group"><label for="xp-f-${k}">${l}</label>${input}</div>`;
@@ -128,8 +129,8 @@ function modal(title, fields, onSave, onDelete) {
     ${fields.map(x => x.row ? `<div class="form-row">${x.row.map(r => f(r.k, r.l, r.html)).join('')}</div>` : x.html && !x.l ? x.html : f(x.k, x.l, x.html)).join('')}
     <div class="form-actions">${onDelete ? '<button type="button" class="btn btn-danger btn-sm" id="xp-del" style="margin-right:auto;">Delete</button>' : ''}<button type="button" class="btn btn-secondary" onclick="closeModal('xp-modal')">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div></form>`;
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'xp-m-h');
-  $('xp-form').onsubmit = e => { e.preventDefault(); if (onSave() !== false) { closeModal('xp-modal'); save(); renderTrips(); } };
-  if (onDelete) $('xp-del').onclick = () => { closeModal('xp-modal'); onDelete(); save(); renderTrips(); };
+  $('xp-form').onsubmit = e => { e.preventDefault(); if (onSave() !== false) { closeModal('xp-modal'); save(); after(); } };
+  if (onDelete) $('xp-del').onclick = () => { closeModal('xp-modal'); onDelete(); save(); after(); };
   openModal('xp-modal', 'keep'); const first = el.querySelector('input:not([type=checkbox]),select,textarea'); if (first) first.focus();
 }
 const val = k => ($('xp-f-' + k) || {}).value || '', on = k => !!($('xp-f-' + k) || {}).checked;
@@ -240,5 +241,6 @@ function xpCalendarItems() {
 // Coming to the page from the menu starts at the overview, unless you asked for a trip.
 function xpLand() { V.trip = V.go || ''; V.go = ''; if (V.trip) V.focus = '#xp-h'; }
 function xpOpenTrip(id) { V.go = id; showPage('l-trips'); }
+window.HubForm = { open: modal, val, on, inp, sel, need }; // the Colleges page uses the same form
 Object.assign(window, { renderTrips, xpLand, xpReviewTodo, xpToggleBooked, xpCalendarItems, xpOpenTrip });
 })();

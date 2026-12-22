@@ -263,8 +263,6 @@ input.goal-step-row[type=checkbox]{width:16px;height:16px;accent-color:var(--acc
 .goal-drag-handle:active{cursor:grabbing;}
 [data-goal-row].goal-drag-over{border-color:var(--accent)!important;background:var(--accent-light);}
 [data-goal-row].goal-dragging{opacity:.4;}
-[data-college-row].goal-drag-over{border-color:var(--accent)!important;background:var(--accent-light);}
-[data-college-row].goal-dragging{opacity:.4;}
 [data-prep-task].goal-drag-over{border-color:var(--accent)!important;background:var(--accent-light);}
 [data-prep-task].goal-dragging{opacity:.4;}
 .step-time{font-size:12px;color:var(--text-muted);}
@@ -1588,6 +1586,139 @@ a:hover{text-decoration:underline;}
 .xp-year .xp-box{margin-bottom:12px;}
 @media(max-width:700px){.xp-row,.xp-book,.xp-check,.xp-places li{padding:12px 16px;}.xp-check{flex-wrap:wrap;}.xp-check .xp-btns{width:100%;}.xp-stats{gap:12px 32px;}.xp-stats dd{font-size:20px;line-height:28px;}#xp-modal .form-row{flex-wrap:wrap;}}
 @media(prefers-reduced-motion:reduce){.xp-year .ic{transition:none;}}
+/* Colleges: every application by where it stands, and a page for each one */
+#page-c-colleges{max-width:1040px;}
+#co-root [hidden]{display:none!important;}
+.co-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+.co-head h2{outline:0;overflow-wrap:anywhere;}
+.co-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.co-btns select,.co-row>select{width:auto;min-height:36px;padding-top:4px;padding-bottom:4px;font-size:14px;flex:none;}
+.co-btns a.btn{text-decoration:none;}
+.co-sum{padding:4px 0 8px;}
+.co-tiles{display:flex;gap:4px;}
+.co-tiles i{flex:1;max-width:48px;height:28px;border-radius:4px;}
+.co-tiles i.send,.co-keys i.send{background:var(--surface);box-shadow:inset 0 0 0 1.5px #8f8f87;}
+.co-tiles i.wait,.co-keys i.wait{background:#b9c8ea;}
+.co-tiles i.offer,.co-keys i.offer{background:var(--c-accent);}
+.co-tiles i.no,.co-keys i.no{background:#c9c9c3;}
+.co-tiles i.maybe,.co-keys i.maybe{background:none;box-shadow:inset 0 0 0 1.5px #c9c9c3;}
+.co-keys{display:flex;flex-wrap:wrap;gap:4px 8px;margin:8px 0 0 -8px;}
+.co-keys button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 8px;border:0;border-radius:8px;background:none;font:inherit;font-size:15px;line-height:20px;color:var(--text-secondary);cursor:pointer;}
+.co-keys button:hover{background:var(--surface-warm);color:var(--text);}
+.co-keys i{width:12px;height:12px;border-radius:3px;}
+.co-keys b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+.co-sec{margin-top:28px;scroll-margin-top:16px;}
+.co-sec h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;font-size:17px;line-height:24px;font-weight:600;color:var(--text);outline:0;}
+.co-sec h3 span{font-size:15px;font-weight:400;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.co-sec h3 em{margin-left:auto;font-size:14px;font-style:normal;font-weight:400;color:var(--text-muted);}
+.co-sec h3 label{margin:0;font:inherit;color:inherit;}
+.co-sh{display:flex;align-items:baseline;justify-content:space-between;gap:16px;}
+.co-box{background:var(--surface);border:1px solid var(--hair);border-radius:12px;overflow:hidden;}
+.co-list,.co-steps{list-style:none;margin:0;padding:0;}
+.co-list>li+li:not(.co-note),.co-steps>li+li{border-top:1px solid var(--hair);}
+.co-row{display:flex;align-items:center;gap:12px;padding-right:16px;}
+.co-row:hover{background:#fafaf9;}
+.co-main{flex:1;min-width:0;display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,220px);align-items:center;gap:16px;padding:12px 4px 12px 16px;border:0;background:none;font:inherit;color:var(--text);text-align:left;cursor:pointer;}
+.co-fold .co-main{grid-template-columns:minmax(0,1fr);}
+.co-main:focus-visible,.co-essay:focus-visible,.co-name:focus-visible,.co-star:focus-visible{outline:2px solid var(--c-accent);outline-offset:-2px;border-radius:8px;}
+.co-d{text-align:center;font-size:12px;line-height:16px;color:var(--text-secondary);}
+.co-d b{display:block;font-size:18px;line-height:24px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+.co-d.none{color:var(--text-muted);}
+.co-t{min-width:0;font-size:16px;line-height:22px;overflow-wrap:anywhere;}
+.co-t b{font-weight:500;}
+#co-root small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--text-muted);}
+#co-root small em{font-style:normal;font-weight:500;color:#8a5300;}
+#co-root small.bad{color:#b91c1c;}
+#co-root small.good{color:#15803d;}
+#co-root small.warn{color:#8a5300;}
+.co-strip{display:flex;gap:3px;margin-bottom:4px;}
+.co-strip i{flex:0 1 18px;height:6px;border-radius:2px;background:#dfdfda;}
+.co-strip i.drafting,.co-strip i.reviewing{background:linear-gradient(90deg,var(--c-accent) 50%,#dfdfda 50%);}
+.co-strip i.done{background:var(--c-accent);}
+.co-note{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:4px 16px 12px 72px;font-size:14px;line-height:20px;color:#8a5300;}
+.co-note .ic{width:16px;height:16px;flex:none;}
+.co-note span{flex:0 1 auto;}
+.co-miss{margin-top:16px;}.co-miss .co-note,.co-box.co-note{padding:12px 16px;}.co-box.co-note{margin-bottom:8px;}
+.co-link{border:0;background:none;padding:4px 0;font:inherit;font-size:14px;line-height:20px;font-weight:500;color:var(--c-accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left;}
+.co-none,.co-text{margin:0;font-size:15px;line-height:24px;color:var(--text-muted);white-space:pre-wrap;}
+.co-help{margin:8px 0 0;font-size:14px;line-height:20px;color:var(--text-muted);max-width:76ch;}
+.co-sh+.co-help{margin:-4px 0 8px;}
+.co-scroll{overflow-x:auto;}
+.co-table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;}
+.co-table th,.co-table td{padding:12px 16px;border:0;font-size:15px;line-height:22px;font-weight:400;text-align:right;vertical-align:middle;color:var(--text);background:none;}
+.co-table thead th{padding-bottom:8px;font-size:14px;line-height:20px;color:var(--text-muted);white-space:nowrap;}
+.co-table th:first-child{text-align:left;}
+.co-table tbody tr{border-top:1px solid var(--hair);}
+.co-table tbody tr:hover{background:#fafaf9;}
+.co-table td b{font-weight:600;}
+.co-table tbody th{display:flex;align-items:center;gap:4px;padding-left:8px;}
+.co-star{display:grid;place-items:center;width:32px;height:32px;flex:none;border:0;border-radius:8px;background:none;color:#8f8f87;cursor:pointer;}
+.co-star:hover{background:var(--surface-warm);}
+.co-star .ic{width:18px;height:18px;}
+.co-star[aria-pressed=true]{color:#b7791f;}
+.co-star[aria-pressed=true] .ic{fill:currentColor;}
+.co-name{min-width:0;padding:0 4px;border:0;background:none;font:inherit;font-size:16px;font-weight:500;color:var(--text);text-align:left;cursor:pointer;}
+.co-fold h3{margin:0;}
+.co-fold+.co-fold{margin-top:0;}
+.co-fold h3 button{display:flex;align-items:center;gap:8px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--hair);background:none;font:inherit;font-size:16px;font-weight:500;color:var(--text-secondary);text-align:left;cursor:pointer;}
+.co-fold h3 .ic{width:16px;height:16px;color:var(--text-muted);transition:transform .15s var(--ease);}
+.co-fold [aria-expanded=true] .ic{transform:rotate(90deg);}
+.co-fold .co-box{margin-bottom:12px;}
+.co-bal{display:flex;flex-wrap:wrap;gap:8px 32px;margin:0;}
+.co-bal div{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--text-secondary);}
+.co-bal dd{display:flex;align-items:center;gap:8px;margin:0;}
+.co-bal b{font-weight:600;color:var(--text);}
+.co-bal input{width:60px;height:36px;}
+.co-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 12px -4px;padding:4px 12px 4px 4px;border:0;border-radius:8px;background:none;font:inherit;font-size:15px;color:var(--text-secondary);cursor:pointer;}
+.co-back:hover{background:var(--surface-warm);color:var(--text);}
+.co-back .ic{width:18px;height:18px;}
+.co-cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:0 40px;align-items:start;}
+.co-cols .co-sec:first-child{margin-top:8px;}
+.co-essay{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;width:100%;padding:12px 16px;border:0;background:none;font:inherit;color:var(--text);text-align:left;cursor:pointer;}
+.co-essay:hover{background:#fafaf9;}
+.co-essay i{display:grid;place-items:center;width:16px;height:16px;margin-top:3px;border:1.5px solid #a3a39b;border-radius:50%;}
+.co-essay i.drafting,.co-essay i.reviewing{border-color:var(--c-accent);background:linear-gradient(90deg,var(--c-accent) 50%,transparent 50%);}
+.co-essay i.done{border-color:var(--c-accent);background:var(--c-accent);color:#fff;}
+.co-essay i .ic{width:10px;height:10px;stroke-width:3;}
+#co-root .co-q{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;}
+.co-r{font-size:14px;line-height:22px;color:var(--text-muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.co-steps label{display:flex;gap:12px;margin:0;padding:10px 16px;font-size:15px;line-height:22px;font-weight:400;color:var(--text);cursor:pointer;}
+.co-steps input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--c-accent);}
+.co-steps :checked+span{color:var(--text-muted);}
+.co-facts{margin:0;}
+.co-facts div{display:flex;justify-content:space-between;gap:16px;padding:10px 16px;font-size:15px;line-height:22px;}
+.co-facts div+div{border-top:1px solid var(--hair);}
+.co-facts dt,.co-small dt{color:var(--text-muted);}
+.co-facts dd,.co-small dd{margin:0;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;}
+.co-facts .big dd{font-size:18px;font-weight:600;}
+.co-empty{padding:16px;}
+.co-empty p{margin:0 0 12px;font-size:15px;line-height:22px;color:var(--text-secondary);}
+.co-empty .co-btns{gap:8px 16px;}
+#co-notes{width:100%;min-height:140px;font-size:15px;line-height:24px;resize:vertical;}
+.co-small{margin:16px 0 0;font-size:14px;line-height:20px;}
+.co-small div{display:flex;justify-content:space-between;gap:16px;padding:4px 0;}
+@media(max-width:900px){.co-cols{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:700px){
+  .co-row{flex-wrap:wrap;padding:0 12px 12px 0;gap:0;}
+  .co-main{flex-basis:100%;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;padding:12px 12px 8px;}
+  .co-p{grid-column:2;}
+  .co-row>.btn,.co-row>select{margin-left:64px;}
+  .co-fold .co-main{grid-template-columns:minmax(0,1fr);}
+  .co-fold .co-row>.btn{margin-left:12px;}
+  .co-note{padding-left:64px;}
+  .co-sec h3 em{flex-basis:100%;margin:0;}
+  .co-tiles{gap:3px;}.co-tiles i{height:20px;border-radius:3px;}
+  .co-table,.co-table tbody,.co-table tr,.co-table td{display:block;}
+  .co-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .co-table tbody tr:first-child{border-top:0;}
+  .co-table tr{padding:8px 0;}
+  .co-table tbody th{padding:4px 8px;}
+  .co-table td{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 16px 4px 48px;}
+  .co-table td::before{content:attr(data-l);margin-right:auto;color:var(--text-muted);}
+  .co-table td small{order:-1;}
+  .co-table td::before{order:-2;}
+}
+@media(prefers-reduced-motion:reduce){.co-fold h3 .ic{transition:none;}}
 /* Essays: a closed list of colleges, and a quiet page to write on */
 #page-c-essays{max-width:960px;}
 #page-c-essays [hidden],#ca-essay-modal [hidden]{display:none!important;}
@@ -3207,51 +3338,7 @@ ul.mn-note{padding-left:18px;}
   </div>
 
   <!-- Colleges -->
-  <div class="page" id="page-c-colleges">
-    <div class="page-header"><h2>Colleges</h2><p>Track each school, deadlines, and application status. Drag ☰ to reorder.</p></div>
-
-    <!-- US / International tabs -->
-    <div class="tabs" style="margin-bottom:20px;">
-      <button class="tab-btn active" id="col-tab-us" onclick="switchCollegeTab('us',this)">🇺🇸 US Colleges</button>
-      <button class="tab-btn" id="col-tab-intl" onclick="switchCollegeTab('intl',this)">International</button>
-    </div>
-
-    <!-- US tab -->
-    <div id="col-section-us">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px;margin-bottom:20px;">
-        <div class="stat-card"><div class="stat-value" id="col-stat-total">0</div><div class="stat-label">Total schools</div><div class="stat-sub" id="col-stat-submitted">0 submitted</div></div>
-        <div class="stat-card"><div class="stat-value" id="col-stat-applying" style="color:var(--accent);">0</div><div class="stat-label">Currently applying</div></div>
-        <div class="stat-card"><div class="stat-value" id="col-stat-reach" style="color:var(--red);">0</div><div class="stat-label">Reach</div><div class="stat-sub" id="col-stat-reach-applying">0 applying</div></div>
-        <div class="stat-card"><div class="stat-value" id="col-stat-match" style="color:var(--amber);">0</div><div class="stat-label">Match</div><div class="stat-sub" id="col-stat-match-applying">0 applying</div></div>
-        <div class="stat-card"><div class="stat-value" id="col-stat-safety" style="color:var(--green);">0</div><div class="stat-label">Safety</div><div class="stat-sub" id="col-stat-safety-applying">0 applying</div></div>
-      </div>
-      <div class="section-header">
-        <select id="college-filter" onchange="renderColleges()" style="width:auto;padding:6px 10px;">
-          <option value="">All Schools</option><option>Reach</option><option>Match</option><option>Safety</option>
-        </select>
-        <button class="btn btn-primary" onclick="openModal('college-modal')">+ Add college</button>
-      </div>
-      <div id="colleges-groups"></div>
-    </div>
-
-    <!-- International tab -->
-    <div id="col-section-intl" style="display:none;">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px;margin-bottom:20px;">
-        <div class="stat-card"><div class="stat-value" id="intl-stat-total">0</div><div class="stat-label">Total schools</div><div class="stat-sub" id="intl-stat-submitted">0 submitted</div></div>
-        <div class="stat-card"><div class="stat-value" id="intl-stat-applying" style="color:var(--accent);">0</div><div class="stat-label">Currently applying</div></div>
-        <div class="stat-card"><div class="stat-value" id="intl-stat-reach" style="color:var(--red);">0</div><div class="stat-label">Reach</div><div class="stat-sub" id="intl-stat-reach-applying">0 applying</div></div>
-        <div class="stat-card"><div class="stat-value" id="intl-stat-match" style="color:var(--amber);">0</div><div class="stat-label">Match</div><div class="stat-sub" id="intl-stat-match-applying">0 applying</div></div>
-        <div class="stat-card"><div class="stat-value" id="intl-stat-safety" style="color:var(--green);">0</div><div class="stat-label">Safety</div><div class="stat-sub" id="intl-stat-safety-applying">0 applying</div></div>
-      </div>
-      <div class="section-header">
-        <select id="intl-filter" onchange="renderIntlColleges()" style="width:auto;padding:6px 10px;">
-          <option value="">All Schools</option><option>Reach</option><option>Match</option><option>Safety</option>
-        </select>
-        <button class="btn btn-primary" onclick="openIntlCollegeModal()">+ Add school</button>
-      </div>
-      <div id="intl-colleges-groups"></div>
-    </div>
-  </div>
+  <div class="page" id="page-c-colleges"><div id="co-root"></div></div>
 
   <!-- Leaving Cert -->
   <div class="page" id="page-c-leavingcert">
@@ -4713,29 +4800,6 @@ ul.mn-note{padding-left:18px;}
   </div>
 </div>
 
-<!-- International College modal -->
-<div class="modal-overlay" id="intl-college-modal">
-  <div class="modal">
-    <h3 id="intl-college-modal-title">Add international school</h3>
-    <input type="hidden" id="intl-col-edit-id">
-    <div class="form-row">
-      <div class="form-group"><label>School name *</label><input type="text" id="intl-col-name" placeholder="Bocconi University"></div>
-      <div class="form-group"><label>Country</label><input type="text" id="intl-col-country" placeholder="e.g. Italy, UK, Australia"></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label>Type</label><select id="intl-col-type"><option>Reach</option><option>Match</option><option>Safety</option></select></div>
-      <div class="form-group"><label>Application deadline</label><input type="date" id="intl-col-deadline"></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label>Status</label><select id="intl-col-status"><option>Researching</option><option>Planning to Apply</option><option>In Progress</option><option>Submitted</option><option>Interview</option><option>Accepted</option><option>Waitlisted</option><option>Rejected</option></select></div>
-      <div class="form-group"><label>Portal / application URL</label><input type="url" id="intl-col-portal" placeholder="https://apply.school.edu"></div>
-    </div>
-    <div class="form-group"><label>Entry requirements</label><input type="text" id="intl-col-requirements" placeholder="e.g. 500+ CAO points, 3 A-levels, IELTS 7.0"></div>
-    <div class="form-group"><label>Notes</label><textarea id="intl-col-notes" placeholder="Why this school? Visa info, scholarship deadlines…"></textarea></div>
-    <div class="form-actions"><button class="btn btn-secondary" onclick="closeModal('intl-college-modal')">Cancel</button><button class="btn btn-primary" onclick="saveIntlCollege()">Save</button></div>
-  </div>
-</div>
-
 <!-- Month plan modal -->
 <div class="modal-overlay" id="month-plan-modal">
   <div class="modal">
@@ -4835,29 +4899,6 @@ ul.mn-note{padding-left:18px;}
       <button class="btn btn-secondary" onclick="closeModal('import-timeline-modal')">Cancel</button>
       <button class="btn btn-primary" onclick="importSelectedTimelineEvents()">Import selected</button>
     </div>
-  </div>
-</div>
-
-<!-- College modal -->
-<div class="modal-overlay" id="college-modal">
-  <div class="modal">
-    <h3 id="college-modal-title">Add college</h3>
-    <input type="hidden" id="college-edit-id">
-    <div class="form-row">
-      <div class="form-group"><label>School name *</label><input type="text" id="col-name" placeholder="Harvard University"></div>
-      <div class="form-group"><label>Type</label><select id="col-type"><option>Reach</option><option>Match</option><option>Safety</option></select></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label>Application deadline</label><input type="date" id="col-deadline"></div>
-      <div class="form-group"><label>Application type</label><select id="col-app-type"><option>Regular Decision</option><option>Early Decision (ED)</option><option>Early Action (EA)</option><option>Restrictive EA</option></select></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label>Status</label><select id="col-status"><option>Researching</option><option>Planning to Apply</option><option>In Progress</option><option>Submitted</option><option>Interview</option><option>Accepted</option><option>Waitlisted</option><option>Deferred</option><option>Rejected</option></select></div>
-      <div class="form-group"><label>Portal URL</label><input type="url" id="col-portal" placeholder="https://apply.college.edu"></div>
-    </div>
-    <div class="form-group"><label>SAT Range (25th–75th percentile)</label><input type="text" id="col-sat-range" placeholder="e.g. 1500–1580"></div>
-    <div class="form-group"><label>Notes</label><textarea id="col-notes" placeholder="Why this school? Visit notes, financial aid info…"></textarea></div>
-    <div class="form-actions"><button class="btn btn-secondary" onclick="closeModal('college-modal')">Cancel</button><button class="btn btn-primary" onclick="saveCollege()">Save</button></div>
   </div>
 </div>
 
@@ -5892,6 +5933,7 @@ function showPage(id) {
   if (btn) btn.classList.add('active');
   if (id === 'c-essays') ewLand(); // always starts with the colleges closed
   if (id === 'l-trips' && window.xpLand) xpLand();
+  if (id === 'c-colleges' && window.coLand) coLand();
   if (typeof renderPage === 'function') renderPage(id);
   closeSidebar();
   window.scrollTo(0, 0);
@@ -6385,7 +6427,7 @@ function renderPage(id) {
   if (id === 'money' && window.renderMoney) renderMoney();
   // College pages (prefixed c-)
   if (id === 'c-dashboard') renderDashboard();
-  if (id === 'c-colleges') { renderColleges(); updateEssayCollegeFilter(); }
+  if (id === 'c-colleges' && window.renderColleges) { renderColleges(); updateEssayCollegeFilter(); }
   if (id === 'c-leavingcert') renderGrades();
   if (id === 'c-homework') renderHomeworkTests();
   if (id === 'c-sat') renderSAT();
@@ -6463,9 +6505,6 @@ function statusBadge(status) {
   };
   return `<span class="badge badge-${map[status]||'gray'}">${status}</span>`;
 }
-function typeBadge(type) {
-  return `<span class="badge badge-${({Reach:'red',Match:'yellow',Safety:'green'})[type]||'gray'}">${type}</span>`;
-}
 
 // ============================================================
 // DASHBOARD
@@ -6536,119 +6575,6 @@ function saveChecklist() {
     el.closest('.check-item').classList.toggle('checked', el.checked);
   });
   save();
-}
-
-// ============================================================
-// COLLEGES
-// ============================================================
-function saveCollege() {
-  const name = document.getElementById('col-name').value.trim();
-  if (!name) { alert('Please enter a school name.'); return; }
-  const id = document.getElementById('college-edit-id').value || uid();
-  const existing = DB.colleges.findIndex(c => c.id===id);
-  const college = { id, name, type:document.getElementById('col-type').value, deadline:document.getElementById('col-deadline').value, appType:document.getElementById('col-app-type').value, status:document.getElementById('col-status').value, portal:document.getElementById('col-portal').value, satRange:document.getElementById('col-sat-range').value, notes:document.getElementById('col-notes').value, applying: existing>=0 ? DB.colleges[existing].applying : true };
-  if (existing>=0) DB.colleges[existing]=college; else DB.colleges.push(college);
-  save(); closeModal('college-modal'); renderColleges(); updateEssayCollegeFilter();
-}
-
-function editCollege(id) {
-  const c = DB.colleges.find(c=>c.id===id); if (!c) return;
-  document.getElementById('college-modal-title').textContent='Edit college';
-  document.getElementById('college-edit-id').value=c.id;
-  document.getElementById('col-name').value=c.name;
-  document.getElementById('col-type').value=c.type;
-  document.getElementById('col-deadline').value=c.deadline||'';
-  document.getElementById('col-app-type').value=c.appType||'Regular Decision';
-  document.getElementById('col-status').value=c.status;
-  document.getElementById('col-portal').value=c.portal||'';
-  document.getElementById('col-sat-range').value=c.satRange||'';
-  document.getElementById('col-notes').value=c.notes||'';
-  openModal('college-modal',id);
-}
-
-function deleteCollege(id) {
-  if (!confirm('Delete this college?')) return;
-  DB.colleges=DB.colleges.filter(c=>c.id!==id); save(); renderColleges();
-}
-
-function collegesTableHtml(list) {
-  return `<div class="card" style="padding:0;overflow:hidden;">
-    <table><thead><tr><th></th><th>School</th><th>Type</th><th>Deadline</th><th>Status</th><th>Notes</th><th></th></tr></thead>
-    <tbody>${list.map(c => {
-      const deadline = c.deadline ? new Date(c.deadline+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
-      const nameCell = c.portal ? `<a href="${c.portal}" target="_blank" style="color:var(--accent);text-decoration:none;font-weight:500;">${c.name}</a>` : `<strong>${c.name}</strong>`;
-      return `<tr data-college-row="${c.id}" draggable="true" ondragstart="_collegeDragStart(event,'${c.id}')" ondragover="_collegeDragOver(event,'${c.id}')" ondrop="_collegeDrop(event,'${c.id}')" ondragend="_collegeDragEnd(event)"><td><span class="goal-drag-handle" title="Drag to reorder">&#x2630;</span></td><td>${nameCell}<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${c.appType||''} ${c.satRange?'· SAT: '+c.satRange:''}</div></td><td>${typeBadge(c.type)}</td><td>${deadline}</td><td>${statusBadge(c.status)}</td><td style="max-width:200px;font-size:13px;color:var(--text-secondary);">${c.notes?c.notes.slice(0,60)+(c.notes.length>60?'…':''):''}</td><td><div class="row-actions"><button class="btn btn-secondary btn-sm btn-icon" onclick="openPrepPlanModal('${c.id}')" title="Prep Plan"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></button><button class="btn btn-secondary btn-sm btn-icon" onclick="editCollege('${c.id}')" title="Edit"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button><button class="btn btn-danger btn-sm btn-icon" onclick="deleteCollege('${c.id}')" title="Delete"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg></button></div></td></tr>`;
-    }).join('')}</tbody></table>
-  </div>`;
-}
-let _collegeDragId = null;
-function _collegeDragStart(e, id) {
-  _collegeDragId = id;
-  e.dataTransfer.effectAllowed = 'move';
-  e.dataTransfer.setData('text/plain', id);
-  const el = document.querySelector('[data-college-row="' + id + '"]');
-  if (el) setTimeout(() => el.classList.add('goal-dragging'), 0);
-}
-function _collegeDragEnd(e) {
-  document.querySelectorAll('[data-college-row].goal-dragging').forEach(el => el.classList.remove('goal-dragging'));
-  document.querySelectorAll('[data-college-row].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
-  _collegeDragId = null;
-}
-function _collegeDragOver(e, id) {
-  if (!_collegeDragId || _collegeDragId === id) return;
-  e.preventDefault();
-  e.dataTransfer.dropEffect = 'move';
-  document.querySelectorAll('[data-college-row].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
-  const el = document.querySelector('[data-college-row="' + id + '"]');
-  if (el) el.classList.add('goal-drag-over');
-}
-function _collegeDrop(e, targetId) {
-  e.preventDefault();
-  if (!_collegeDragId || _collegeDragId === targetId) return;
-  const from = DB.colleges.findIndex(c => c.id === _collegeDragId);
-  const to   = DB.colleges.findIndex(c => c.id === targetId);
-  if (from < 0 || to < 0) return;
-  const [item] = DB.colleges.splice(from, 1);
-  DB.colleges.splice(to, 0, item);
-  save();
-  renderColleges();
-}
-
-function collegeRowHtml(c, applying) {
-  const deadline = c.deadline ? new Date(c.deadline+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '—';
-  const nameCell = c.portal ? `<a href="${c.portal}" target="_blank" style="color:var(--accent);text-decoration:none;font-weight:500;">${c.name}</a>` : `<strong>${c.name}</strong>`;
-  const toggleBtn = applying
-    ? `<button class="btn btn-secondary btn-xs" onclick="setCollegeApplying('${c.id}',false)" title="Move to Considering">→ Considering</button>`
-    : `<button class="btn btn-primary btn-xs" onclick="setCollegeApplying('${c.id}',true)" title="Move to Applying">← Applying</button>`;
-  return `<div class="wish-item" data-college-row="${c.id}" draggable="true"
-    ondragstart="_collegeDragStart(event,'${c.id}')" ondragover="_collegeDragOver(event,'${c.id}')"
-    ondrop="_collegeDrop(event,'${c.id}')" ondragend="_collegeDragEnd(event)">
-    <span class="goal-drag-handle" title="Drag to reorder">&#x2630;</span>
-    <div style="flex:1;min-width:0;">
-      <div style="font-size:14px;">${nameCell}</div>
-      <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${deadline} · ${statusBadge(c.status)}</div>
-    </div>
-    ${toggleBtn}
-    <button class="btn btn-secondary btn-xs" onclick="openPrepPlanModal('${c.id}')" title="Prep Plan"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></button>
-    <button class="btn btn-secondary btn-xs" onclick="editCollege('${c.id}')" title="Edit"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-    <button class="btn btn-danger btn-xs" onclick="deleteCollege('${c.id}')" title="Delete"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg></button>
-  </div>`;
-}
-
-function collegeColumnHtml(label, list, applying) {
-  return `<div>
-    <div style="font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:8px;">${label} (${list.length})</div>
-    <div class="card">${list.length ? list.map(c=>collegeRowHtml(c,applying)).join('') : `<div style="font-size:13px;color:var(--text-muted);padding:6px 0;">None</div>`}</div>
-  </div>`;
-}
-
-function setCollegeApplying(id, applying) {
-  const c = DB.colleges.find(c=>c.id===id); if (!c) return;
-  c.applying = applying; save(); renderColleges();
-}
-
-function setCollegeTarget(type, value) {
-  const n = parseInt(value); DB.collegeTargets[type] = isNaN(n) ? 0 : n; save(); renderColleges();
 }
 
 // ============================================================
@@ -7070,82 +6996,6 @@ function copyItemsFromTrip() {
 // TRIPS
 // ============================================================
 // ============================================================
-// INTERNATIONAL COLLEGES
-// ============================================================
-let _colTab = 'us';
-function switchCollegeTab(tab, btn) {
-  _colTab = tab;
-  document.getElementById('col-section-us').style.display = tab==='us' ? '' : 'none';
-  document.getElementById('col-section-intl').style.display = tab==='intl' ? '' : 'none';
-  document.querySelectorAll('#page-c-colleges .tabs .tab-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  if (tab==='intl') renderIntlColleges();
-}
-
-function openIntlCollegeModal(id) {
-  document.getElementById('intl-college-modal-title').textContent = id ? 'Edit school' : 'Add international school';
-  document.getElementById('intl-col-edit-id').value = id || '';
-  const c = id ? DB.intlColleges.find(x=>x.id===id) : null;
-  document.getElementById('intl-col-name').value = c ? c.name : '';
-  document.getElementById('intl-col-country').value = c ? (c.country||'') : '';
-  document.getElementById('intl-col-type').value = c ? c.type : 'Reach';
-  document.getElementById('intl-col-deadline').value = c ? (c.deadline||'') : '';
-  document.getElementById('intl-col-status').value = c ? c.status : 'Researching';
-  document.getElementById('intl-col-portal').value = c ? (c.portal||'') : '';
-  document.getElementById('intl-col-requirements').value = c ? (c.requirements||'') : '';
-  document.getElementById('intl-col-notes').value = c ? (c.notes||'') : '';
-  openModal('intl-college-modal');
-}
-
-function saveIntlCollege() {
-  const name = document.getElementById('intl-col-name').value.trim();
-  if (!name) { alert('Please enter a school name.'); return; }
-  const id = document.getElementById('intl-col-edit-id').value || uid();
-  const existing = DB.intlColleges.findIndex(c=>c.id===id);
-  const college = { id, name,
-    country: document.getElementById('intl-col-country').value.trim(),
-    type: document.getElementById('intl-col-type').value,
-    deadline: document.getElementById('intl-col-deadline').value,
-    status: document.getElementById('intl-col-status').value,
-    portal: document.getElementById('intl-col-portal').value,
-    requirements: document.getElementById('intl-col-requirements').value.trim(),
-    notes: document.getElementById('intl-col-notes').value,
-    applying: existing>=0 ? DB.intlColleges[existing].applying : true
-  };
-  if (existing>=0) DB.intlColleges[existing]=college; else DB.intlColleges.push(college);
-  save(); closeModal('intl-college-modal'); renderIntlColleges();
-}
-
-function deleteIntlCollege(id) {
-  if (!confirm('Delete this school?')) return;
-  DB.intlColleges = DB.intlColleges.filter(c=>c.id!==id); save(); renderIntlColleges();
-}
-
-function setIntlCollegeApplying(id, applying) {
-  const c = DB.intlColleges.find(c=>c.id===id); if (!c) return;
-  c.applying = applying; save(); renderIntlColleges();
-}
-
-function intlCollegeRowHtml(c, applying) {
-  const deadline = c.deadline ? new Date(c.deadline+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '—';
-  const nameCell = c.portal ? `<a href="${c.portal}" target="_blank" style="color:var(--accent);text-decoration:none;font-weight:500;">${c.name}</a>` : `<strong>${c.name}</strong>`;
-  const country = c.country ? `<span class="badge badge-gray" style="font-size:12px;">${c.country}</span>` : '';
-  const toggleBtn = applying
-    ? `<button class="btn btn-secondary btn-xs" onclick="setIntlCollegeApplying('${c.id}',false)">→ Considering</button>`
-    : `<button class="btn btn-primary btn-xs" onclick="setIntlCollegeApplying('${c.id}',true)">← Applying</button>`;
-  return `<div class="wish-item">
-    <div style="flex:1;min-width:0;">
-      <div style="font-size:14px;display:flex;align-items:center;gap:6px;">${nameCell}${country}</div>
-      <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${deadline} · ${statusBadge(c.status)}${c.requirements?` · ${c.requirements}`:''}</div>
-    </div>
-    ${toggleBtn}
-    <button class="btn btn-secondary btn-xs" onclick="openPrepPlanModal('${c.id}','intlColleges')" title="Prep Plan"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></button>
-    <button class="btn btn-secondary btn-xs" onclick="openIntlCollegeModal('${c.id}')"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-    <button class="btn btn-danger btn-xs" onclick="deleteIntlCollege('${c.id}')"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg></button>
-  </div>`;
-}
-
-// ============================================================
 // COUNTRIES VISITED
 // ============================================================
 const COUNTRY_NAMES = {20:'Andorra',336:'Vatican City',702:'Singapore',4:'Afghanistan',8:'Albania',12:'Algeria',24:'Angola',28:'Antigua and Barbuda',32:'Argentina',36:'Australia',40:'Austria',31:'Azerbaijan',44:'Bahamas',48:'Bahrain',50:'Bangladesh',52:'Barbados',112:'Belarus',56:'Belgium',84:'Belize',204:'Benin',64:'Bhutan',68:'Bolivia',70:'Bosnia and Herzegovina',72:'Botswana',76:'Brazil',96:'Brunei',100:'Bulgaria',854:'Burkina Faso',108:'Burundi',132:'Cape Verde',116:'Cambodia',120:'Cameroon',124:'Canada',140:'Central African Republic',148:'Chad',152:'Chile',156:'China',170:'Colombia',174:'Comoros',178:'Republic of the Congo',180:'DR Congo',188:'Costa Rica',384:'Côte d\'Ivoire',191:'Croatia',192:'Cuba',196:'Cyprus',203:'Czech Republic',208:'Denmark',262:'Djibouti',212:'Dominica',214:'Dominican Republic',218:'Ecuador',818:'Egypt',222:'El Salvador',226:'Equatorial Guinea',232:'Eritrea',233:'Estonia',748:'Eswatini',231:'Ethiopia',242:'Fiji',246:'Finland',250:'France',266:'Gabon',270:'Gambia',268:'Georgia',276:'Germany',288:'Ghana',300:'Greece',308:'Grenada',320:'Guatemala',324:'Guinea',624:'Guinea-Bissau',328:'Guyana',332:'Haiti',340:'Honduras',348:'Hungary',356:'India',360:'Indonesia',364:'Iran',368:'Iraq',372:'Ireland',376:'Israel',380:'Italy',388:'Jamaica',392:'Japan',400:'Jordan',398:'Kazakhstan',404:'Kenya',296:'Kiribati',408:'North Korea',410:'South Korea',414:'Kuwait',417:'Kyrgyzstan',418:'Laos',422:'Lebanon',426:'Lesotho',430:'Liberia',434:'Libya',438:'Liechtenstein',440:'Lithuania',442:'Luxembourg',450:'Madagascar',454:'Malawi',458:'Malaysia',462:'Maldives',466:'Mali',470:'Malta',584:'Marshall Islands',478:'Mauritania',480:'Mauritius',484:'Mexico',583:'Micronesia',498:'Moldova',492:'Monaco',496:'Mongolia',499:'Montenegro',504:'Morocco',508:'Mozambique',516:'Namibia',520:'Nauru',524:'Nepal',528:'Netherlands',554:'New zealand',558:'Nicaragua',562:'Niger',566:'Nigeria',807:'North Macedonia',578:'Norway',512:'Oman',586:'Pakistan',585:'Palau',591:'Panama',598:'Papua New Guinea',600:'Paraguay',604:'Peru',608:'Philippines',616:'Poland',620:'Portugal',634:'Qatar',642:'Romania',643:'Russia',646:'Rwanda',659:'Saint Kitts and Nevis',662:'Saint Lucia',670:'Saint Vincent and the Grenadines',882:'Samoa',674:'San Marino',678:'São Tomé and Príncipe',682:'Saudi Arabia',686:'Senegal',688:'Serbia',690:'Seychelles',694:'Sierra Leone',703:'Slovakia',705:'Slovenia',90:'Solomon Islands',706:'Somalia',710:'South Africa',728:'South Sudan',724:'Spain',144:'Sri Lanka',729:'Sudan',740:'Suriname',752:'Sweden',756:'Switzerland',760:'Syria',762:'Tajikistan',834:'Tanzania',764:'Thailand',626:'Timor-Leste',768:'Togo',776:'Tonga',780:'Trinidad and Tobago',788:'Tunisia',792:'Turkey',795:'Turkmenistan',798:'Tuvalu',800:'Uganda',804:'Ukraine',784:'United Arab Emirates',826:'United Kingdom',840:'United States',858:'Uruguay',860:'Uzbekistan',548:'Vanuatu',862:'Venezuela',704:'Vietnam',887:'Yemen',894:'Zambia',716:'Zimbabwe'};
@@ -7401,105 +7251,6 @@ function renderCities() {
     </div>`;
   };
   el.innerHTML = renderGroup(cities,'Cities','🏙') + renderGroup(airports,'Airports','✈️');
-}
-
-function renderIntlColleges() {
-  const filter = document.getElementById('intl-filter').value;
-  const all = DB.intlColleges;
-  document.getElementById('intl-stat-total').textContent = all.length;
-  const submitted = all.filter(c=>['Submitted','Interview','Accepted','Waitlisted','Rejected'].includes(c.status)).length;
-  document.getElementById('intl-stat-submitted').textContent = `${submitted} submitted`;
-  document.getElementById('intl-stat-applying').textContent = all.filter(c=>c.applying).length;
-  document.getElementById('intl-stat-reach').textContent = all.filter(c=>c.type==='Reach').length;
-  document.getElementById('intl-stat-match').textContent = all.filter(c=>c.type==='Match').length;
-  document.getElementById('intl-stat-safety').textContent = all.filter(c=>c.type==='Safety').length;
-  document.getElementById('intl-stat-reach-applying').textContent = `${all.filter(c=>c.type==='Reach'&&c.applying).length} applying`;
-  document.getElementById('intl-stat-match-applying').textContent = `${all.filter(c=>c.type==='Match'&&c.applying).length} applying`;
-  document.getElementById('intl-stat-safety-applying').textContent = `${all.filter(c=>c.type==='Safety'&&c.applying).length} applying`;
-
-  const groups = document.getElementById('intl-colleges-groups');
-  const list = filter ? all.filter(c=>c.type===filter) : all;
-  if (list.length===0) { groups.innerHTML=`<div class="card"><div class="empty-state"><div class="empty-icon"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></div><p>Add your first international school.</p></div></div>`; return; }
-
-  if (filter) {
-    const applying = list.filter(c=>c.applying); const considering = list.filter(c=>!c.applying);
-    groups.innerHTML = `<div class="grid-2">
-      <div><div style="font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:8px;">Applying (${applying.length})</div><div class="card">${applying.length?applying.map(c=>intlCollegeRowHtml(c,true)).join(''):'<div style="font-size:13px;color:var(--text-muted);padding:6px 0;">None</div>'}</div></div>
-      <div><div style="font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:8px;">Considering (${considering.length})</div><div class="card">${considering.length?considering.map(c=>intlCollegeRowHtml(c,false)).join(''):'<div style="font-size:13px;color:var(--text-muted);padding:6px 0;">None</div>'}</div></div>
-    </div>`;
-    return;
-  }
-
-  groups.innerHTML = ['Reach','Match','Safety'].map(type => {
-    const items = list.filter(c=>c.type===type);
-    if (!items.length) return '';
-    const applying = items.filter(c=>c.applying); const considering = items.filter(c=>!c.applying);
-    return `<div style="margin-bottom:24px;">
-      <div class="section-header" style="margin-bottom:10px;">
-        <div style="display:flex;align-items:center;gap:10px;">${typeBadge(type)}<span style="font-size:13px;color:var(--text-muted);">${items.length} school${items.length!==1?'s':''}</span></div>
-        <span style="font-size:13px;color:var(--text-muted);"><strong>${applying.length}</strong> applying</span>
-      </div>
-      <div class="grid-2">
-        <div><div style="font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:8px;">Applying (${applying.length})</div><div class="card">${applying.length?applying.map(c=>intlCollegeRowHtml(c,true)).join(''):'<div style="font-size:13px;color:var(--text-muted);padding:6px 0;">None</div>'}</div></div>
-        <div><div style="font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:8px;">Considering (${considering.length})</div><div class="card">${considering.length?considering.map(c=>intlCollegeRowHtml(c,false)).join(''):'<div style="font-size:13px;color:var(--text-muted);padding:6px 0;">None</div>'}</div></div>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function renderColleges() {
-  const filter = document.getElementById('college-filter').value;
-
-  // Summary stat cards (always reflect all colleges, regardless of filter)
-  document.getElementById('col-stat-total').textContent = DB.colleges.length;
-  const submittedCount = DB.colleges.filter(c => ['Submitted','Interview','Accepted','Waitlisted','Deferred','Rejected'].includes(c.status)).length;
-  document.getElementById('col-stat-submitted').textContent = `${submittedCount} submitted`;
-  document.getElementById('col-stat-reach').textContent = DB.colleges.filter(c=>c.type==='Reach').length;
-  document.getElementById('col-stat-match').textContent = DB.colleges.filter(c=>c.type==='Match').length;
-  document.getElementById('col-stat-safety').textContent = DB.colleges.filter(c=>c.type==='Safety').length;
-  document.getElementById('col-stat-applying').textContent = DB.colleges.filter(c=>c.applying).length;
-  document.getElementById('col-stat-reach-applying').textContent = `${DB.colleges.filter(c=>c.type==='Reach'&&c.applying).length} applying`;
-  document.getElementById('col-stat-match-applying').textContent = `${DB.colleges.filter(c=>c.type==='Match'&&c.applying).length} applying`;
-  document.getElementById('col-stat-safety-applying').textContent = `${DB.colleges.filter(c=>c.type==='Safety'&&c.applying).length} applying`;
-
-  const groups = document.getElementById('colleges-groups');
-  const list = filter ? DB.colleges.filter(c=>c.type===filter) : DB.colleges;
-  if (list.length===0) { groups.innerHTML=`<div class="card"><div class="empty-state"><div class="empty-icon"><svg class="ic" aria-hidden="true"><use href="#i-graduation-cap"/></svg></div><p>Add your first college.</p></div></div>`; return; }
-
-  if (filter) {
-    groups.innerHTML = collegesTableHtml(list);
-    return;
-  }
-
-  const types = ['Reach','Match','Safety'];
-  groups.innerHTML = types.map(type => {
-    const items = DB.colleges.filter(c=>c.type===type);
-    if (items.length===0) return '';
-    const applying = items.filter(c=>c.applying);
-    const considering = items.filter(c=>!c.applying);
-    const target = DB.collegeTargets[type] ?? 0;
-    return `<div style="margin-bottom:24px;">
-      <div class="section-header" style="margin-bottom:10px;">
-        <div style="display:flex;align-items:center;gap:10px;">${typeBadge(type)}<span style="font-size:13px;color:var(--text-muted);">${items.length} school${items.length!==1?'s':''}</span></div>
-        <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted);">
-          <span style="font-weight:500;color:${applying.length>target&&target>0?'var(--red)':'var(--text)'};">${applying.length}</span> / <input type="number" min="0" value="${target}" onchange="setCollegeTarget('${type}',this.value)" style="width:46px;padding:4px 6px;font-size:13px;"> applying
-        </div>
-      </div>
-      <div class="grid-2">
-        ${collegeColumnHtml('Applying', applying, true)}
-        ${collegeColumnHtml('Considering', considering, false)}
-      </div>
-    </div>`;
-  }).join('');
-
-  // Any colleges with no/unknown type
-  const other = DB.colleges.filter(c=>!types.includes(c.type));
-  if (other.length) {
-    groups.innerHTML += `<div style="margin-bottom:20px;">
-      <div class="section-header" style="margin-bottom:10px;"><span class="badge badge-gray">Other</span><span style="font-size:13px;color:var(--text-muted);">${other.length} school${other.length!==1?'s':''}</span></div>
-      ${collegesTableHtml(other)}
-    </div>`;
-  }
 }
 
 // ============================================================
@@ -15387,6 +15138,7 @@ function gcalAll() {
     const { left, total } = EssayCore.plan(sc);
     add('college', sc.deadline, `${sc.name} deadline`, { college: sc.name, icon: '🏫', sub: total ? `${left} essay${left === 1 ? '' : 's'} left` : '', page: 'c-essays', pri: 0, kind: 'deadline', done: total > 0 && left === 0 });
   });
+  (window.coCalendarItems ? coCalendarItems() : []).forEach(x => add('college', x.date, x.title, { icon: '🎓', page: 'c-colleges', pri: 0, done: x.done }));
   (DB.deadlines || []).forEach(d => add('college', d.date, d.title, { icon: '⏰', sub: d.category || '', page: 'c-deadlines', pri: 0, kind: 'deadline' }));
   if (DB.satPlan) add('college', DB.satPlan.testDate, 'SAT test day', { icon: '✏️', page: 'c-sat', pri: 0, kind: 'deadline' });
 
@@ -20534,7 +20286,8 @@ window.cloudSync = function() {
 <script src="where.js?v=4"></script>
 <script src="essays.js?v=1"></script>
 <script src="calendar.js?v=1"></script>
-<script src="experiences.js?v=1"></script>
-<script src="review.js?v=6"></script>
+<script src="experiences.js?v=2"></script>
+<script src="colleges.js?v=1"></script>
+<script src="review.js?v=7"></script>
 </body>
 </html>

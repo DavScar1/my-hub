@@ -69,7 +69,7 @@ const Core = {
   // Dated things that happen, rather than things to do: the to-do list and the college list already show those.
   events(items, day, days) {
     const end = addDays(day, days), seen = new Set();
-    return (items || []).filter(i => !i.done && i.date <= end && (i.date >= day || (i.endDate && i.endDate >= day)) && !['l-todo', 'l-goals', 'c-colleges', 'c-essays'].includes(i.page) && !/^(Homework|Study|Deliver|Collection|Order placed|Book:)/.test(i.title))
+    return (items || []).filter(i => !i.done && i.date <= end && (i.date >= day || (i.endDate && i.endDate >= day)) && !i.college && !['l-todo', 'l-goals', 'c-essays'].includes(i.page) && !/^(Homework|Study|Deliver|Collection|Order placed|Book:|Prep:)/.test(i.title))
       .sort((a, b) => a.date.localeCompare(b.date) || String(a.time || '').localeCompare(String(b.time || '')))
       .filter(i => { const k = i.date + Core.same(i.title); if (seen.has(k)) return false; seen.add(k); return true; });
   },
