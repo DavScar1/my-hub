@@ -30,6 +30,7 @@
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
 <script src="goals.js?v=1"></script>
+<script src="mindmap.js?v=1"></script>
 <script src="review.js?v=7"></script>
 <script>
 const out = document.getElementById('out');
@@ -595,6 +596,34 @@ run('calendar', () => {
   eq('business entries never join each other', M(I('b-calendar', '2026-09-02', 'Deliver: box', { group: 'business' }), I('b-sales', '2026-09-02', 'Deliver: box', { group: 'business' })).length, 2);
   eq('merging twice changes nothing', JSON.stringify(C.merge(d)), JSON.stringify(d));
   eq('nothing in, nothing out', [C.merge([]).length, C.merge(undefined).length, Object.keys(C.byDate([])).length], [0, 0, 0]);
+});
+run('mind map', () => {
+  const X = MapCore, pages = [['c-essays', 'Essays', 'College'], ['c-homework', 'Homework & tests', 'College'], ['l-looks', 'Looksmaxxing', 'Life'], ['l-trips', 'Experiences', 'Life'], ['b-dashboard', 'Dashboard', 'Business'], ['money', 'Money', 'Everyday']].map(([id, label, group]) => ({ id, label, group })), size = () => ({ w: 160, h: 60 });
+  let u = 0; const uid = () => 'u' + u++, M = (nodes, edges) => ({ id: 'm', nodes: nodes.map(id => ({ id, text: id })), edges: edges.map(([from, to, link]) => link ? { from, to, link: true } : { from, to }) });
+  const old = X.load({ collegeMindmap: { nodes: [{ id: 'a', text: 'A', x: 5, y: 6, w: 160, h: 60, color: '#fff' }, { id: 'b', text: 'B' }], edges: [{ from: 'a', to: 'b' }], strokes: [1] } });
+  eq('the old map carries over, places and all', [old.length, old[0].nodes[0], old[0].edges], [1, { id: 'a', text: 'A', x: 5, y: 6 }, [{ from: 'a', to: 'b' }]]);
+  eq('new maps are used once there are some', X.load({ mindMaps: [{ id: 'z' }], collegeMindmap: { nodes: [{}] } }), [{ id: 'z' }]);
+  const g = M(['a', 'b', 'c', 'd', 'e'], [['a', 'b'], ['b', 'c'], ['c', 'a'], ['a', 'd'], ['d', 'c'], ['a', 'gone'], ['e', 'e'], ['e', 'a', true]]), T = X.tree(g);
+  eq('one parent each; a circle or a second parent becomes a dotted link', [T.roots, T.kids.a, T.parent.c, T.links.map(l => l.from + l.to)], [['a', 'e'], ['b', 'd'], 'b', ['ca', 'dc', 'ea']]);
+  eq('everything under a box, and how deep', [X.below(T, 'a'), X.depth(T, 'c')], [['b', 'c', 'd'], 2]);
+  const big = M(['r', '1', '2', '3', '4', '5', '1a', '1b', '4a', 's', 't'], [['r', '1'], ['r', '2'], ['r', '3'], ['r', '4'], ['r', '5'], ['1', '1a'], ['1', '1b'], ['4', '4a']]), BT = X.tree(big);
+  const clash = p => { const l = Object.values(p); return l.some((a, i) => l.some((b, j) => i < j && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)); };
+  eq('no two boxes ever overlap, in any arrangement', ['both', 'side', 'down'].map(k => { const p = X.layout(big, BT, id => ({ w: 90 + id.length * 40, h: 40 + id.charCodeAt(0) % 50 }), k); return [Object.keys(p).length, clash(p)]; }), [[11, false], [11, false], [11, false]]);
+  const p = X.layout(big, BT, size, 'both'); eq('four or more branches go both ways', [['1', '2', '3', '4', '5'].map(k => p[k].dir), p['4a'].x < p['4'].x, p['1a'].x > p['1'].x], [[1, 1, -1, -1, -1], true, true]);
+  big.nodes.find(n => n.id === '1').fold = true; eq('a closed branch takes no room', Object.keys(X.layout(big, BT, size, 'side')).includes('1a'), false); delete big.nodes.find(n => n.id === '1').fold;
+  eq('bounds, and none for an empty map', [X.bounds({ a: { x: -10, y: 0, w: 20, h: 10 }, b: { x: 30, y: 40, w: 10, h: 10 } }), X.bounds({})], [{ x: -10, y: 0, w: 50, h: 50 }, { x: 0, y: 0, w: 0, h: 0 }]);
+  eq('lines leave from the side that faces the other box', [X.line({ x: 0, y: 0, w: 10, h: 10 }, { x: 50, y: 0, w: 10, h: 10, dir: 1 }), X.line({ x: 0, y: 0, w: 10, h: 10 }, { x: 0, y: 50, w: 10, h: 10, dir: 2 }), X.line({ x: 0, y: 0, w: 10, h: 10 }, { x: 0, y: -50, w: 10, h: 10, dir: 1 }, true)], ['M10 5C30 5 30 5 50 5', 'M5 10C5 30 5 30 5 50', 'M5 0C5 -20 5 -20 5 -40']);
+  eq('what a box opens, from its name', ['Supplimental', 'supplements', 'LM', 'School', 'Experience', 'Business', 'Essays', 'money', 'Poker', 'Film', ''].map(x => X.guess(x, pages)), ['p:c-essays', 'p:c-essays', 'p:l-looks', 'p:c-homework', 'p:l-trips', 'p:b-dashboard', 'p:c-essays', 'p:money', '', '', '']);
+  eq('your own choice wins, even nothing', [X.target({ text: 'Essays', link: '' }, pages), X.target({ text: 'Essays', link: 'trip:1' }, pages), X.target({ text: 'Essays' }, pages)], ['', 'trip:1', 'p:c-essays']);
+  const c = M(['Business', 'Essays', 'Poker', 'Plain'], [['Business', 'Essays'], ['Essays', 'Poker']]), CT = X.tree(c); eq('colour follows what it opens, then the box above', ['Business', 'Essays', 'Poker', 'Plain'].map(id => X.tone(c, CT, id, pages)), ['business', 'college', 'college', 'grey']); c.nodes[2].tone = 'plum'; eq('unless you pick one', X.tone(c, CT, 'Poker', pages), 'plum');
+  c.nodes[1].todo = 'done'; c.nodes[2].todo = 'open'; eq('ticks add up to the box above', [X.progress(c, CT, 'Business'), X.progress(c, CT, 'Poker')], [{ total: 2, done: 1 }, { total: 0, done: 0 }]);
+  const e = M(['r', 'a', 'b', 'c'], [['r', 'a'], ['r', 'b'], ['r', 'c']]), kids = () => X.tree(e).kids.r; const n = X.add(e, 'r', 'new', uid, 'a').id; eq('beside goes straight after', kids(), ['a', n, 'b', 'c']);
+  X.order(e, 'c', 0); eq('reordered', kids(), ['c', 'a', n, 'b']); eq('moved under another, but never under itself or its own branch', [X.under(e, 'a', 'b'), X.under(e, 'b', 'a'), X.under(e, 'b', 'b'), X.under(e, 'a', 'b'), kids(), X.tree(e).kids.b], [true, false, false, false, ['c', n, 'b'], ['a']]);
+  X.under(e, 'a', ''); eq('made separate', X.tree(e).roots, ['r', 'a']); X.under(e, 'a', 'b'); X.join(e, 'a', 'c'); eq('dotted link on, then off', [X.tree(e).links.length, (X.join(e, 'c', 'a'), X.tree(e).links.length)], [1, 0]);
+  X.join(e, 'a', 'c'); eq('deleting takes the branch and its lines', [X.remove(e, 'b'), e.nodes.map(x => x.id), e.edges.length], [2, ['r', 'c', n], 2]);
+  eq('find looks in names and notes', X.find({ nodes: [{ id: '1', text: 'Costing' }, { id: '2', text: 'x', note: 'marginal costing' }, { id: '3', text: 'y' }] }, ' cost '), ['1', '2']);
+  const h = X.make('hub', 'Hub', pages, uid), st = X.make('study', 'Costing test', pages, uid); eq('ready-made maps', [h.nodes.length, X.tree(h).roots.length, X.target(h.nodes.find(x => x.text === 'Money'), pages), st.nodes.length, X.target(X.add(st, st.nodes[0].id, 'Exam essay', uid), pages)], [11, 1, 'p:money', 6, '']);
+  eq('nothing at all', [X.load({})[0].nodes, X.tree(X.load({})[0]).roots, Object.keys(X.layout(X.load({})[0], X.tree(X.load({})[0]), size, 'both'))], [[], [], []]);
 });
 run('goals', () => {
   const X = GoalCore, day = '2026-12-22', S = (...d) => d.map((completed, i) => ({ id: 's' + i, text: 'Step ' + i, completed })), ids = l => l.map(g => g.id);
