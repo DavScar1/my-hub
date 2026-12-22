@@ -25,8 +25,9 @@
 <script src="bizmap.js?v=5"></script>
 <script src="where.js?v=4"></script>
 <script src="essays.js?v=1"></script>
+<script src="calendar.js?v=1"></script>
 <script src="experiences.js?v=1"></script>
-<script src="review.js?v=5"></script>
+<script src="review.js?v=6"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -561,6 +562,36 @@ run('essays', () => {
   const db = { colleges: [{ name: 'Alpha', deadline: '2027-01-01' }, { name: 'Sent', status: 'Submitted' }], caSchools: [{ id: 'a', name: 'Alpha University', deadline: '2027-01-05', essays: nine }, { id: 'b', name: 'Beta', deadline: '2027-01-04', essays: [E('1', 'x')] }, { id: 'c', name: 'Sent College', deadline: '2027-01-09', essays: [E('1', 'x')] }, { id: 'd', name: 'Old', deadline: '2026-11-01', essays: [E('1', 'x')] }, { id: 'e', name: 'Full', deadline: '2027-01-09', essays: [E('1', 'x', { status: 'done' })] }, { id: 'f', name: 'None' }] }, L = X.list(db, '2026-12-20');
   eq('colleges by due date, the earlier date counts when two pages disagree', [L.dates.map(d => [d.date, d.colleges.map(x => x.sc.id)]), L.left, L.first], [[['2027-01-01', ['a']], ['2027-01-04', ['b']], ['', ['f']]], 3, '2027-01-01']);
   eq('sent or done is finished, and old dates are past', [L.finished.map(x => x.sc.id), L.past.map(x => x.sc.id)], [['c', 'e'], ['d']]);
+});
+run('calendar', () => {
+  const C = CalCore, I = (page, date, title, o) => Object.assign({ page, date, title, group: 'life' }, o), col = (page, name, date, o) => I(page, date, name + ' deadline', Object.assign({ college: name, group: 'college' }, o)), M = (...l) => C.merge(l), t = l => l.map(i => i.title);
+  const by = C.byDate([I('l-timeline', '2027-02-08', 'Mocks', { endDate: '2027-02-19' }), I('l-timeline', '2027-02-10', 'Party', { endDate: '' }), I('l-timeline', '2027-02-11', 'Gig', { endDate: '2027-02-11' })]);
+  eq('longer than a day shows its first and last day only', Object.keys(by).sort().map(d => [d, t(by[d])]), [['2027-02-08', ['Mocks starts']], ['2027-02-10', ['Party']], ['2027-02-11', ['Gig']], ['2027-02-19', ['Mocks ends']]]);
+  eq('a long one keeps its real last day', Object.keys(C.byDate([I('l-timeline', '2026-01-01', 'Year', { endDate: '2026-12-31' })])).sort(), ['2026-01-01', '2026-12-31']);
+  eq('the same title in two sections shows once', t(M(I('c-deadlines', '2026-08-22', 'August SAT'), I('l-timeline', '2026-08-22', 'August SAT'))), ['August SAT']);
+  eq('twice in one section stays twice', M(I('l-timeline', '2026-08-22', 'Party'), I('l-timeline', '2026-08-22', 'Party')).length, 2);
+  eq('the same title on another day stays', M(I('c-deadlines', '2026-08-22', 'SAT'), I('l-timeline', '2026-08-29', 'SAT')).length, 2);
+  eq('different times are different things', M(I('l-trips', '2026-08-22', 'Dinner', { time: '18:00' }), I('gc', '2026-08-22', 'Dinner', { time: '20:00' })).length, 2);
+  eq('small words and the month don\'t matter', M(I('c-sat', '2026-10-03', 'SAT test day'), I('l-timeline', '2026-10-03', 'October SAT')).length, 1);
+  eq('a title of only small words never matches', M(I('c-sat', '2026-10-03', 'Test day'), I('l-timeline', '2026-10-03', 'Exam')).length, 2);
+  eq('college names', [['UK', 'University of Kansas'], ['Example', 'Example University'], ['University of Sample- North Campus', 'University of Sample'], ['University of Sample, North', 'University of Sample, South'], ['Boston University', 'Boston and Bay University'], ['UK', 'University of Georgia']].map(([a, b]) => C.college(a, b)), [true, true, true, false, false, false]);
+  const m = M(col('c-colleges', 'Example', '2027-01-01', { sub: 'Planning' }), col('c-essays', 'Example University', '2027-01-05', { sub: '8 essays left' }))[0];
+  eq('a college in both sections: the earlier date, opens the essays, says the other date', [m.date, m.page, m.sub, C.alsoText(m, d => d)], ['2027-01-01', 'c-essays', '8 essays left', 'Also in Essays (2027-01-05)']);
+  const e = M(col('c-colleges', 'Example', '2027-01-05'), col('c-essays', 'Example University', '2027-01-01'))[0]; eq('either way round', [e.date, C.alsoText(e, d => d)], ['2027-01-01', 'Also in Colleges (2027-01-05)']);
+  const s = M(col('c-colleges', 'Example', '2026-11-01', { done: true, sub: 'Submitted' }), col('c-essays', 'Example University', '2026-11-01', { done: false }))[0]; eq('sent means done', [s.done, s.page, s.sub], [true, 'c-colleges', 'Submitted']);
+  eq('colleges a long way apart stay separate', M(col('c-colleges', 'Example', '2026-01-01'), col('c-essays', 'Example', '2027-01-01')).length, 2);
+  const d = M(I('l-goals', '2026-12-15', 'Goal: Example'), I('l-timeline', '2026-12-15', 'Example Decision'), I('c-deadlines', '2026-12-15', 'Example REA Decision'));
+  eq('a decision, its goal and its deadline are one', [t(d), C.alsoText(d[0], x => x)], [['Example REA Decision'], 'Also in Timeline and Goals']);
+  eq('a goal a day off its decision joins it, one a month off does not', [M(I('l-timeline', '2027-01-22', 'UK Decision'), I('l-goals', '2027-01-21', 'Goal: University of Kansas')).length, M(I('l-timeline', '2027-01-22', 'UK Decision'), I('l-goals', '2027-02-21', 'Goal: University of Kansas')).length], [1, 2]);
+  eq('a goal does not join the application deadline', M(col('c-colleges', 'Example', '2027-01-01'), I('l-goals', '2027-01-01', 'Goal: Example')).length, 2);
+  const cs = [col('c-colleges', 'Example', '2026-11-01'), col('c-essays', 'Sample Coast University', '2026-11-02')];
+  eq('one line listing deadlines goes when each is there', t(M(...cs, I('l-timeline', '2026-11-01', 'Example REA, SCU EA'))), ['Example deadline', 'Sample Coast University deadline']);
+  eq('and stays when one is missing', M(...cs, I('l-timeline', '2026-11-01', 'Example REA, Other EA')).length, 3);
+  const tr = M(I('l-timeline', '2026-09-03', 'Lisbon Trip', { endDate: '2026-09-06' }), I('l-trips', '2026-09-02', 'Trip: Lisbon Summer 2026', { endDate: '2026-09-06' })); eq('a trip on overlapping days is one, with the trip\'s dates', [t(tr), tr[0].date], [['Trip: Lisbon Summer 2026'], '2026-09-02']);
+  eq('a trip on other days is another trip', M(I('l-timeline', '2026-09-02', 'Lisbon Trip', { endDate: '2026-09-06' }), I('l-trips', '2026-09-11', 'Trip: Lisbon 2026', { endDate: '2026-09-13' })).length, 2);
+  eq('business entries never join each other', M(I('b-calendar', '2026-09-02', 'Deliver: box', { group: 'business' }), I('b-sales', '2026-09-02', 'Deliver: box', { group: 'business' })).length, 2);
+  eq('merging twice changes nothing', JSON.stringify(C.merge(d)), JSON.stringify(d));
+  eq('nothing in, nothing out', [C.merge([]).length, C.merge(undefined).length, Object.keys(C.byDate([])).length], [0, 0, 0]);
 });
 run('experiences', () => {
   const X = XpCore, day = '2026-12-21';

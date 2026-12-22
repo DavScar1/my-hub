@@ -122,7 +122,7 @@ function todoHtml(day) {
 
 function eventsHtml(day) {
   const google = _g.list.map(e => ({ group: 'google', date: e.date, endDate: e.end, time: e.time, title: e.title, sub: 'Google Calendar', page: 'gc' }));
-  const rows = Core.events(safe(() => gcalItems(), []).concat(google), day, 42);
+  const rows = Core.events(CalCore.merge(safe(() => gcalItems(), []).concat(google)), day, 42);
   const tok = safe(() => ggReady(), false), need = tok && !safe(() => ggHasToken(), false) && !_g.at;
   const ev = i => { const on = i.date < day, span = i.endDate && i.endDate > i.date; return `<li class="rv-row rv-ev"><button type="button" onclick="rvEvent('${i.group}','${q(i.page || '')}')"><span class="rv-d"><b>${new Date(i.date + 'T12:00:00').getDate()}</b>${date(i.date, { month: 'short' })}</span><span class="rv-t">${esc(i.title)}<small>${esc([i.time, ['l-timeline', 'c-deadlines'].includes(i.page) ? '' : i.sub, span ? 'until ' + date(i.endDate) : ''].filter(Boolean).join(', '))}</small></span><span class="rv-r">${on ? 'Now' : Core.when(i.date, day)}</span></button></li>`; };
   return card('events', 'school', 'calendar-days', 'Coming up', ['Open calendar', "rvGo('','calendar')"], (rows.length ? list('events', rows, 6, ev) : none('Nothing in the next 6 weeks')) + (need || _g.error ? `<button type="button" class="rv-link" onclick="rvGoogle(true)">${_g.error ? 'Google Calendar didn\'t load. Try again' : 'Add my Google Calendar events'}</button>` : ''));

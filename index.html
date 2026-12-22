@@ -1383,6 +1383,7 @@ a:hover{text-decoration:underline;}
 .gcal-cell.today .gcal-num{background:var(--accent);color:#fff;}
 .gcal-chip{display:flex;align-items:center;gap:4px;font-size:12px;line-height:1.25;padding:2px 4px;border-radius:4px;border-left:3px solid var(--gc);background:color-mix(in srgb,var(--gc) 13%,transparent);color:var(--text);min-width:0;}
 .gcal-chip .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.gcal-chip b{flex:none;font-weight:600;}
 .gcal-chip.done{opacity:.5;text-decoration:line-through;}
 .gcal-more{font-size:12px;font-weight:500;color:var(--text-muted);padding-left:4px;}
 .gcal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;}
@@ -3088,7 +3089,7 @@ ul.mn-note{padding-left:18px;}
   ====================================================== -->
   <div class="page" id="page-calendar">
     <div class="page-header">
-      <div><h2>Calendar</h2><p>Every deadline, test, study session, delivery, task, and trip in one place. Your Google events have their own page: <a href="#" onclick="showPage('gc');return false;" style="color:var(--c-accent);font-weight:500;">Google Calendar →</a></p></div>
+      <div><h2>Calendar</h2><p>Every deadline, test, study session, delivery, task, and trip in one place. Anything longer than a day shows when it starts and when it ends. Your Google events have their own page: <a href="#" onclick="showPage('gc');return false;" style="color:var(--c-accent);font-weight:500;">Google Calendar →</a></p></div>
       <div class="gcal-viewtoggle">
         <button id="gcal-btn-month" onclick="gcalSetView('month')">Month</button>
         <button id="gcal-btn-week" onclick="gcalSetView('week')">Week</button>
@@ -15369,7 +15370,9 @@ const GCAL_GROUPS = {
   business: { label: 'Business', color: '#16a34a', mode: 'business' },
   life:     { label: 'Life',     color: '#d97706', mode: 'life' },
 };
-function gcalItems() {
+// Each thing once, even when several sections have it. gcalAll() is the full list, section by section.
+function gcalItems() { return CalCore.merge(gcalAll()); }
+function gcalAll() {
   const items = [];
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (group, date, title, o) => { if (ISO.test(date || '')) items.push(Object.assign({ group, date, title, pri: 2, icon: '•', sub: '', page: '', done: false }, o)); };
@@ -15377,12 +15380,12 @@ function gcalItems() {
 
   // College
   [['colleges', ''], ['intlColleges', 'International: ']].forEach(([key, prefix]) => (DB[key] || []).forEach(c => {
-    if (c.applying !== false) add('college', c.deadline, `${prefix}${c.name} deadline`, { icon: '🎓', sub: c.status || '', page: 'c-colleges', pri: 0, kind: 'deadline', done: finished.includes(c.status) });
+    if (c.applying !== false) add('college', c.deadline, `${prefix}${c.name} deadline`, { icon: '🎓', sub: c.status || '', page: 'c-colleges', pri: 0, kind: 'deadline', college: c.name, done: finished.includes(c.status) });
     (c.prepTasks || []).forEach(t => add('college', t.date, `Prep: ${t.title}`, { icon: '🗂️', sub: c.name, page: 'c-colleges', pri: 3, done: !!t.done }));
   }));
   (DB.caSchools || []).forEach(sc => {
     const { left, total } = EssayCore.plan(sc);
-    add('college', sc.deadline, `${sc.name} (Common App)`, { icon: '🏫', sub: total ? `${left} essay${left === 1 ? '' : 's'} left` : '', page: 'c-essays', pri: 0, kind: 'deadline', done: total > 0 && left === 0 });
+    add('college', sc.deadline, `${sc.name} deadline`, { college: sc.name, icon: '🏫', sub: total ? `${left} essay${left === 1 ? '' : 's'} left` : '', page: 'c-essays', pri: 0, kind: 'deadline', done: total > 0 && left === 0 });
   });
   (DB.deadlines || []).forEach(d => add('college', d.date, d.title, { icon: '⏰', sub: d.category || '', page: 'c-deadlines', pri: 0, kind: 'deadline' }));
   if (DB.satPlan) add('college', DB.satPlan.testDate, 'SAT test day', { icon: '✏️', page: 'c-sat', pri: 0, kind: 'deadline' });
@@ -15442,20 +15445,12 @@ function gcalToggleGroup(g) {
   renderGCal();
 }
 function _gcByDate() {
-  const map = {};
-  gcalItems().forEach(i => {
-    if (_gcal.off[i.group]) return;
-    let last = i.endDate && i.endDate > i.date ? i.endDate : i.date;
-    if (_gcDaysSpan(i.date, last) > 60) last = _gcAddDays(i.date, 60);
-    for (let d = i.date, n = 0; d <= last && n < 62; d = _gcAddDays(d, 1), n++) (map[d] = map[d] || []).push(d === i.date ? i : Object.assign({}, i, { title: i.title + ' (cont.)' }));
-  });
-  Object.values(map).forEach(list => list.sort((a, b) => (a.done - b.done) || (a.pri - b.pri) || (a.time || '').localeCompare(b.time || '')));
-  return map;
+  // hide the groups you turned off first, so a duplicate from a group that's still on keeps showing
+  return CalCore.byDate(CalCore.merge(gcalAll().filter(i => !_gcal.off[i.group])));
 }
-function _gcDaysSpan(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000); }
 function _gcChip(i) {
   const g = GCAL_GROUPS[i.group];
-  return `<div class="gcal-chip${i.done ? ' done' : ''}" style="--gc:${g.color};" title="${escapeHtml(i.title)}"><span>${i.icon}</span><span class="t">${i.time ? i.time + ' ' : ''}${escapeHtml(i.title)}</span></div>`;
+  return `<div class="gcal-chip${i.done ? ' done' : ''}" style="--gc:${g.color};" title="${escapeHtml(i.title)}">${i.edge ? `<b>${i.edge === 'start' ? 'Start' : 'End'}</b>` : `<span>${i.icon}</span>`}<span class="t">${i.time ? i.time + ' ' : ''}${escapeHtml(i.edge ? i.name : i.title)}</span></div>`;
 }
 function renderGCal() {
   _gcInit();
@@ -15495,7 +15490,7 @@ function renderGCal() {
   const day = by[_gcal.sel] || [];
   document.getElementById('gcal-detail').innerHTML =
     `<div class="card-title" style="margin-bottom:2px;">${_gcPretty(_gcal.sel, true)}</div><div style="font-size:13px;color:var(--text-muted);margin-bottom:6px;">${_gcal.sel === t ? 'Today' : _gcWhen(_gcal.sel)} · ${day.length} item${day.length === 1 ? '' : 's'}</div>`
-    + (day.length ? day.map(i => `<div class="gcal-item${i.done ? ' done' : ''}" style="--gc:${GCAL_GROUPS[i.group].color};"><div class="gcal-item-bar"></div><div style="min-width:0;flex:1;"><div class="gcal-item-title">${i.icon} ${i.time ? i.time + ' · ' : ''}${escapeHtml(i.title)}${i.done ? ' ✓' : ''}</div>${i.sub ? `<div class="gcal-item-sub">${escapeHtml(i.sub)}</div>` : ''}<div class="gcal-item-sub">${GCAL_GROUPS[i.group].label}</div><button class="gcal-open" onclick="gcalOpen('${i.group}','${i.page}')">Open →</button></div></div>`).join('')
+    + (day.length ? day.map(i => `<div class="gcal-item${i.done ? ' done' : ''}" style="--gc:${GCAL_GROUPS[i.group].color};"><div class="gcal-item-bar"></div><div style="min-width:0;flex:1;"><div class="gcal-item-title">${i.icon} ${i.time ? i.time + ' · ' : ''}${escapeHtml(i.title)}${i.done ? ' ✓' : ''}</div>${i.sub ? `<div class="gcal-item-sub">${escapeHtml(i.sub)}</div>` : ''}${i.edge ? `<div class="gcal-item-sub">${_gcPretty(i.date)} to ${_gcPretty(i.endDate)}</div>` : ''}<div class="gcal-item-sub">${GCAL_GROUPS[i.group].label}</div>${i.also ? `<div class="gcal-item-sub">${escapeHtml(CalCore.alsoText(i, _gcPretty))}</div>` : ''}<button class="gcal-open" onclick="gcalOpen('${i.group}','${i.page}')">Open →</button></div></div>`).join('')
       : '<div class="ins-empty" style="padding:20px 0;">Nothing on this day.</div>');
 }
 
@@ -20538,7 +20533,8 @@ window.cloudSync = function() {
 <script src="bizmap.js?v=5"></script>
 <script src="where.js?v=4"></script>
 <script src="essays.js?v=1"></script>
+<script src="calendar.js?v=1"></script>
 <script src="experiences.js?v=1"></script>
-<script src="review.js?v=5"></script>
+<script src="review.js?v=6"></script>
 </body>
 </html>
