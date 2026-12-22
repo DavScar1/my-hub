@@ -515,6 +515,18 @@ tr:hover .row-actions{opacity:1;}
 .z-main .mm-tx b{font-size:18px;line-height:24px;font-weight:600;}
 .z-main .mm-tick{width:26px;height:26px;}
 .mm-n.done.opens{background:var(--surface);}
+.mm-n.holds{flex-wrap:wrap;}
+.mm-n.holds>.mm-tx{flex:1 1 0;}
+.holds>.mm-go .ic{transition:transform .15s var(--ease);}
+.holds.up>.mm-go .ic{transform:rotate(180deg);}
+.mm-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:0 0 100%;margin-top:4px;cursor:default;}
+.z-below .mm-parts,.z-side .mm-parts{grid-template-columns:minmax(0,1fr);}
+#mm-root .mm-n.part{position:relative;left:auto;top:auto;width:auto;min-width:0;max-width:none;min-height:56px;margin:0;padding:9px 12px;gap:10px;background:var(--surface);}
+.mm-n.part:not(.opens){border-style:dashed;}
+.part .mm-tx b{font-size:16px;line-height:22px;font-weight:500;text-decoration:none!important;}
+.mm-n.done .part .mm-tx b{color:var(--text);}
+@media(max-width:700px){.mm-outline .mm-parts{grid-template-columns:minmax(0,1fr);}}
+@media(prefers-reduced-motion:reduce){.holds>.mm-go .ic{transition:none;}}
 .mm-zl{max-width:680px;}
 .mm-zl+.mm-zl{margin-top:24px;}
 .mm-zl h3{margin-bottom:8px;}
@@ -20022,7 +20034,7 @@ window.cloudSync = function() {
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
 <script src="goals.js?v=1"></script>
-<script src="mindmap.js?v=2"></script>
+<script src="mindmap.js?v=3"></script>
 <script src="review.js?v=7"></script>
 </body>
 </html>

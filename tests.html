@@ -30,7 +30,7 @@
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
 <script src="goals.js?v=1"></script>
-<script src="mindmap.js?v=2"></script>
+<script src="mindmap.js?v=3"></script>
 <script src="review.js?v=7"></script>
 <script>
 const out = document.getElementById('out');
@@ -629,6 +629,11 @@ run('mind map', () => {
   eq('main on the left, all day under it, the rest down the side, finishing level', [pz.rects.main.x, pz.rects.all.y > pz.rects.main.y + pz.rects.main.h - 1, pz.rects.later.x > pz.rects.main.w, pz.rects.later.y, Math.round(pz.rects.later.y + pz.rects.later.h) === Math.round(pz.rects[''].y + pz.rects[''].h)], [0, true, true, 0, true]);
   X.toZone(dz, 'f', 'main', 1); eq('moved into another group, in place', [zi('main'), zi('later')], [['a', 'f', 'b', 'c'], ['g']]); X.toZone(dz, 'c', 'main', 0); eq('reordered in its group', zi('main'), ['c', 'a', 'f', 'b']); X.toZone(dz, 'g', ''); eq('or in none', zi(''), ['h', 'g']);
   const nz = X.add(dz, '', 'x', uid, 'a').id; eq('a new box joins the group of the one beside it', zi('main'), ['c', 'a', nz, 'f', 'b']); eq('or the main group', X.add(dz, '', 'y', uid).zone, 'main'); eq('deleting one leaves the ones it had lines to', [X.remove(dz, 'a'), zi('all')], [1, ['d', 'e']]);
+  const hb = { id: 'h', layout: 'zones', zones: X.dayZones(), nodes: [{ id: 'biz', text: 'Business', zone: 'main' }, { id: 's', text: 'S', zone: 'main' }, { id: 'one', text: 'First', link: 'p:b-dashboard', zone: 'all' }, { id: 'two', text: 'New business', link: '' }], edges: [] }, hz = z => X.inZone(hb, z ? { id: z } : null).map(n => n.id);
+  eq('a box can hold others', [X.putIn(hb, 'one', 'biz'), X.putIn(hb, 'two', 'biz'), X.parts(hb, 'biz').map(n => n.id), hz('main'), hz('all'), hz('')], [true, true, ['one', 'two'], ['biz', 's'], [], []]);
+  eq('one level only, and never inside itself', [X.putIn(hb, 'biz', 's'), X.putIn(hb, 's', 'one'), X.putIn(hb, 's', 's'), X.putIn(hb, 's', 'gone')], [false, false, false, false]);
+  eq('a part with no section opens nothing, but takes the colour', [X.target(hb.nodes[3], pages), X.tone(hb, X.tree(hb), 'two', pages)], ['', 'business']); eq('one beside a part goes inside too', (n => [n.in, n.zone])(X.add(hb, '', 'x', uid, 'two')), ['biz', undefined]);
+  eq('in other arrangements they sit under it', X.tree(Object.assign({}, hb, { layout: 'both' })).kids.biz.length, 3); X.putIn(hb, 'one', ''); eq('taken out, it joins the group', [hb.nodes.find(n => n.id === 'one').in, hz('main').includes('one')], [undefined, true]); eq('deleting a box takes what\'s inside', [X.remove(hb, 'biz'), hb.nodes.map(n => n.id).sort()], [3, ['one', 's']]);
   eq('a day plan starts empty, ready to fill', [X.make('day', 'Day', pages, uid).nodes.length, X.make('day', 'Day', pages, uid).zones.map(z => z.place), Object.keys(X.panels(X.make('day', 'Day', pages, uid), size).rects)], [0, ['main', 'below', 'side'], ['main', 'all', 'later']]);
   eq('nothing at all', [X.load({})[0].nodes, X.tree(X.load({})[0]).roots, Object.keys(X.layout(X.load({})[0], X.tree(X.load({})[0]), size, 'both'))], [[], [], []]);
 });
