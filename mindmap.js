@@ -9,6 +9,9 @@ const WORDS = [
   ['l-looks', /\blm\b|\blooks?(maxx?ing)?\b|\bskin ?care\b|\bgym\b|\bwork ?outs?\b/i], ['l-trips', /\bexperiences?\b|\btrips?\b|\btravel\w*|\bholidays?\b|\bgoing out\b/i], ['l-goals', /\bgoals?\b/i], ['l-todo', /\bto.?dos?\b|\btasks?\b/i], ['l-habits', /\bhabits?\b/i], ['l-journal', /\bjournal\b/i], ['l-ideas', /\bideas?\b/i], ['l-wardrobe', /\bclothes\b|\bwardrobe\b|\boutfits?\b/i],
   ['b-inventory', /\binventory\b|\bstock\b/i], ['b-sales', /\bsales?\b|\bselling\b/i], ['b-calendar', /\borders?\b|\bsuppliers?\b/i], ['b-dashboard', /\bbusiness\b|\bresell\w*|\bpok[eé]mon\b/i], ['money', /\bmoney\b|\bfinances?\b|\binvest\w*|\bsavings?\b/i], ['calendar', /\bcalendar\b/i], ['review', /\breview\b/i],
 ];
+// A map in groups has no lines. The first group is the main column, the next sits under it, the last down the side.
+const DAY = [['main', 'Main things today', 'main', true], ['all', 'All day', 'below', false], ['later', 'When I have time', 'side', true]];
+const Z = { main: 440, half: 214, side: 210, pad: 20, head: 48, gap: 12, between: 20 };
 const areaOf = t => { const [k, v = ''] = String(t || '').split(':'); return k === 'college' || k === 'essays' ? 'college' : k === 'trip' ? 'life' : k !== 'p' ? '' : v.startsWith('c-') ? 'college' : v.startsWith('l-') ? 'life' : v.startsWith('b-') ? 'business' : 'grey'; };
 
 // The parts that only work on a map, kept apart so they can be tested.
@@ -22,7 +25,8 @@ const Core = {
   tree(map) {
     const has = new Set(map.nodes.map(n => n.id)), parent = {}, kids = {}, links = []; map.nodes.forEach(n => { kids[n.id] = []; });
     const above = (id, a) => { for (let p = id; p; p = parent[p]) if (p === a) return true; return false; };
-    map.edges.forEach(e => { if (!has.has(e.from) || !has.has(e.to) || e.from === e.to) return; if (e.link || parent[e.to] || above(e.from, e.to)) return links.push(e); parent[e.to] = e.from; kids[e.from].push(e.to); });
+    // in groups, lines don't mean anything
+    (map.layout === 'zones' ? [] : map.edges).forEach(e => { if (!has.has(e.from) || !has.has(e.to) || e.from === e.to) return; if (e.link || parent[e.to] || above(e.from, e.to)) return links.push(e); parent[e.to] = e.from; kids[e.from].push(e.to); });
     return { parent, kids, links, roots: map.nodes.filter(n => !parent[n.id]).map(n => n.id) };
   },
   below(T, id) { return T.kids[id].flatMap(k => [k].concat(Core.below(T, k))); },
@@ -46,6 +50,25 @@ const Core = {
     if (down) alone.forEach(r => { put(r, 0, cursor, 1); cursor += span(r) + GAP.y; }); else { let x = 0, tall = 0; alone.forEach((r, i) => { const s = size(r); if (i && i % 4 === 0) { x = 0; cursor += tall + GAP.y; tall = 0; } pos[r] = { x, y: cursor, w: s.w, h: s.h, dir: 1 }; x += s.w + GAP.y; tall = Math.max(tall, s.h); }); }
     return pos;
   },
+  dayZones: () => DAY.map(([id, name, place, daily]) => ({ id, name, place, daily })),
+  zoneOf: (map, n) => (map.zones || []).find(z => z.id === n.zone) || null,
+  inZone: (map, z) => map.nodes.filter(n => ((Core.zoneOf(map, n) || {}).id || '') === (z ? z.id : '')),
+  // Groups as panels: main ones and wide ones on the left, side ones down the right. Boxes in no group go last.
+  panels(map, size) {
+    const pos = {}, rects = {}, zones = (map.zones || []).slice(), loose = Core.inZone(map, null); if (loose.length) zones.push({ id: '', name: 'Not in a group', place: 'below' });
+    const left = zones.filter(z => z.place === 'main').concat(zones.filter(z => z.place === 'below')), side = zones.filter(z => z.place === 'side'), W = Z.main + Z.pad * 2;
+    const fill = (z, x, y) => { const l = z.id ? Core.inZone(map, z) : loose, two = z.place === 'below', w = z.place === 'main' ? Z.main : two ? Z.half : Z.side; let c = y + Z.head;
+      for (let i = 0; i < l.length; i += two ? 2 : 1) { const r = l.slice(i, i + (two ? 2 : 1)), h = Math.max(...r.map(n => size(n.id).h)); r.forEach((n, k) => { pos[n.id] = { x: x + Z.pad + k * (w + Z.gap), y: c, w, h, dir: 1 }; }); c += h + Z.gap; }
+      const h = l.length ? c - Z.gap + Z.pad - y : Z.head + 56; rects[z.id] = { x, y, w: w * (two ? 2 : 1) + (two ? Z.gap : 0) + Z.pad * 2, h }; return y + h; };
+    let a = 0, b = 0; left.forEach(z => { a = fill(z, 0, a) + Z.between; }); side.forEach(z => { b = fill(z, left.length ? W + Z.between : 0, b) + Z.between; });
+    // the two sides finish level
+    const last = side[side.length - 1], lastL = left[left.length - 1]; if (last && lastL) { if (a > b) rects[last.id].h += a - b; else rects[lastL.id].h += b - a; } return { pos, rects };
+  },
+  // Put a box in a group, at a place in its order.
+  toZone(map, id, zone, at) {
+    const n = map.nodes.find(x => x.id === id); if (zone) n.zone = zone; else delete n.zone; const l = Core.inZone(map, zone ? { id: zone } : null).filter(x => x !== n); l.splice(at === undefined ? l.length : at, 0, n);
+    const rest = map.nodes.filter(x => !l.includes(x)); map.nodes = rest.concat(l);
+  },
   bounds(pos) { const p = Object.values(pos); if (!p.length) return { x: 0, y: 0, w: 0, h: 0 }; const x = Math.min(...p.map(a => a.x)), y = Math.min(...p.map(a => a.y)); return { x, y, w: Math.max(...p.map(a => a.x + a.w)) - x, h: Math.max(...p.map(a => a.y + a.h)) - y }; },
   // The line from a box to one under it.
   line(a, b, free) {
@@ -63,7 +86,7 @@ const Core = {
 
   // Changes. Each one edits the map it's given.
   add(map, parent, text, uid, after) {
-    const n = { id: 'n' + uid(), text: text || '' }; if (map.plain) n.link = ''; const i = after ? map.edges.findIndex(e => e.to === after && e.from === parent && !e.link) : -1; map.nodes.push(n);
+    const n = { id: 'n' + uid(), text: text || '' }; if (map.plain) n.link = ''; const near = map.layout === 'zones' && map.nodes.find(x => x.id === (after || parent)); if (map.layout === 'zones') { if (near && near.zone) n.zone = near.zone; else if (!near && (map.zones || []).length) n.zone = map.zones[0].id; map.nodes.splice(near ? map.nodes.indexOf(near) + 1 : map.nodes.length, 0, n); return n; } const i = after ? map.edges.findIndex(e => e.to === after && e.from === parent && !e.link) : -1; map.nodes.push(n);
     if (parent) { const e = { from: parent, to: n.id }; if (i >= 0) map.edges.splice(i + 1, 0, e); else map.edges.push(e); const p = map.nodes.find(x => x.id === parent); if (p) delete p.fold; } return n;
   },
   remove(map, id) { const gone = new Set([id].concat(Core.below(Core.tree(map), id))); map.nodes = map.nodes.filter(n => !gone.has(n.id)); map.edges = map.edges.filter(e => !gone.has(e.from) && !gone.has(e.to)); return gone.size; },
@@ -79,7 +102,7 @@ const Core = {
   join(map, a, b) { const i = map.edges.findIndex(e => e.link && ((e.from === a && e.to === b) || (e.from === b && e.to === a))); if (i >= 0) map.edges.splice(i, 1); else map.edges.push({ from: a, to: b, link: true }); },
   // Ready-made starts.
   make(kind, name, pages, uid) {
-    const m = { id: 'm' + uid(), name, layout: 'both', nodes: [], edges: [] }, top = Core.add(m, '', name, uid);
+    const m = { id: 'm' + uid(), name, layout: 'both', nodes: [], edges: [] }; if (kind === 'day') return Object.assign(m, { layout: 'zones', zones: Core.dayZones() }); const top = Core.add(m, '', name, uid);
     if (kind === 'hub') { top.link = ''; ['College', 'Life', 'Business', 'Everyday'].forEach(g => { const l = pages.filter(p => p.group === g); if (!l.length) return; const b = Core.add(m, top.id, g, uid); b.link = ''; b.tone = { College: 'college', Life: 'life', Business: 'business', Everyday: 'grey' }[g]; l.forEach(p => { Core.add(m, b.id, p.label, uid).link = 'p:' + p.id; }); b.fold = true; }); } // starts closed, so it opens at a size you can read
     if (kind === 'study') { m.plain = true; top.link = ''; top.tone = 'teal'; ['Key ideas', 'Definitions', 'Formulas and rules', 'Examples', 'Mistakes to avoid'].forEach(t => { Core.add(m, top.id, t, uid).link = ''; }); }
     return m;
@@ -97,7 +120,8 @@ const eur = n => (Math.round(n) < 0 ? '−' : '') + '€' + Math.abs(Math.round(
 const fmt = ds => new Date(ds + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const days = ds => Math.round((new Date(ds + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000), when = ds => { const n = days(ds); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`; };
 const safe = (f, d) => { try { return f(); } catch (e) { return d; } };
-const V = { map: '', mode: 'open', view: innerWidth <= 700 ? 'list' : 'map', sel: '', edit: '', fresh: '', note: '', q: '', hit: 0, x: 0, y: 0, z: 1, fitted: '', undo: [], redo: [], ret: null, trail: [], test: null, pos: {}, drag: null };
+const V = { map: '', mode: 'open', view: innerWidth <= 700 ? 'list' : 'map', sel: '', edit: '', fresh: '', note: '', q: '', hit: 0, x: 0, y: 0, z: 1, fitted: '', undo: [], redo: [], ret: null, trail: [], test: null, pos: {}, rects: {}, drag: null };
+const grouped = () => map().layout === 'zones', daily = n => grouped() && !!(Core.zoneOf(map(), n) || {}).daily, ticked = n => daily(n) ? n.did === today() : n.todo === 'done';
 const maps = () => (DB.mindMaps && DB.mindMaps.length ? DB.mindMaps : (DB.mindMaps = Core.load(DB))), map = () => maps().find(m => m.id === V.map) || maps()[0], node = id => map().nodes.find(n => n.id === id);
 
 // Every page in the hub, read from the menu, so new pages turn up here by themselves.
@@ -169,7 +193,7 @@ function show(id) { V.map = id; V.sel = V.edit = V.note = ''; V.undo = []; V.red
 
 // ---------- drawing ----------
 function shell() {
-  root().innerHTML = `<header class="mm-bar" id="mm-bar"></header><div class="mm-body"><div class="mm-stage" id="mm-stage" tabindex="-1"><div class="mm-world" id="mm-world"><svg class="mm-lines" id="mm-lines" aria-hidden="true"></svg><div id="mm-nodes" role="tree"></div></div></div><div class="mm-outline" id="mm-outline" hidden></div><div class="mm-empty" id="mm-empty" hidden></div>
+  root().innerHTML = `<header class="mm-bar" id="mm-bar"></header><div class="mm-body"><div class="mm-stage" id="mm-stage" tabindex="-1"><div class="mm-world" id="mm-world"><svg class="mm-lines" id="mm-lines" aria-hidden="true"></svg><div id="mm-zones"></div><div id="mm-nodes" role="tree"></div></div></div><div class="mm-outline" id="mm-outline" hidden></div><div class="mm-empty" id="mm-empty" hidden></div>
     <div class="mm-zoom" id="mm-zoom" role="group" aria-label="Zoom"><button type="button" data-act="zoom" data-k="0.8" aria-label="Zoom out">−</button><button type="button" data-act="fit">Fit</button><button type="button" data-act="zoom" data-k="1.25" aria-label="Zoom in">+</button></div><aside class="mm-panel" id="mm-panel" aria-label="This box" hidden></aside></div>`;
 }
 function bar() {
@@ -180,32 +204,36 @@ function bar() {
     <div class="mm-seg" role="group" aria-label="What pressing a box does"><button type="button" data-act="mode" data-k="open" aria-pressed="${V.mode === 'open'}">Use</button><button type="button" data-act="mode" data-k="edit" aria-pressed="${V.mode === 'edit'}">Edit</button></div>
     ${V.mode === 'edit' ? `<button type="button" class="btn btn-primary mm-add" data-act="add">Add a box</button><button type="button" class="mm-ib" data-act="undo" ${V.undo.length ? '' : 'disabled'} aria-label="Undo" title="Undo">${icon('undo-2')}</button>` : ''}<span class="mm-gap"></span>
     <button type="button" class="mm-ib mm-swap" data-act="view" data-k="${V.view === 'map' ? 'list' : 'map'}" aria-label="Show as a ${V.view === 'map' ? 'list' : 'map'}" title="Show as a ${V.view === 'map' ? 'list' : 'map'}">${icon(V.view === 'map' ? 'list-checks' : 'network')}</button><label class="mm-find"><span class="mm-vh">Find a box</span><input type="text" id="mm-find" value="${esc(V.q)}" placeholder="Find" autocomplete="off">${V.q ? `<i>${hits.length ? `${Math.min(V.hit + 1, hits.length)} of ${hits.length}` : 'None'}</i>` : ''}</label>
-    <details class="mm-menu mm-more"><summary>More</summary><div><p>Show as</p>${item('view', 'map', 'Map', V.view === 'map')}${item('view', 'list', 'List', V.view === 'list')}<p>Arrange</p>${[['both', 'Both sides'], ['side', 'Left to right'], ['down', 'Top to bottom'], ['free', 'Where I put them']].map(([k, l]) => item('layout', k, l, (m.layout || 'both') === k)).join('')}<hr>${item('foldall', '', m.nodes.some(n => n.fold) ? 'Open every branch' : 'Close every branch')}${item('test', '', 'Test myself')}${item('keys', '', 'Keyboard shortcuts')}</div></details>`;
+    <details class="mm-menu mm-more"><summary>More</summary><div><p>Show as</p>${item('view', 'map', 'Map', V.view === 'map')}${item('view', 'list', 'List', V.view === 'list')}<p>Arrange</p>${[['zones', 'In groups'], ['both', 'Both sides'], ['side', 'Left to right'], ['down', 'Top to bottom'], ['free', 'Where I put them']].map(([k, l]) => item('layout', k, l, (m.layout || 'both') === k)).join('')}<hr>${grouped() ? item('zone', '', 'Add a group') : item('foldall', '', m.nodes.some(n => n.fold) ? 'Open every branch' : 'Close every branch') + item('test', '', 'Test myself')}${item('keys', '', 'Keyboard shortcuts')}</div></details>`;
   if (q) { const i = $('mm-find'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
 }
 const hidden = T => { const h = new Set(); map().nodes.filter(n => n.fold).forEach(n => Core.below(T, n.id).forEach(k => h.add(k))); return h; };
 function boxHtml(n, T, list) {
   const P = pages(), t = Core.target(n, P), o = opens(t), kids = T.kids[n.id], d = Core.depth(T, n.id), tone = TONES[Core.tone(map(), T, n.id, P)][1], id = esc(n.id), pr = Core.progress(map(), T, n.id), says = o ? live(t) : '', test = V.test, quiz = test && T.parent[n.id];
   const q = quiz && test.left.has(n.id), ask = quiz && test.ask === n.id, hit = V.q && Core.find(map(), V.q).includes(n.id), edit = V.edit === n.id, sub = [says, pr.total ? `${pr.done} of ${pr.total} ticked` : ''].filter(Boolean).join('. ');
-  const cls = ['mm-n', !d && kids.length ? 'top' : '', o ? 'opens' : '', n.todo === 'done' ? 'done' : '', V.sel === n.id && V.mode === 'edit' ? 'sel' : '', V.q && !hit ? 'dim' : '', hit ? 'hit' : '', q ? 'hush' : '', test && test.missed.has(n.id) ? 'miss' : ''].filter(Boolean).join(' ');
+  const day = daily(n), did = ticked(n), cls = ['mm-n', !d && kids.length ? 'top' : '', grouped() ? 'z-' + ((Core.zoneOf(map(), n) || {}).place || 'below') : '', o ? 'opens' : '', did ? 'done' : '', V.sel === n.id && V.mode === 'edit' ? 'sel' : '', V.q && !hit ? 'dim' : '', hit ? 'hit' : '', q ? 'hush' : '', test && test.missed.has(n.id) ? 'miss' : ''].filter(Boolean).join(' ');
   return `<div class="${cls}" id="mm-${id}" data-id="${id}" role="treeitem" tabindex="${V.sel === n.id || (!V.sel && n.id === T.roots[0]) ? 0 : -1}" aria-level="${d + 1}" aria-selected="${V.sel === n.id}" ${kids.length ? `aria-expanded="${!n.fold}"` : ''} aria-label="${q ? 'Hidden answer' : esc([n.text || 'Empty box', sub, o && V.mode === 'open' ? `opens ${o.name}` : ''].filter(Boolean).join(', '))}" style="--t:${tone}${list ? `;--d:${d}` : ''}">
-    ${n.todo && !q ? `<button type="button" class="mm-tick" data-act="tick" data-k="${id}" aria-pressed="${n.todo === 'done'}" aria-label="Tick off ${esc(n.text)}" tabindex="-1">${n.todo === 'done' ? icon('check') : ''}</button>` : o && !q ? `<span class="mm-ico">${icon(o.icon)}</span>` : ''}
+    ${(n.todo || day) && !q ? `<button type="button" class="mm-tick" data-act="tick" data-k="${id}" aria-pressed="${did}" aria-label="${day ? 'Done today' : 'Tick off'}: ${esc(n.text)}" tabindex="${day ? 0 : -1}">${did ? icon('check') : ''}</button>` : ''}${o && !q && (day || !n.todo) ? `<span class="mm-ico">${icon(o.icon)}</span>` : ''}
     <span class="mm-tx">${edit ? `<textarea id="mm-edit" rows="1" maxlength="200" aria-label="Name of this box">${esc(n.text)}</textarea>` : q ? '<b>?</b>' : `<b>${esc(n.text || 'Untitled')}</b>`}${sub && !edit && !q && !test ? `<small>${esc(sub)}</small>` : ''}${V.note === n.id && n.note ? `<em>${esc(n.note)}</em>` : ''}</span>
     ${ask ? `<span class="mm-ask"><button type="button" data-act="got" data-k="${id}">Knew it</button><button type="button" data-act="missed" data-k="${id}">Missed it</button></span>` : ''}
     ${n.note && !q && !edit && !test ? `<button type="button" class="mm-nb" data-act="note" data-k="${id}" aria-label="Note for ${esc(n.text)}" aria-expanded="${V.note === n.id}" tabindex="-1">${icon('sticky-note')}</button>` : ''}${o && V.mode === 'open' && !test ? `<span class="mm-go">${icon('chevron-right')}</span>` : ''}
-    ${kids.length ? `<button type="button" class="mm-fold" data-act="fold" data-k="${id}" tabindex="-1" aria-label="${n.fold ? `Open the ${Core.below(T, n.id).length} under` : 'Close'} ${esc(n.text)}">${n.fold ? Core.below(T, n.id).length : '−'}</button>` : ''}${V.mode === 'edit' && V.sel === n.id && !edit && !list ? `<button type="button" class="mm-plus" data-act="child" data-k="${id}" tabindex="-1" aria-label="Add a box under ${esc(n.text)}">+</button>` : ''}</div>`;
+    ${kids.length ? `<button type="button" class="mm-fold" data-act="fold" data-k="${id}" tabindex="-1" aria-label="${n.fold ? `Open the ${Core.below(T, n.id).length} under` : 'Close'} ${esc(n.text)}">${n.fold ? Core.below(T, n.id).length : '−'}</button>` : ''}${V.mode === 'edit' && V.sel === n.id && !edit && !list && !grouped() ? `<button type="button" class="mm-plus" data-act="child" data-k="${id}" tabindex="-1" aria-label="Add a box under ${esc(n.text)}">+</button>` : ''}</div>`;
 }
 function paint(o) {
   if (!root()) return; if (!$('mm-stage')) shell(); const m = map(); V.map = m.id; if (V.sel && !node(V.sel)) V.sel = ''; const T = Core.tree(m), hide = hidden(T), list = V.view === 'list', tb = $('timer-bar');
   root().classList.toggle('editing', V.mode === 'edit'); root().style.setProperty('--mm-b', (tb && tb.offsetHeight ? 70 : 0) + 'px'); bar(); panel(T);
-  $('mm-stage').hidden = list || !m.nodes.length; $('mm-zoom').hidden = list || !m.nodes.length; $('mm-outline').hidden = !list || !m.nodes.length; $('mm-empty').hidden = !!m.nodes.length;
-  if (!m.nodes.length) { $('mm-nodes').innerHTML = $('mm-outline').innerHTML = $('mm-lines').innerHTML = ''; $('mm-empty').innerHTML = `<h2>Start your map</h2><p>Add boxes for what's on your mind. A box named after a section, like Essays or Business, opens it when you press it.</p><div><button type="button" class="btn btn-primary" data-act="add">Add a box</button><button type="button" class="btn btn-secondary" data-act="fillhub">Start with my whole hub</button></div>`; return; }
+  const none = !m.nodes.length && !(m.layout === 'zones' && (m.zones || []).length); $('mm-stage').hidden = list || none; $('mm-zoom').hidden = list || none; $('mm-outline').hidden = !list || none; $('mm-empty').hidden = !!m.nodes.length || (m.layout === 'zones' && (m.zones || []).length > 0);
+  if (none) { $('mm-nodes').innerHTML = $('mm-outline').innerHTML = $('mm-lines').innerHTML = ''; $('mm-empty').innerHTML = `<h2>Start your map</h2><p>Add boxes for what's on your mind. A box named after a section, like Essays or Business, opens it when you press it.</p><div><button type="button" class="btn btn-primary" data-act="add">Add a box</button><button type="button" class="btn btn-secondary" data-act="fillhub">Start with my whole hub</button></div>`; return; }
   const boxes = m.nodes.filter(n => !hide.has(n.id));
-  if (list) { const walk = id => [id].concat((node(id).fold ? [] : T.kids[id]).flatMap(walk)); $('mm-outline').innerHTML = `<div role="tree" aria-label="${esc(m.name)}">${T.roots.flatMap(walk).map(id => boxHtml(node(id), T, true)).join('')}</div>`; $('mm-nodes').innerHTML = ''; }
+  const zs = m.layout === 'zones' ? (m.zones || []).concat(Core.inZone(m, null).length ? [{ id: '', name: 'Not in a group' }] : []) : null, zhead = z => { const l = Core.inZone(m, z.id ? z : null), n = z.daily && l.length ? `<span>${l.filter(ticked).length} of ${l.length}${z.place === 'side' ? '' : ' done today'}</span>` : ''; return V.mode === 'edit' && z.id ? `<button type="button" data-act="zone" data-k="${esc(z.id)}" aria-label="Edit the group ${esc(z.name)}">${esc(z.name)}${icon('pencil')}</button>${n}` : `<b>${esc(z.name)}</b>${n}`; };
+  if (list) $('mm-zones').innerHTML = $('mm-lines').innerHTML = '';
+  if (list && zs) { $('mm-outline').innerHTML = zs.map(z => `<section class="mm-zl"><h3>${zhead(z)}</h3><div role="tree" aria-label="${esc(z.name)}">${Core.inZone(m, z.id ? z : null).map(n => boxHtml(n, T, true)).join('') || '<p>Nothing here yet</p>'}</div></section>`).join(''); $('mm-nodes').innerHTML = ''; }
+  else if (list) { const walk = id => [id].concat((node(id).fold ? [] : T.kids[id]).flatMap(walk)); $('mm-outline').innerHTML = `<div role="tree" aria-label="${esc(m.name)}">${T.roots.flatMap(walk).map(id => boxHtml(node(id), T, true)).join('')}</div>`; $('mm-nodes').innerHTML = ''; }
   else {
     $('mm-outline').innerHTML = ''; $('mm-nodes').setAttribute('aria-label', m.name); $('mm-nodes').innerHTML = boxes.map(n => boxHtml(n, T)).join(''); if (V.edit) sizeEdit();
     const size = {}; boxes.forEach(n => { const el = $('mm-' + n.id); size[n.id] = { w: el.offsetWidth, h: el.offsetHeight }; });
-    const free = m.layout === 'free', auto = Core.layout(m, T, id => size[id], free ? 'both' : m.layout || 'both'); V.pos = auto;
+    const free = m.layout === 'free', G = zs ? Core.panels(m, id => size[id]) : null, auto = G ? G.pos : Core.layout(m, T, id => size[id], free ? 'both' : m.layout || 'both'); V.pos = auto; V.rects = G ? G.rects : {};
+    $('mm-zones').innerHTML = G ? zs.map(z => { const r = G.rects[z.id]; return `<section class="mm-z at-${z.place || 'below'}" data-zone="${esc(z.id)}" style="left:${r.x}px;top:${Math.round(r.y)}px;width:${r.w}px;height:${Math.round(r.h)}px"><h3>${zhead(z)}</h3>${Core.inZone(m, z.id ? z : null).length ? '' : '<p>Drag a box here, or add one</p>'}</section>`; }).join('') : '';
     if (free) boxes.forEach(n => { if (typeof n.x !== 'number') { n.x = Math.round(auto[n.id].x); n.y = Math.round(auto[n.id].y); } V.pos[n.id] = Object.assign({ dir: 1 }, size[n.id], { x: n.x, y: n.y }); });
     const open = !$('mm-panel').hidden; place(T); if (V.fitted !== m.id || (open !== V.paneled && !V.moved)) fit(true); else view(); V.paneled = open;
   }
@@ -213,13 +241,13 @@ function paint(o) {
 }
 function place(T, shift) {
   const m = map(), P = pages(), at = id => { const p = V.pos[id], s = shift && shift.ids.has(id) ? shift : null; return s ? Object.assign({}, p, { x: p.x + s.dx, y: p.y + s.dy }) : p; };
-  Object.keys(V.pos).forEach(id => { const el = $('mm-' + id), p = at(id); if (el) { el.style.left = Math.round(p.x) + 'px'; el.style.top = Math.round(p.y) + 'px'; el.dataset.side = p.dir === 2 ? 'd' : p.dir < 0 ? 'l' : 'r'; } });
+  Object.keys(V.pos).forEach(id => { const el = $('mm-' + id), p = at(id); if (el) { el.style.left = Math.round(p.x) + 'px'; el.style.top = Math.round(p.y) + 'px'; if (m.layout === 'zones') el.style.minHeight = p.h + 'px'; el.dataset.side = p.dir === 2 ? 'd' : p.dir < 0 ? 'l' : 'r'; } });
   const ln = (a, b, x) => V.pos[a] && V.pos[b] ? `<path d="${Core.line(at(a), at(b), x || m.layout === 'free')}" ${x ? 'class="x"' : `stroke="${TONES[Core.tone(m, T, b, P)][1]}" stroke-width="${Core.depth(T, b) < 2 ? 2.5 : 1.75}"`}/>` : '';
   $('mm-lines').innerHTML = Object.entries(T.parent).map(([k, p]) => ln(p, k)).join('') + T.links.map(e => ln(e.from, e.to, true)).join('');
 }
 function view() { const s = $('mm-stage'); $('mm-world').style.transform = `translate(${V.x}px,${V.y}px) scale(${V.z})`; s.style.backgroundPosition = `${V.x}px ${V.y}px`; s.style.backgroundSize = `${24 * V.z}px ${24 * V.z}px`; }
 function room() { const s = $('mm-stage').getBoundingClientRect(), p = $('mm-panel'), side = !p.hidden && innerWidth > 860 ? p.offsetWidth : 0, sheet = !p.hidden && innerWidth <= 860 ? p.offsetHeight : 0; return { w: s.width - side, h: s.height - sheet }; }
-function fit(first) { const b = Core.bounds(V.pos), r = room(); if (!b.w || !r.w) return; const pad = r.w < 600 ? 28 : 64; V.z = Math.max(.3, Math.min(first ? 1.1 : 1.4, (r.w - pad * 2) / b.w, (r.h - pad * 2) / b.h)); V.x = (r.w - b.w * V.z) / 2 - b.x * V.z; V.y = (r.h - b.h * V.z) / 2 - b.y * V.z; V.fitted = map().id; V.moved = false; view(); }
+function fit(first) { const b = Core.bounds(Object.assign({}, V.pos, V.rects)), r = room(); if (!b.w || !r.w) return; const pad = r.w < 600 ? 28 : 64; V.z = Math.max(.3, Math.min(first ? 1.1 : 1.4, (r.w - pad * 2) / b.w, (r.h - pad * 2) / b.h)); V.x = (r.w - b.w * V.z) / 2 - b.x * V.z; V.y = (r.h - b.h * V.z) / 2 - b.y * V.z; V.fitted = map().id; V.moved = false; view(); }
 function zoom(f, cx, cy) { const r = room(), x = cx === undefined ? r.w / 2 : cx, y = cy === undefined ? r.h / 2 : cy, z = Math.max(.25, Math.min(2.5, V.z * f)); V.x = x - (x - V.x) * z / V.z; V.y = y - (y - V.y) * z / V.z; V.z = z; V.moved = true; view(); }
 function focusNode(id, flash) {
   const el = $('mm-' + id); if (!el) return; const p = V.pos[id];
@@ -238,9 +266,10 @@ function panel(T) {
     ${t === 'url' ? `<label for="mm-url">Address</label><input type="url" id="mm-url" value="${esc((n.link || '').slice(4))}" placeholder="example.com">` : ''}
     <fieldset><legend>Colour</legend><div class="mm-tones"><button type="button" data-act="tone" data-k="" aria-pressed="${!n.tone}">Match</button>${Object.entries(TONES).map(([k, [l, c]]) => `<button type="button" class="sw" style="--t:${c}" data-act="tone" data-k="${k}" aria-pressed="${n.tone === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></fieldset>
     <label for="mm-note">Note</label><textarea id="mm-note" rows="3" placeholder="Details, a link to remember, what to revise">${esc(n.note || '')}</textarea>
-    <label class="mm-chk"><input type="checkbox" id="mm-todo" ${n.todo ? 'checked' : ''}>Something to tick off</label>
-    ${others.length ? `<label for="mm-join">Dotted link to</label><select id="mm-join"><option value="">Choose a box</option>${others.map(x => `<option value="${esc(x.id)}">${joined.includes(x.id) ? 'Remove: ' : ''}${esc(x.text || 'Untitled')}</option>`).join('')}</select>` : ''}
-    <div class="mm-pb"><button type="button" class="btn btn-primary" data-act="child" data-k="${esc(n.id)}">Add below</button><button type="button" class="btn btn-secondary" data-act="sib" data-k="${esc(n.id)}">Add beside</button>${T.parent[n.id] ? `<button type="button" class="btn btn-secondary" data-act="loose" data-k="${esc(n.id)}">Separate it</button>` : ''}<button type="button" class="btn btn-secondary bad" data-act="del" data-k="${esc(n.id)}">Delete</button></div>`;
+    ${daily(n) ? '' : `<label class="mm-chk"><input type="checkbox" id="mm-todo" ${n.todo ? 'checked' : ''}>Something to tick off</label>`}
+    ${grouped() ? `<label for="mm-zone">Group</label><select id="mm-zone">${(map().zones || []).map(z => `<option value="${esc(z.id)}" ${z.id === n.zone ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}<option value="" ${Core.zoneOf(map(), n) ? '' : 'selected'}>No group</option></select>` : ''}
+    ${others.length && !grouped() ? `<label for="mm-join">Dotted link to</label><select id="mm-join"><option value="">Choose a box</option>${others.map(x => `<option value="${esc(x.id)}">${joined.includes(x.id) ? 'Remove: ' : ''}${esc(x.text || 'Untitled')}</option>`).join('')}</select>` : ''}
+    <div class="mm-pb"><button type="button" class="btn btn-primary" data-act="${grouped() ? 'sib' : 'child'}" data-k="${esc(n.id)}">${grouped() ? 'Add another' : 'Add below'}</button>${grouped() ? '' : `<button type="button" class="btn btn-secondary" data-act="sib" data-k="${esc(n.id)}">Add beside</button>`}${T.parent[n.id] ? `<button type="button" class="btn btn-secondary" data-act="loose" data-k="${esc(n.id)}">Separate it</button>` : ''}<button type="button" class="btn btn-secondary bad" data-act="del" data-k="${esc(n.id)}">Delete</button></div>`;
 }
 
 // ---------- changing the map ----------
@@ -259,7 +288,7 @@ function commit(next) {
 const sizeEdit = () => { const e = $('mm-edit'); if (e) { e.style.height = 'auto'; e.style.height = e.scrollHeight + 'px'; } };
 function del(id) { const n = node(id), T = Core.tree(map()), up = T.parent[id], k = change(m => Core.remove(m, id), { quiet: true }); V.sel = up || ''; paint(up ? { focus: up } : undefined); showToast(k > 1 ? `Deleted ${n.text || 'a box'} and ${N(k - 1, 'box', 'boxes')} under it` : `Deleted ${n.text || 'a box'}`, [['Undo', () => undo()]]); }
 function fold(id) { const n = node(id); if (n.fold) delete n.fold; else n.fold = true; save(); paint({ focus: id }); }
-function tick(id) { change(() => { const n = node(id); n.todo = n.todo === 'done' ? 'open' : 'done'; }, { focus: id }); }
+function tick(id) { change(() => { const n = node(id); if (daily(n)) { if (n.did === today()) delete n.did; else n.did = today(); } else n.todo = n.todo === 'done' ? 'open' : 'done'; }, { focus: id }); }
 function quiz(ids) { const T = Core.tree(map()); V.test = { left: new Set(ids || map().nodes.filter(n => T.parent[n.id]).map(n => n.id)), got: new Set(), missed: new Set(), ask: '' }; if (!V.test.left.size) { V.test = null; showToast('Add some boxes under your topic first'); } else { map().nodes.forEach(n => { delete n.fold; }); V.mode = 'open'; V.sel = ''; V.q = ''; } V.fitted = ''; paint(); }
 function press(id) {
   if (V.test) { const t = V.test; if (t.ask && t.ask !== id) return showToast('Say if you knew the last one first'); if (t.left.has(id)) { t.left.delete(id); t.ask = id; paint(); const b = document.querySelector('.mm-ask button'); if (b) b.focus({ preventScroll: true }); } return; }
@@ -267,16 +296,23 @@ function press(id) {
 }
 const mark = (id, k) => { V.test[k].add(id); V.test.ask = ''; paint(); const n = map().nodes.find(x => V.test.left.has(x.id)); if (n) focusNode(n.id); };
 function newMap() {
-  const F = HubForm; F.open('New map', [{ k: 'name', l: 'What it\'s about', html: F.inp('name', '', 'text', 'maxlength="60" placeholder="e.g. Costing, or Summer 2027"') }, { k: 'kind', l: 'Start with', html: F.sel('kind', { blank: 'Just that, in the middle', study: 'A study topic, with places for ideas, definitions and examples', hub: 'My whole hub, every section linked' }, 'blank') }],
-    () => { if (!F.need('name', 'Give it a name')) return false; const m = Core.make(F.val('kind'), F.val('name').trim(), pages(), uid); if (F.val('kind') === 'blank') m.nodes[0].link = ''; maps().push(m); V.trail = []; V.map = m.id; V.sel = m.nodes[0].id; V.mode = F.val('kind') === 'hub' ? 'open' : 'edit'; V.undo = []; V.redo = []; V.fitted = ''; }, null, () => paint());
+  const F = HubForm; F.open('New map', [{ k: 'name', l: 'What it\'s about', html: F.inp('name', '', 'text', 'maxlength="60" placeholder="e.g. Costing, or Summer 2027"') }, { k: 'kind', l: 'Start with', html: F.sel('kind', { day: 'A plan for the day: main things, all day, when I have time', blank: 'Just that, in the middle', study: 'A study topic, with places for ideas, definitions and examples', hub: 'My whole hub, every section linked' }, 'day') }],
+    () => { if (!F.need('name', 'Give it a name')) return false; const m = Core.make(F.val('kind'), F.val('name').trim(), pages(), uid); if (F.val('kind') === 'blank') m.nodes[0].link = ''; maps().push(m); V.trail = []; V.map = m.id; V.sel = m.nodes.length ? m.nodes[0].id : ''; V.mode = F.val('kind') === 'hub' ? 'open' : 'edit'; V.undo = []; V.redo = []; V.fitted = ''; }, null, () => paint());
 }
 function rename() { const F = HubForm, m = map(); F.open('Rename this map', [{ k: 'name', l: 'Name', html: F.inp('name', m.name, 'text', 'maxlength="60"') }], () => { if (!F.need('name', 'Give it a name')) return false; m.name = F.val('name').trim(); }, null, () => paint()); }
 function dropMap() { const i = maps().findIndex(m => m.id === map().id), m = maps()[i]; DB.mindMaps.splice(i, 1); save(); V.trail = []; show(maps()[0].id); showToast(`${m.name} deleted`, [['Undo', () => { DB.mindMaps.splice(i, 0, m); save(); show(m.id); }]]); }
 function keys() { HubForm.open('Keyboard shortcuts', [{ html: `<dl class="mm-keys">${[['Arrow keys', 'Move between boxes'], ['Enter', 'Open the section. When editing, add a box beside'], ['Tab', 'When editing, add a box below'], ['F2', 'Rename a box'], ['Space', 'Close or open a branch'], ['Delete', 'Delete a box'], ['Ctrl and Z', 'Undo'], ['E', 'Switch between Use and Edit'], ['/', 'Find a box'], ['0', 'Fit the map on screen'], ['Esc', 'Leave the box you\'re on']].map(([k, l]) => `<div><dt><kbd>${k}</kbd></dt><dd>${l}</dd></div>`).join('')}</dl>` }], () => {}, null, () => {}); const s = document.querySelector('#xp-form [type=submit]'); s.textContent = 'Done'; s.focus(); s.previousElementSibling.hidden = true; s.previousElementSibling.style.display = 'none'; }
 
+function zoneForm(id) {
+  const F = HubForm, z = id ? map().zones.find(x => x.id === id) : null;
+  F.open(z ? 'Edit group' : 'Add a group', [{ k: 'name', l: 'Name', html: F.inp('name', z && z.name, 'text', 'maxlength="40" placeholder="e.g. Weekend"') }, { k: 'place', l: 'Where it sits', html: F.sel('place', { main: 'Main column', below: 'Underneath', side: 'Down the side' }, z ? z.place : 'below') }, { html: `<label class="xp-tick"><input type="checkbox" id="xp-f-daily" ${z && z.daily ? 'checked' : ''}>Tick these off each day. They clear overnight.</label>` }], () => {
+    if (!F.need('name', 'Give it a name')) return false; const o = { name: F.val('name').trim(), place: F.val('place'), daily: F.on('daily') }; V.undo.push(snap()); V.redo = []; const m = map(); if (z) Object.assign(m.zones.find(x => x.id === id), o); else (m.zones = m.zones || []).push(Object.assign({ id: 'z' + uid() }, o)); V.fitted = '';
+  }, z ? () => { V.undo.push(snap()); map().zones = map().zones.filter(x => x.id !== id); V.fitted = ''; showToast(`${z.name} removed. Its boxes are still here.`, [['Undo', () => undo()]]); } : null, () => paint());
+}
 const ACT = {
+  zone: k => zoneForm(k),
   mode: k => { V.mode = k; if (k === 'edit' && !V.sel) V.sel = ''; V.note = ''; paint(); document.querySelector(`[data-act=mode][data-k=${k}]`).focus({ preventScroll: true }); }, fit: () => fit(), zoom: k => zoom(+k), add: () => { V.mode = 'edit'; addUnder(''); }, undo: () => undo(), close: () => { const id = V.sel; V.sel = ''; paint({ focus: id }); }, view: k => { V.view = k; V.fitted = ''; paint(); },
-  layout: k => { change(m => { m.layout = k; }, { quiet: true }); V.view = 'map'; V.fitted = ''; paint(); }, map: k => { V.trail = []; show(k); }, up: () => { const r = V.trail.pop(); show(r.map); focusNode(r.node, true); }, new: newMap, rename, drop: dropMap, keys, test: () => { if (V.test) { V.test = null; V.fitted = ''; paint(); } else quiz(); }, again: () => quiz([...V.test.missed]), got: k => mark(k, 'got'), missed: k => mark(k, 'missed'),
+  layout: k => { change(m => { m.layout = k; if (k === 'zones' && !(m.zones || []).length) m.zones = Core.dayZones(); }, { quiet: true }); V.sel = ''; if (innerWidth > 700 || k !== 'zones') V.view = 'map'; V.fitted = ''; paint(); }, map: k => { V.trail = []; show(k); }, up: () => { const r = V.trail.pop(); show(r.map); focusNode(r.node, true); }, new: newMap, rename, drop: dropMap, keys, test: () => { if (V.test) { V.test = null; V.fitted = ''; paint(); } else quiz(); }, again: () => quiz([...V.test.missed]), got: k => mark(k, 'got'), missed: k => mark(k, 'missed'),
   foldall: () => { const T = Core.tree(map()), any = map().nodes.some(n => n.fold); map().nodes.forEach(n => { if (any) delete n.fold; else if (T.kids[n.id].length && T.parent[n.id]) n.fold = true; }); if (!any && !map().nodes.some(n => n.fold)) T.roots.forEach(r => { if (T.kids[r].length) node(r).fold = true; }); save(); V.fitted = ''; paint(); },
   fold, tick, note: k => { V.note = V.note === k ? '' : k; paint({ focus: k }); }, child: k => addUnder(k), sib: k => { const p = Core.tree(map()).parent[k] || ''; addUnder(p, k); }, loose: k => change(m => Core.under(m, k, ''), { focus: k }), del, tone: k => { change(() => { const n = node(V.sel); if (k) n.tone = k; else delete n.tone; }); document.querySelector(`.mm-tones [data-k="${k}"]`).focus(); },
   fillhub: () => { const h = Core.make('hub', map().name === 'My map' ? 'My hub' : map().name, pages(), uid); change(m => { m.nodes = h.nodes; m.edges = h.edges; }, { quiet: true }); V.mode = 'open'; V.fitted = ''; paint(); },
@@ -295,9 +331,11 @@ const ACT = {
     if (g.pinch) { if (pts.size < 2) return; const [p, q] = [...pts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); zoom(d / g.pinch, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); g.pinch = d; slid = true; return; }
     const [x, y] = at(e), dx = x - g.x, dy = y - g.y; if (!g.on && Math.hypot(dx, dy) < 6) return; if (!g.on) { g.on = slid = true; try { $('mm-stage').setPointerCapture(e.pointerId); } catch (z) {} $('mm-stage').classList.add('grab'); if (g.id) { const T = Core.tree(map()); g.T = T; g.ids = new Set([g.id].concat(Core.below(T, g.id))); V.drag = g; } }
     if (!g.id) { V.x = g.vx + dx; V.y = g.vy + dy; V.moved = true; return view(); }
-    place(g.T, { ids: g.ids, dx: dx / V.z, dy: dy / V.z }); const over = under((x - V.x) / V.z, (y - V.y) / V.z, g.ids); if (over !== g.over) { document.querySelectorAll('.mm-n.over').forEach(z => z.classList.remove('over')); g.over = over; if (over && over !== g.T.parent[g.id]) $('mm-' + over).classList.add('over'); } });
-  const end = e => { if (!pts.delete(e.pointerId)) return; const k = g; if (pts.size) { g = null; return; } g = null; V.drag = null; $('mm-stage').classList.remove('grab'); if (!k || !k.on || !k.id || e.type === 'pointercancel') { if (k && k.id && k.on) paint(); return; }
+    place(g.T, { ids: g.ids, dx: dx / V.z, dy: dy / V.z });
+    if (grouped()) { const wx = (x - V.x) / V.z, wy = (y - V.y) / V.z, z = Object.keys(V.rects).find(k => { const q = V.rects[k]; return wx >= q.x && wx <= q.x + q.w && wy >= q.y && wy <= q.y + q.h; }); if (z !== g.zone) { g.zone = z; document.querySelectorAll('.mm-z').forEach(s => s.classList.toggle('over', s.dataset.zone === z)); } return; } const over = under((x - V.x) / V.z, (y - V.y) / V.z, g.ids); if (over !== g.over) { document.querySelectorAll('.mm-n.over').forEach(z => z.classList.remove('over')); g.over = over; if (over && over !== g.T.parent[g.id]) $('mm-' + over).classList.add('over'); } });
+  const end = e => { if (!pts.delete(e.pointerId)) return; const k = g; setTimeout(() => { slid = false; }, 60); if (pts.size) { g = null; return; } g = null; V.drag = null; $('mm-stage').classList.remove('grab'); if (!k || !k.on || !k.id || e.type === 'pointercancel') { if (k && k.id && k.on) paint(); return; }
     const [x, y] = at(e), dx = (x - k.x) / V.z, dy = (y - k.y) / V.z, p = V.pos[k.id], T = k.T; V.sel = k.id;
+    if (grouped()) { if (k.zone === undefined) return paint({ focus: k.id }); const z = (map().zones || []).find(q => q.id === k.zone), two = !z || z.place === 'below', cx = p.x + p.w / 2 + dx, cy = p.y + p.h / 2 + dy, l = Core.inZone(map(), z || null).filter(n => n.id !== k.id), at = l.filter(n => { const q = V.pos[n.id], qy = q.y + q.h / 2; return two && Math.abs(qy - cy) < q.h / 2 ? q.x + q.w / 2 < cx : qy < cy; }).length; return change(m => Core.toZone(m, k.id, z ? z.id : '', at), { focus: k.id }); }
     if (k.over && k.over !== T.parent[k.id]) { change(m => { Core.under(m, k.id, k.over); if (m.layout === 'free') k.ids.forEach(i => { const n = node(i); if (typeof n.x === 'number') { n.x = Math.round(n.x + dx + 40); n.y = Math.round(n.y + dy + 40); } }); }, { focus: k.id }); return showToast(`${node(k.id).text} is now under ${node(k.over).text}`, [['Undo', () => undo()]]); }
     if (map().layout === 'free') return change(() => { k.ids.forEach(i => { const n = node(i); n.x = Math.round(n.x + dx); n.y = Math.round(n.y + dy); }); }, { focus: k.id });
     const down = map().layout === 'down', mid = down ? p.x + p.w / 2 + dx : p.y + p.h / 2 + dy, sib = (T.parent[k.id] ? T.kids[T.parent[k.id]] : T.roots).filter(i => i !== k.id && V.pos[i] && V.pos[i].dir === p.dir), all = (T.parent[k.id] ? T.kids[T.parent[k.id]] : T.roots).filter(i => i !== k.id), next = sib.find(i => (down ? V.pos[i].x + V.pos[i].w / 2 : V.pos[i].y + V.pos[i].h / 2) > mid), to = next ? all.indexOf(next) : sib.length ? all.indexOf(sib[sib.length - 1]) + 1 : all.length;
@@ -307,7 +345,7 @@ const ACT = {
   r.addEventListener('input', e => { const i = e.target.id; if (i === 'mm-edit') sizeEdit(); else if (i === 'mm-find') { V.q = e.target.value; V.hit = 0; paint(); const h = Core.find(map(), V.q)[0], f = $('mm-find'); if (h && V.pos[h] && V.view === 'map') { focusNode(h); f.focus(); } } });
   r.addEventListener('change', e => { const i = e.target.id, v = e.target.value, n = node(V.sel); if (!n) return;
     if (i === 'mm-text') change(() => { n.text = v.trim(); }); else if (i === 'mm-note') change(() => { if (v.trim()) n.note = v.trim(); else delete n.note; }); else if (i === 'mm-todo') { change(() => { if (e.target.checked) n.todo = 'open'; else delete n.todo; }); $('mm-todo').focus(); } else if (i === 'mm-url') change(() => { n.link = 'url:' + v.trim(); });
-    else if (i === 'mm-link') { change(() => { if (v === '*') delete n.link; else n.link = v === 'url' ? 'url:' : v; }); ($('mm-url') || $('mm-link')).focus(); } else if (i === 'mm-join' && v) { change(m => Core.join(m, n.id, v)); $('mm-join').focus(); } });
+    else if (i === 'mm-link') { change(() => { if (v === '*') delete n.link; else n.link = v === 'url' ? 'url:' : v; }); ($('mm-url') || $('mm-link')).focus(); } else if (i === 'mm-zone') { change(m => Core.toZone(m, n.id, v)); $('mm-zone').focus(); } else if (i === 'mm-join' && v) { change(m => Core.join(m, n.id, v)); $('mm-join').focus(); } });
   r.addEventListener('focusout', e => { if (e.target.id === 'mm-edit' && V.edit) setTimeout(() => { if (V.edit && $('mm-edit') && document.activeElement !== $('mm-edit')) commit(); }, 0); });
   document.addEventListener('keydown', e => {
     if (currentPageId !== 'c-mindmap' || document.querySelector('.modal-overlay.open')) return; const a = document.activeElement, id = a && a.classList.contains('mm-n') ? a.dataset.id : '', box = a && a.matches('input,textarea,select'), ed = V.mode === 'edit' && !V.test, stop = () => e.preventDefault();
@@ -318,7 +356,7 @@ const ACT = {
     if (e.key === '/') { stop(); const f = $('mm-find'); return f && f.focus(); } if (e.key === '0') return fit(); if (e.key === '+' || e.key === '=') return zoom(1.25); if (e.key === '-') return zoom(.8); if (e.key.toLowerCase() === 'e' && !V.test) { V.mode = V.mode === 'edit' ? 'open' : 'edit'; if (id) V.sel = id; return paint(id ? { focus: id } : undefined); }
     if (!id) { if (/^Arrow/.test(e.key) && a && a.id === 'mm-stage') { const f = Object.keys(V.pos)[0]; if (f) { stop(); focusNode(f); } } return; }
     if (e.key === 'Enter') { stop(); return ed ? ACT.sib(id) : press(id); } if (e.key === ' ') { stop(); return V.test ? press(id) : Core.tree(map()).kids[id].length ? fold(id) : node(id).todo ? tick(id) : undefined; }
-    if (ed && e.key === 'Tab' && !e.shiftKey) { stop(); return addUnder(id); } if (ed && e.key === 'F2') { stop(); return start(id); } if (ed && (e.key === 'Delete' || e.key === 'Backspace')) { stop(); return del(id); }
+    if (ed && e.key === 'Tab' && !e.shiftKey) { stop(); return grouped() ? ACT.sib(id) : addUnder(id); } if (ed && e.key === 'F2') { stop(); return start(id); } if (ed && (e.key === 'Delete' || e.key === 'Backspace')) { stop(); return del(id); }
     if (/^Arrow/.test(e.key)) { stop(); if (V.view === 'list') { const l = [...document.querySelectorAll('#mm-outline .mm-n')], k = l.indexOf(a) + (e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0); if (l[k]) focusNode(l[k].dataset.id); return; }
       const p = V.pos[id], c = [p.x + p.w / 2, p.y + p.h / 2], [ax, s] = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 1], ArrowUp: [1, -1] }[e.key]; let best = '', far = 1e9; Object.entries(V.pos).forEach(([k, q]) => { const d = [q.x + q.w / 2 - c[0], q.y + q.h / 2 - c[1]], along = d[ax] * s, off = Math.abs(d[1 - ax]); if (k === id || along < 8) return; const w = along + off * 2; if (w < far) { far = w; best = k; } }); if (best) { if (ed) { V.sel = best; paint({ focus: best }); } else focusNode(best); } }
   });

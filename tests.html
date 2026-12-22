@@ -30,7 +30,7 @@
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
 <script src="goals.js?v=1"></script>
-<script src="mindmap.js?v=1"></script>
+<script src="mindmap.js?v=2"></script>
 <script src="review.js?v=7"></script>
 <script>
 const out = document.getElementById('out');
@@ -623,6 +623,13 @@ run('mind map', () => {
   X.join(e, 'a', 'c'); eq('deleting takes the branch and its lines', [X.remove(e, 'b'), e.nodes.map(x => x.id), e.edges.length], [2, ['r', 'c', n], 2]);
   eq('find looks in names and notes', X.find({ nodes: [{ id: '1', text: 'Costing' }, { id: '2', text: 'x', note: 'marginal costing' }, { id: '3', text: 'y' }] }, ' cost '), ['1', '2']);
   const h = X.make('hub', 'Hub', pages, uid), st = X.make('study', 'Costing test', pages, uid); eq('ready-made maps', [h.nodes.length, X.tree(h).roots.length, X.target(h.nodes.find(x => x.text === 'Money'), pages), st.nodes.length, X.target(X.add(st, st.nodes[0].id, 'Exam essay', uid), pages)], [11, 1, 'p:money', 6, '']);
+  const dz = { id: 'd', layout: 'zones', zones: X.dayZones(), nodes: [['a', 'main'], ['b', 'main'], ['c', 'main'], ['d', 'all'], ['e', 'all'], ['f', 'later'], ['g', 'later'], ['h']].map(([id, zone]) => ({ id, text: id, zone })), edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'd' }] }, zi = z => X.inZone(dz, z ? { id: z } : null).map(n => n.id);
+  eq('in groups, lines mean nothing', [X.tree(dz).roots.length, X.below(X.tree(dz), 'a')], [8, []]); eq('who is in each group', ['main', 'all', 'later', ''].map(zi), [['a', 'b', 'c'], ['d', 'e'], ['f', 'g'], ['h']]);
+  const pz = X.panels(dz, () => ({ w: 200, h: 60 })), inside = (b, r) => b.x >= r.x && b.y >= r.y && b.x + b.w <= r.x + r.w && b.y + b.h <= r.y + r.h; eq('every box sits inside its own group, and none overlap', [dz.nodes.every(n => inside(pz.pos[n.id], pz.rects[n.zone || ''])), clash(pz.pos), clash(pz.rects)], [true, false, false]);
+  eq('main on the left, all day under it, the rest down the side, finishing level', [pz.rects.main.x, pz.rects.all.y > pz.rects.main.y + pz.rects.main.h - 1, pz.rects.later.x > pz.rects.main.w, pz.rects.later.y, Math.round(pz.rects.later.y + pz.rects.later.h) === Math.round(pz.rects[''].y + pz.rects[''].h)], [0, true, true, 0, true]);
+  X.toZone(dz, 'f', 'main', 1); eq('moved into another group, in place', [zi('main'), zi('later')], [['a', 'f', 'b', 'c'], ['g']]); X.toZone(dz, 'c', 'main', 0); eq('reordered in its group', zi('main'), ['c', 'a', 'f', 'b']); X.toZone(dz, 'g', ''); eq('or in none', zi(''), ['h', 'g']);
+  const nz = X.add(dz, '', 'x', uid, 'a').id; eq('a new box joins the group of the one beside it', zi('main'), ['c', 'a', nz, 'f', 'b']); eq('or the main group', X.add(dz, '', 'y', uid).zone, 'main'); eq('deleting one leaves the ones it had lines to', [X.remove(dz, 'a'), zi('all')], [1, ['d', 'e']]);
+  eq('a day plan starts empty, ready to fill', [X.make('day', 'Day', pages, uid).nodes.length, X.make('day', 'Day', pages, uid).zones.map(z => z.place), Object.keys(X.panels(X.make('day', 'Day', pages, uid), size).rects)], [0, ['main', 'below', 'side'], ['main', 'all', 'later']]);
   eq('nothing at all', [X.load({})[0].nodes, X.tree(X.load({})[0]).roots, Object.keys(X.layout(X.load({})[0], X.tree(X.load({})[0]), size, 'both'))], [[], [], []]);
 });
 run('goals', () => {
