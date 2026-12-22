@@ -26,7 +26,8 @@
 <script src="where.js?v=4"></script>
 <script src="essays.js?v=1"></script>
 <script src="calendar.js?v=1"></script>
-<script src="experiences.js?v=2"></script>
+<script src="art.js?v=1"></script>
+<script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
 <script src="goals.js?v=1"></script>
 <script src="review.js?v=7"></script>
@@ -651,6 +652,14 @@ run('experiences', () => {
   eq('to book: late first, undated last, finished trips left out', X.toBook({ trips: [trip, old] }, day).map(r => [r.b.id, r.late, r.left]), [['c', true, -6], ['b', false, 23], ['d', false, null]]);
   const db = { trips: [trip, old, { id: 'i', title: 'Lisbon someday', startDate: '' }], experiences: [{ id: '1', title: 'Party', status: 'plan', date: '2026-12-19' }, { id: '2', title: 'Gig', status: 'plan', date: '2027-01-05', time: '20:00' }, { id: '3', title: 'Climbing', status: 'plan', date: '' }, { id: '4', title: 'Dinner', status: 'went', date: '2026-12-02', stretch: true }, { id: '5', title: 'Night out', status: 'went', date: '2026-11-20' }, { id: '6', title: 'Skipped', status: 'skip', date: '2026-12-01' }] };
   const F = X.feed(db, day);
+  const pic = (title, o) => { const p = X.picture(Object.assign({ title }, o)); return [p.kind, p.colours]; };
+  eq('a picture that suits the place', ['Vienna weekend', 'Chicago', 'Madrid 2026', 'Skiing in Andorra', 'Tenerife', 'Split and Dubrovnik', 'Cardiff match', 'Campus visit'].map(x => pic(x)[0]), ['oldtown', 'metro', 'cathedral', 'mountains', 'beach', 'coast', 'castle', 'campus']);
+  eq('the first place named wins, then the places you\'ll visit', [pic('Paris then Tenerife')[0], pic('Summer', { places: [{ name: 'Kotor' }] })[0], pic('Paris', { scene: 'beach' })[0]], ['cathedral', 'coast', 'beach']);
+  eq('somewhere unknown always gets the same one', [pic('Xyzzy')[0] === pic('Xyzzy')[0], XpArt.scenes.includes(pic('Xyzzy')[0]), XpArt.scenes.includes(pic('')[0])], [true, true, true]);
+  eq('snow at Christmas, but not on a beach', [pic('Vienna', { startDate: '2026-12-20' })[1], X.picture({ title: 'Vienna', startDate: '2026-12-20' }).snow, pic('Tenerife', { startDate: '2026-12-20' })[1], pic('Vienna', { startDate: '2027-03-20' })[1]], ['winter', true, 'day', 'rose']);
+  eq('every picture draws in every colour', XpArt.scenes.flatMap(k => Object.keys(XpArt.palettes).map(c => XpArt.scene(k, c, true))).filter(x => /NaN|undefined/.test(x) || !x.startsWith('<svg')).length + Object.keys(X.KINDS).filter(k => /NaN|undefined/.test(XpArt.ticket(k))).length, 0);
+  eq('going out, or trying something', Object.keys(X.KINDS).map(X.group), ['out', 'out', 'out', 'out', 'new', 'new', 'new', 'new']);
+  eq('what to book, trip by trip, most urgent first', X.bookGroups({ trips: [{ id: 'q', startDate: '2027-05-01', bookings: [{ id: 'm', status: 'todo', bookBy: '2027-01-02' }] }, trip, old] }, day).map(g => [g.trip.id, g.rows.map(r => r.b.id), g.late]), [['t', ['c', 'b', 'd'], 1], ['q', ['m'], 0]]);
   eq('did you go: plans whose day has passed', F.check.map(x => x.id), ['1']);
   eq('coming up mixes trips and plans by date', F.coming.map(c => c.trip ? c.trip.id : c.x.id), ['2', 't']);
   eq('ideas have no date', F.ideas.map(v => v.id), ['3', 'i']);

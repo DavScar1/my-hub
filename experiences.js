@@ -20,9 +20,34 @@ const BOOK = {
   other: { name: 'Other', first: '', weeks: [0, 0], why: '' },
 };
 
+// Which picture suits a place. Anything unknown gets one of the town pictures, always the same one.
+const PLACE = [
+  ['campus', /\b(university|college|campus|rally|homecoming|notre dame|oxford|cambridge|harvard|yale)\b/i],
+  ['castle', /\b(edinburgh|scotland|glasgow|inverness|cardiff|wales|kilkenny|luxembourg|transylvania|castle)\b/i],
+  ['mountains', /\b(ski\w*|snowboard\w*|hik\w+|trek\w*|mountains?|alps|dolomites|andorra|switzerland|austria|innsbruck|chamonix|norway|iceland|nepal|peru|georgia|tbilisi|armenia|azerb\w*|baku|slovenia|patagonia|tatras|zakopane)\b/i],
+  ['coast', /\b(amalfi|positano|sorrento|capri|naples|napoli|italy|sicily|calabria|cinque terre|croatia|dubrovnik|split|montenegro|kotor|malta|madeira|santorini|lake como)\b/i],
+  ['beach', /\b(beach|island|sun holiday|cannes|nice|riviera|zante|zakynthos|corfu|crete|kos|rhodes|mykonos|ibiza|m[ae]jorca|mallorca|menorca|tenerife|lanzarote|canar\w+|malaga|marbella|algarve|albufeira|magaluf|ayia napa|cyprus|bali|phuket|thailand|hawaii|miami|cancun|dubai|turkey|antalya)\b/i],
+  ['cathedral', /\b(milan\w*|barcelona|paris|rome|roma|florence|cologne|seville|madrid|reims|vatican|valencia|lisbon|porto)\b/i],
+  ['oldtown', /\b(prague|praha|vienna|budapest|krak[oó]w|riga|tallinn|vilnius|bruges|munich|copenhagen|stockholm|warsaw|gdansk|bratislava|ljubljana|dresden|dublin|galway|belfast)\b/i],
+  ['metro', /\b(london|new york|nyc|chicago|boston|tokyo|osaka|seoul|hong kong|singapore|berlin|amsterdam|los angeles|toronto|manchester|liverpool|frankfurt)\b/i],
+];
+const COLOURS = { campus: 'dusk', castle: 'night', mountains: 'field', coast: 'dusk', beach: 'day', cathedral: 'rose', oldtown: 'rose', metro: 'night' };
+// Three kinds of thing on the page: trips, going out, and trying something.
+const OUT = ['out', 'party', 'together', 'event'];
+
 // The parts that only read data, kept apart so they can be tested.
 const Core = {
   KINDS, BOOK, addDays, days,
+  group: kind => OUT.includes(kind) ? 'out' : 'new',
+  // The picture for a trip: the one you chose, or the first place it recognises in the name, then in the places you'll go.
+  picture(t) {
+    const find = s => { let best = null, at = 1e9; PLACE.forEach(([k, re]) => { const m = String(s || '').match(re); if (m && m.index < at) { best = k; at = m.index; } }); return best; };
+    const any = ['oldtown', 'cathedral', 'metro'], h = [...String(t.title || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), kind = t.scene || find(t.title) || find((t.places || []).map(p => p.name).join(', ')) || any[h % 3];
+    const m = t.startDate ? +t.startDate.slice(5, 7) : 0, cold = m === 12 || m === 1;
+    return { kind, colours: cold && kind !== 'beach' ? 'winter' : COLOURS[kind] || 'rose', snow: cold && kind !== 'beach' };
+  },
+  // What's left to book, trip by trip, the most urgent trip first.
+  bookGroups(db, day) { const g = new Map(); Core.toBook(db, day).forEach(r => { if (!g.has(r.trip)) g.set(r.trip, { trip: r.trip, rows: [], late: 0 }); const x = g.get(r.trip); x.rows.push(r); x.late += +r.late; }); return [...g.values()]; },
   // Summer holidays and Christmas cost more and sell out sooner.
   peak: ds => { const m = +ds.slice(5, 7), d = +ds.slice(8, 10); return m >= 6 && m <= 8 || (m === 12 && d >= 15) || (m === 1 && d <= 6); },
   // When to book something for a trip leaving on `start`. Never earlier than today.
@@ -73,29 +98,50 @@ const who = t => !t.companions ? '' : /^(just me|me|solo|alone|on my own)$/i.tes
 const xs = () => DB.experiences || (DB.experiences = []);
 const trip = id => (DB.trips || []).find(t => t.id === id);
 const V = { trip: '', more: {}, focus: '' };
+const art = t => { const p = Core.picture(t); return XpArt.scene(p.kind, p.colours, p.snow); }, ink = t => XpArt.ink(Core.picture(t).colours);
 
 const dateBox = ds => ds ? `<span class="xp-d"><b>${+ds.slice(8, 10)}</b>${fmt(ds, { month: 'short' })}</span>` : `<span class="xp-d xp-d0">${icon('lightbulb')}</span>`;
-function list(id, rows, show, html) { const all = V.more[id] || rows.length <= show + 1; return `<ul class="xp-list">${(all ? rows : rows.slice(0, show)).map(html).join('')}</ul>${all ? '' : `<button type="button" class="xp-link" data-act="more" data-k="${id}">Show ${rows.length - show} more</button>`}`; }
-const tripRow = (t, day) => { const s = Core.sum(t), st = Core.state(t, day), late = s.next && s.next.bookBy < day;
-  return `<li><button type="button" class="xp-row" data-act="trip" data-k="${esc(t.id)}">${dateBox(t.startDate)}<span class="xp-t"><b>${esc(t.title)}</b><small>${esc([range(t), who(t)].filter(Boolean).join(', '))}</small>${s.total && st !== 'done' ? `<span class="xp-strip" aria-hidden="true">${(t.bookings || []).map(b => `<i class="${b.status === 'booked' ? 'on' : ''}"></i>`).join('')}</span><small class="${late ? 'bad' : ''}">${s.booked} of ${s.total} booked${s.next ? `. ${late ? 'Late: ' : 'Next: '}${esc(s.next.title)}${s.next.bookBy ? ' by ' + fmt(s.next.bookBy) : ''}` : ''}</small>` : st === 'done' ? `<small>${esc((t.places || []).map(p => p.name).join(', '))}</small>${t.reflect ? `<span class="xp-q">${esc(t.reflect)}</span>` : ''}` : ''}</span><span class="xp-r">${st === 'now' ? 'Now' : st === 'soon' ? when(t.startDate) : ''}${t.stretch ? '<small>Out of comfort zone</small>' : ''}</span></button></li>`; };
 const xpRow = (x, day) => `<li><button type="button" class="xp-row" data-act="edit" data-k="${esc(x.id)}">${dateBox(x.date)}<span class="xp-t"><b>${esc(x.title)}</b><small>${esc([KINDS[x.kind], x.time, x.with ? 'with ' + x.with : '', x.place].filter(Boolean).join(', '))}</small>${x.status === 'went' && x.reflect ? `<span class="xp-q">${esc(x.reflect)}</span>` : ''}</span><span class="xp-r">${x.status === 'plan' && x.date ? when(x.date) : ''}${x.stretch ? '<small>Out of comfort zone</small>' : ''}</span></button></li>`;
-const any = (it, day) => it.trip ? tripRow(it.trip, day) : xpRow(it.x, day);
+// Pictures for things to try, from a word in the name.
+const TRY = [['chef-hat', /cook|bak|kitchen|food|recipe/i], ['mountain', /climb|boulder|hik|mountain|trek/i], ['dumbbell', /gym|flip|gymnast|box|martial|judo|train|fitness|lift/i], ['briefcase', /start.?up|business|entrepreneur|pitch|network/i], ['music', /music|guitar|piano|sing|dj|dance|dancing/i], ['palette', /art|paint|draw|pottery|ceramic|craft/i], ['book-open', /read|book|language|course|learn|chess|debat/i], ['handshake', /volunteer|charity|help/i], ['sun', /surf|swim|sea|sail|kayak|outdoor|camp/i], ['users', /club|society|meet/i]];
+const tryIcon = x => (TRY.find(([, re]) => re.test(x.title)) || [x.kind === 'sport' ? 'dumbbell' : x.kind === 'solo' ? 'compass' : 'sprout'])[0];
+const tint = x => [...x.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % 5;
+const low1 = s => s.charAt(0).toLowerCase() + s.slice(1);
+const span = t => t.startDate ? `${fmt(t.startDate)}${t.endDate && t.endDate !== t.startDate ? ' to ' + fmt(t.endDate) : ''}` : 'No dates yet';
+const progress = t => { const s = Core.sum(t); return s.total ? `<span class="xp-strip" aria-hidden="true">${(t.bookings || []).map(b => `<i class="${b.status === 'booked' ? 'on' : ''}"></i>`).join('')}</span><small>${s.booked === s.total ? 'All booked' : `${s.booked} of ${s.total} booked`}</small>` : ''; };
+function banner(t, day, page) {
+  const st = Core.state(t, day), n = st === 'now' ? days(day, t.endDate || t.startDate) : t.startDate ? days(day, t.startDate) : null;
+  const count = st === 'now' ? (n === 0 ? ['Last', 'day'] : [n, n === 1 ? 'day left' : 'days left']) : st === 'soon' ? [n, n === 1 ? 'day to go' : 'days to go'] : null;
+  return `${art(t)}<span class="xp-ban-t">${page ? `<h2 tabindex="-1" id="xp-h">${esc(t.title)}</h2>` : `<b>${esc(t.title)}</b>`}<span>${esc([st === 'now' ? 'You\'re there now' : '', st === 'now' ? 'until ' + fmt(t.endDate || t.startDate) : range(t), low1(who(t))].filter(Boolean).join(', '))}</span></span>${count ? `<span class="xp-count"><b>${count[0]}</b>${count[1]}</span>` : ''}`;
+}
+const poster = (t, day) => `<li><button type="button" class="xp-poster" data-act="trip" data-k="${esc(t.id)}"><span class="xp-print" style="color:${ink(t)}">${art(t)}<b>${esc(t.title)}</b></span><span class="xp-cap"><span>${esc(span(t))}</span><small>${esc([t.startDate ? when(t.startDate) : '', low1(who(t))].filter(Boolean).join(', '))}</small>${progress(t)}</span></button></li>`;
+const stamp = t => `<li><button type="button" class="xp-stamp" data-act="trip" data-k="${esc(t.id)}"><i><span>${art(t)}</span></i><b>${esc(t.title.replace(/\s+(19|20)\d\d$/, ''))}</b><small>${esc(fmt(t.startDate, { month: 'short', year: 'numeric' }))}${t.stretch ? ', comfort zone' : ''}</small></button></li>`;
+const ticket = x => `<li><button type="button" class="xp-ticket" style="--c:${XpArt.tone(x.kind)}" data-act="edit" data-k="${esc(x.id)}"><span class="xp-stub">${x.date ? `<small>${fmt(x.date, { weekday: 'short' })}</small><b>${+x.date.slice(8, 10)}</b><small>${fmt(x.date, { month: 'short' })}</small>` : '<small>Any</small><small>night</small>'}</span><span class="xp-tbody"><small>${esc(KINDS[x.kind])}</small><b>${esc(x.title)}</b><small>${esc([x.time, x.with ? 'with ' + x.with : '', x.place].filter(Boolean).join(', ') || (x.date ? '' : 'No date yet'))}</small>${x.date ? `<small>${when(x.date)}</small>` : ''}</span>${XpArt.ticket(x.kind)}</button></li>`;
+const badge = x => `<li><button type="button" class="xp-badge t${tint(x)} ${x.status === 'went' ? 'done' : x.date ? 'set' : ''}" data-act="edit" data-k="${esc(x.id)}"><span>${icon(tryIcon(x))}</span><b>${esc(x.title)}</b><small>${x.status === 'went' ? (x.date ? 'Done ' + fmt(x.date) : 'Done') : x.date ? `${fmt(x.date)}, ${when(x.date).toLowerCase()}` : 'Not yet'}</small></button></li>`;
+const head = (t, n, act, label) => `<div class="xp-sh"><h3>${t}${n ? `<span>${n}</span>` : ''}</h3><button type="button" class="xp-link" data-act="${act}">${label}</button></div>`;
+
+// One line until you open it, so what's due next is never hidden. Inside, it's trip by trip.
+function toBook(day) {
+  const G = Core.bookGroups(DB, day); if (!G.length) return ''; const all = G.flatMap(g => g.rows), late = all.filter(r => r.late).length, on = !!V.more.book, nx = all[0], low = s => s.charAt(0).toLowerCase() + s.slice(1);
+  const row = r => `<li class="xp-book${r.late ? ' late' : ''}"><label><input type="checkbox" data-booked="${esc(r.b.id)}" data-trip="${esc(r.trip.id)}"><span class="xp-t"><b>${esc(r.b.title || BOOK[r.b.kind].name)}</b><small>${r.b.bookBy ? (r.late ? `Was due ${fmt(r.b.bookBy)}` : `Book by ${fmt(r.b.bookBy)}, ${when(r.b.bookBy).toLowerCase()}`) : 'No date to book by'}</small></span></label></li>`;
+  return `<section class="xp-tb"><h3><button type="button" class="xp-tb-h" aria-expanded="${on}" aria-controls="xp-tb-b" data-act="more" data-k="book">${icon('chevron-right')}<b>${N(all.length, 'thing')} to book</b><span class="${late || nx.left != null && nx.left <= 3 ? 'bad' : ''}">${late ? `${late} late` : nx.b.bookBy ? `Next: ${esc(nx.trip.title)}, ${esc(low(nx.b.title))} by ${fmt(nx.b.bookBy)}` : ''}</span></button></h3>
+    <div id="xp-tb-b" ${on ? '' : 'hidden'}>${on ? G.map((g, i) => { const k = 'bk' + g.trip.id, open = V.more[k] === undefined ? i === 0 : V.more[k], n = g.rows[0].b.bookBy; return `<div class="xp-tb-g"><h4><button type="button" aria-expanded="${open}" aria-controls="xp-tb-${esc(g.trip.id)}" data-act="bookgroup" data-k="${esc(g.trip.id)}">${icon('chevron-right')}<span class="xp-thumb">${art(g.trip)}</span><b>${esc(g.trip.title)}</b><small class="${g.late ? 'bad' : ''}">${g.late ? `${g.late} late` : `${g.rows.length} left${n ? ', next by ' + fmt(n) : ''}`}</small></button></h4><ul class="xp-list" id="xp-tb-${esc(g.trip.id)}" ${open ? '' : 'hidden'}>${open ? g.rows.map(row).join('') : ''}</ul></div>`; }).join('') : ''}</div></section>`;
+}
+function fold(k, label, n, body) { const on = !!V.more[k]; return n ? `<div class="xp-fold"><h4><button type="button" aria-expanded="${on}" aria-controls="xp-f${k}" data-act="more" data-k="${k}">${icon('chevron-right')}${label}<span>${n}</span></button></h4><div id="xp-f${k}" ${on ? '' : 'hidden'}>${on ? body() : ''}</div></div>` : ''; }
 
 function home() {
-  const day = today(), F = Core.feed(DB, day), S = Core.stats(DB, day), B = Core.toBook(DB, day);
-  const book = r => `<li class="xp-book${r.late ? ' late' : ''}"><label><input type="checkbox" data-booked="${esc(r.b.id)}" data-trip="${esc(r.trip.id)}"><span class="xp-t"><b>${esc(r.b.title || BOOK[r.b.kind].name)}</b><small>${esc(r.trip.title)}${r.b.bookBy ? `. ${r.late ? `Was due ${fmt(r.b.bookBy)}` : `Book by ${fmt(r.b.bookBy)}, ${when(r.b.bookBy).toLowerCase()}`}` : ''}</small></span></label><button type="button" class="xp-link" data-act="trip" data-k="${esc(r.trip.id)}">Open trip</button></li>`;
-  const done = F.done, years = [...new Set(done.map(d => d.date.slice(0, 4) || 'Undated'))];
-  root().innerHTML = `<div class="page-header xp-head"><div><h2>Experiences</h2><p>Trips, nights out and new things, and how they went</p></div><div class="xp-btns"><button type="button" class="btn btn-secondary" data-act="newtrip">Plan a trip</button><button type="button" class="btn btn-primary" data-act="new">Add an experience</button></div></div>
-    <dl class="xp-stats"><div><dt>This month</dt><dd>${S.month}</dd><dd class="s">${S.last} last month</dd></div><div><dt>This year</dt><dd>${S.year}</dd><dd class="s">${N(S.trips, 'trip')}</dd></div><div><dt>Out of your comfort zone</dt><dd>${S.stretch}</dd><dd class="s">this year</dd></div></dl>
+  const day = today(), F = Core.feed(DB, day), S = Core.stats(DB, day), is = g => i => i.x && Core.group(i.x.kind) === g, nights = F.coming.filter(is('out')).map(i => i.x).concat(F.ideas.filter(v => v.startDate === undefined && Core.group(v.kind) === 'out'));
+  const trips = F.coming.filter(i => i.trip).map(i => i.trip), next = trips[0], rest = trips.slice(1).concat(F.ideas.filter(v => v.startDate !== undefined)), been = F.done.filter(i => i.trip).map(i => i.trip), past = F.done.filter(is('out')).map(i => i.x);
+  const tries = F.coming.filter(is('new')).map(i => i.x).concat(F.ideas.filter(v => v.startDate === undefined && Core.group(v.kind) === 'new'), F.done.filter(is('new')).map(i => i.x));
+  root().innerHTML = `<div class="page-header xp-head"><div><h2>Experiences</h2><p>${S.year ? `${N(S.year, 'thing')} done this year${S.trips ? `, ${S.trips} of them ${S.trips === 1 ? 'a trip' : 'trips'}` : ''}${S.stretch ? `, and ${S.stretch} out of your comfort zone` : ''}` : 'Trips, nights out and new things, and how they went'}</p></div><div class="xp-btns"><button type="button" class="btn btn-secondary" data-act="newtrip">Plan a trip</button><button type="button" class="btn btn-primary" data-act="new">Add an experience</button></div></div>
+    ${next ? `<button type="button" class="xp-ban" style="color:${ink(next)}" data-act="trip" data-k="${esc(next.id)}">${banner(next, day)}</button>` : ''}
     ${F.check.length ? `<section class="xp-sec"><h3>Did you go?</h3><ul class="xp-list xp-box">${F.check.map(x => `<li class="xp-check"><span class="xp-t"><b>${esc(x.title)}</b><small>${esc([KINDS[x.kind], fmt(x.date, { weekday: 'long', day: 'numeric', month: 'short' })].filter(Boolean).join(', '))}</small></span><span class="xp-btns"><button type="button" class="btn btn-primary btn-sm" data-act="went" data-k="${esc(x.id)}">I went</button><button type="button" class="btn btn-secondary btn-sm" data-act="skip" data-k="${esc(x.id)}">I didn't</button></span></li>`).join('')}</ul></section>` : ''}
-    ${B.length ? `<section class="xp-sec"><h3>To book</h3><div class="xp-box">${list('book', B, 5, book)}</div></section>` : ''}
-    <section class="xp-sec"><h3>Coming up</h3>${F.coming.length ? `<div class="xp-box">${list('coming', F.coming, 8, it => any(it, day))}</div>` : '<p class="xp-none">Nothing planned. Add a night out, a get-together or a trip.</p>'}</section>
-    <section class="xp-sec"><h3>Ideas</h3><form class="xp-add" id="xp-idea"><input type="text" id="xp-idea-t" maxlength="140" aria-label="Something you want to do" placeholder="Something you'd like to do, like a trip on your own or a cooking class"><button type="submit" class="btn btn-secondary">Add</button></form>
-      ${F.ideas.length ? `<div class="xp-box">${list('ideas', F.ideas.map(v => v.startDate !== undefined ? { trip: v } : { x: v }), 6, it => any(it, day))}</div>` : ''}</section>
-    <section class="xp-sec"><h3>Done</h3>${done.length ? years.map(y => { const rows = done.filter(d => (d.date.slice(0, 4) || 'Undated') === y), k = 'y' + y, on = y === years[0] ? !V.more['shut' + k] : V.more[k];
-      return `<div class="xp-year"><h4><button type="button" aria-expanded="${!!on}" data-act="${y === years[0] ? 'shut' : 'more'}" data-k="${y === years[0] ? 'shut' + k : k}">${icon('chevron-right')}${y}<span>${rows.length}</span></button></h4>${on ? `<div class="xp-box">${rows.map(it => any(it, day)).join('')}</div>` : ''}</div>`; }).join('') : '<p class="xp-none">What you\'ve done shows here, with how it went.</p>'}</section>`;
-  // the year list wraps rows in <li>, so give it a list
-  root().querySelectorAll('.xp-year .xp-box').forEach(b => { b.innerHTML = `<ul class="xp-list">${b.innerHTML}</ul>`; });
+    ${toBook(day)}
+    <section class="xp-sec" id="xp-trips">${head('Trips', trips.length, 'newtrip', 'Plan a trip')}${rest.length ? `<ul class="xp-posters">${rest.map(t => poster(t, day)).join('')}</ul>` : next ? '' : '<p class="xp-none">No trips planned. Each one gets its own poster and a list of what to book.</p>'}
+      ${been.length ? `<h4 class="xp-h4">Been there</h4><ul class="xp-stamps">${been.map(stamp).join('')}</ul>` : ''}</section>
+    <section class="xp-sec" id="xp-out">${head('Going out', nights.length, 'newout', 'Add a night out')}${nights.length ? `<ul class="xp-tickets">${nights.map(ticket).join('')}</ul>` : '<p class="xp-none">Nothing on. Add a party, a gig or a night with friends.</p>'}${fold('nights', 'Past nights', past.length, () => `<ul class="xp-list xp-box">${past.map(x => xpRow(x, day)).join('')}</ul>`)}</section>
+    <section class="xp-sec" id="xp-new">${head('New things', tries.length, 'newtry', 'Add with details')}<form class="xp-add" id="xp-idea"><input type="text" id="xp-idea-t" maxlength="140" aria-label="Something you want to try" placeholder="Something you'd like to try, like a cooking class"><button type="submit" class="btn btn-secondary">Add</button></form>${tries.length ? `<ul class="xp-badges">${tries.map(badge).join('')}</ul>` : ''}</section>`;
+  if (V.focus) { const f = root().querySelector(V.focus) || root().querySelector('.xp-tb-h'); V.focus = ''; if (f) f.focus({ preventScroll: true }); }
 }
 
 function tripPage() {
@@ -105,7 +151,7 @@ function tripPage() {
   const brow = b => { const late = b.status !== 'booked' && b.bookBy && b.bookBy < day, why = (BOOK[b.kind] || BOOK.other).why;
     return `<li class="xp-book${late ? ' late' : ''}${b.status === 'booked' ? ' on' : ''}"><label><input type="checkbox" data-booked="${esc(b.id)}" data-trip="${esc(t.id)}" ${b.status === 'booked' ? 'checked' : ''}><span class="xp-t"><b>${esc(b.title || BOOK[b.kind].name)}</b><small>${esc(b.status === 'booked' ? ['Booked', b.when ? fmt(b.when) + (b.time ? ' ' + b.time : '') : '', b.ref ? 'ref ' + b.ref : ''].filter(Boolean).join(', ') : b.bookBy ? (late ? `Was due ${fmt(b.bookBy)}` : `Book by ${fmt(b.bookBy)}, ${when(b.bookBy).toLowerCase()}`) : 'No date to book by')}</small>${b.status !== 'booked' && why && b.bookBy ? `<small class="xp-why">${esc(why)}</small>` : ''}</span></label><span class="xp-r">${num(b.cost) ? eur(num(b.cost)) : ''}${b.status !== 'booked' && num(b.cost) ? '<small>estimate</small>' : ''}</span>${b.link ? `<a class="xp-ic" href="${esc(/^https?:\/\//i.test(b.link) ? b.link : 'https://' + b.link)}" target="_blank" rel="noopener" aria-label="Open the link for ${esc(b.title)}">${icon('link')}</a>` : ''}<button type="button" class="xp-ic" data-act="book" data-k="${esc(b.id)}" aria-label="Edit ${esc(b.title)}">${icon('pencil')}</button></li>`; };
   root().innerHTML = `<button type="button" class="xp-back" data-act="home">${icon('chevron-left')}All experiences</button>
-    <div class="page-header xp-head"><div><h2 tabindex="-1" id="xp-h">${esc(t.title)}</h2><p>${esc([range(t), st === 'soon' ? when(t.startDate).toLowerCase() : st === 'now' ? 'happening now' : '', who(t)].filter(Boolean).join(', '))}</p></div><div class="xp-btns"><button type="button" class="btn btn-secondary" data-act="packlist">${pack ? 'Pack list' : 'Make a pack list'}</button><button type="button" class="btn btn-secondary" data-act="edittrip">Edit</button></div></div>
+    <div class="xp-ban page" style="color:${ink(t)}">${banner(t, day, true)}</div><div class="xp-btns xp-under"><button type="button" class="btn btn-secondary" data-act="packlist">${pack ? 'Pack list' : 'Make a pack list'}</button><button type="button" class="btn btn-secondary" data-act="edittrip">Edit</button></div>
     ${st !== 'done' || s.total ? `<section class="xp-sec"><div class="xp-sh"><h3>Bookings</h3>${s.total ? `<p>${s.booked} of ${s.total} booked${s.spent ? `, ${eur(s.spent)} spent` : ''}${s.guess ? `, about ${eur(s.guess)} still to pay` : ''}</p>` : ''}</div>
       ${s.total ? `<ul class="xp-list xp-box">${bs.map(brow).join('')}</ul>` : `<div class="xp-box xp-empty"><p>Nothing to book yet. Start with the usual list, flights, a room, insurance and getting from the airport, each with a date to book by.${t.startDate ? '' : ' Add the trip\'s dates first so the dates can be worked out.'}</p><button type="button" class="btn btn-primary" data-act="usual">Add the usual bookings</button></div>`}
       <form class="xp-add" id="xp-bk"><input type="text" id="xp-bk-t" maxlength="120" aria-label="Something else to book" placeholder="Something else to book, like a museum or a show"><button type="submit" class="btn btn-secondary">Add</button></form></section>` : ''}
@@ -159,12 +205,13 @@ function editTrip(id) {
   modal(isNew ? 'Plan a trip' : 'Edit trip', [
     { k: 'title', l: 'Where to', html: inp('title', t.title, 'text', 'maxlength="100" placeholder="e.g. Lisbon"') },
     { row: [{ k: 'start', l: 'Leave', html: inp('start', t.startDate, 'date') }, { k: 'end', l: 'Come back', html: inp('end', t.endDate, 'date') }] },
+    { k: 'scene', l: 'Picture', html: sel('scene', { '': 'Choose for me', oldtown: 'Old town', cathedral: 'Cathedral', metro: 'City lights', castle: 'Castle', beach: 'Beach', coast: 'Seaside village', mountains: 'Mountains', campus: 'Campus' }, t.scene || '') },
     { k: 'with', l: 'Who with', html: inp('with', t.companions, 'text', 'placeholder="Leave empty, or write Just me, for a solo trip"') },
     { html: isNew ? `<label class="xp-tick"><input type="checkbox" id="xp-f-usual" checked>Add the usual bookings, each with a date to book by</label><label class="xp-tick"><input type="checkbox" id="xp-f-abroad" checked>It's abroad, so check my passport</label>` : '' },
   ], () => {
     if (!need('title', 'Say where you\'re going')) return false; if (val('end') && val('start') && val('end') < val('start')) { showToast('The return date is before you leave'); $('xp-f-end').focus(); return false; }
     const moved = t.startDate !== val('start');
-    Object.assign(t, { title: val('title').trim(), startDate: val('start'), endDate: val('end'), companions: val('with').trim() });
+    Object.assign(t, { title: val('title').trim(), startDate: val('start'), endDate: val('end'), companions: val('with').trim(), scene: val('scene') });
     if (isNew) { if (on('usual')) t.bookings = Core.usual(t.startDate, today(), on('abroad')).map(b => Object.assign({ id: uid() }, b)); (DB.trips = DB.trips || []).push(t); V.trip = t.id; V.focus = '#xp-h'; }
     // new dates move the book-by dates you didn't set yourself
     else if (moved && t.startDate) (t.bookings || []).forEach(b => { if (b.status !== 'booked' && !b.ownDate) b.bookBy = Core.bookBy(b.kind, t.startDate, today()); });
@@ -212,15 +259,17 @@ function packList() {
   showPage('l-packlist'); openPackTrip(p.id);
 }
 const ACT = {
-  new: () => editXp(''), newtrip: () => editTrip(''), edit: editXp, trip: openTrip, edittrip: () => editTrip(V.trip), book: editBooking, place: k => editPlace(k || ''), packlist: packList,
+  new: () => editXp(''), newout: () => editXp('', { fresh: { kind: 'out' } }), newtry: () => editXp('', { fresh: { kind: 'new' } }),
+  bookgroup: (k, b) => { V.more['bk' + k] = b.getAttribute('aria-expanded') !== 'true'; V.focus = `[data-act=bookgroup][data-k="${CSS.escape(k)}"]`; renderTrips(); },
+  newtrip: () => editTrip(''), edit: editXp, trip: openTrip, edittrip: () => editTrip(V.trip), book: editBooking, place: k => editPlace(k || ''), packlist: packList,
   went: k => went(k, true), skip: k => went(k, false),
   home: () => { const id = V.trip; V.trip = ''; home(); const b = root().querySelector(`[data-act=trip][data-k="${CSS.escape(id)}"]`); if (b) b.focus({ preventScroll: true }); },
-  more: k => { V.more[k] = !V.more[k]; renderTrips(); }, shut: k => { V.more[k] = !V.more[k]; renderTrips(); },
+  more: k => { V.more[k] = !V.more[k]; V.focus = `[data-act=more][data-k="${k}"]`; renderTrips(); },
   usual: () => { const t = trip(V.trip); t.bookings = (t.bookings || []).concat(Core.usual(t.startDate, today(), true).map(b => Object.assign({ id: uid() }, b))); save(); V.focus = '.xp-book input'; tripPage(); },
 };
 (function wire() {
   const r = root(); if (!r) return;
-  r.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act](b.dataset.k); });
+  r.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act](b.dataset.k, b); });
   r.addEventListener('change', e => { const t = e.target; if (t.dataset.booked) { V.focus = `[data-booked="${CSS.escape(t.dataset.booked)}"]`; booked(t.dataset.trip, t.dataset.booked, t.checked); if (V.trip && V.focus) tripPage(); } else if (t.id === 'xp-stretch') { trip(V.trip).stretch = t.checked; save(); } });
   r.addEventListener('input', e => { if (e.target.id !== 'xp-notes') return; const t = trip(V.trip); t[Core.state(t, today()) === 'done' ? 'reflect' : 'notes'] = e.target.value; clearTimeout(V.timer); V.timer = setTimeout(save, 600); });
   r.addEventListener('submit', e => {
