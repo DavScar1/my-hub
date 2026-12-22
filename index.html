@@ -257,12 +257,8 @@ tr:hover .row-actions{opacity:1;}
 .routine-step.done .step-name{text-decoration:line-through;color:var(--text-muted);}
 .routine-step input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;}
 .step-name{flex:1;font-size:15px;}
-#goal-modal-steps input[type=checkbox],
-input.goal-step-row[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;}
 .goal-drag-handle{color:var(--text-muted);cursor:grab;font-size:15px;padding:0 6px 0 2px;flex-shrink:0;line-height:1;user-select:none;}
 .goal-drag-handle:active{cursor:grabbing;}
-[data-goal-row].goal-drag-over{border-color:var(--accent)!important;background:var(--accent-light);}
-[data-goal-row].goal-dragging{opacity:.4;}
 [data-prep-task].goal-drag-over{border-color:var(--accent)!important;background:var(--accent-light);}
 [data-prep-task].goal-dragging{opacity:.4;}
 .step-time{font-size:12px;color:var(--text-muted);}
@@ -1586,6 +1582,81 @@ a:hover{text-decoration:underline;}
 .xp-year .xp-box{margin-bottom:12px;}
 @media(max-width:700px){.xp-row,.xp-book,.xp-check,.xp-places li{padding:12px 16px;}.xp-check{flex-wrap:wrap;}.xp-check .xp-btns{width:100%;}.xp-stats{gap:12px 32px;}.xp-stats dd{font-size:20px;line-height:28px;}#xp-modal .form-row{flex-wrap:wrap;}}
 @media(prefers-reduced-motion:reduce){.xp-year .ic{transition:none;}}
+/* Goals: a year at a time, with an ending for the ones that don't happen */
+#page-l-goals{max-width:960px;}
+.go-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+.go-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+.go-years{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 16px;border-bottom:1px solid var(--border);}
+.go-years button{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;font:inherit;font-size:16px;font-weight:500;color:var(--text-secondary);cursor:pointer;font-variant-numeric:tabular-nums;}
+.go-years button:hover{color:var(--text);}
+.go-years button[aria-current]{border-bottom-color:var(--l-accent);color:var(--text);}
+.go-years span{font-size:14px;font-weight:400;color:var(--text-muted);}
+.go-tiles{display:flex;gap:4px;}
+.go-tiles i{flex:1;max-width:40px;height:24px;border-radius:4px;}
+.go-tiles i.done,.go-sum p i.done{background:var(--l-accent);}
+.go-tiles i.open,.go-sum p i.open{background:var(--surface);box-shadow:inset 0 0 0 1.5px #8f8f87;}
+.go-tiles i.missed,.go-sum p i.missed{background:#c9c9c3;}
+.go-sum p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:10px 0 0;font-size:15px;line-height:20px;color:var(--text-secondary);}
+.go-sum p i{width:12px;height:12px;border-radius:3px;}
+.go-sum p i:not(:first-child){margin-left:12px;}
+.go-sum p b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+.go-areas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:20px 0 0;}
+.go-areas button[aria-pressed]{min-height:36px;padding:4px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:14px;line-height:20px;color:var(--text-secondary);cursor:pointer;}
+.go-areas button[aria-pressed]:hover{background:var(--surface-warm);}
+.go-areas button[aria-pressed=true]{border-color:var(--l-accent);background:var(--l-accent-light);color:var(--l-accent-hover);font-weight:500;}
+.go-areas .go-link{margin-left:4px;}
+.go-link{border:0;background:none;padding:8px 0;font:inherit;font-size:14px;line-height:20px;font-weight:500;color:var(--l-accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left;}
+.go-sec{margin-top:28px;}
+.go-sec h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;font-size:17px;line-height:24px;font-weight:600;color:var(--text);}
+.go-sec h3 span{font-size:15px;font-weight:400;color:var(--text-muted);}
+.go-sec h3 em{margin-left:auto;font-size:14px;font-style:normal;font-weight:400;color:var(--text-muted);}
+.go-none{margin:0;font-size:15px;line-height:24px;color:var(--text-muted);}
+.go-box{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--hair);border-radius:12px;overflow:hidden;}
+.go-box>li+li{border-top:1px solid var(--hair);}
+.go-box h4{margin:0;font:inherit;}
+.go-row{display:grid;grid-template-columns:18px minmax(0,1fr) 128px 128px;align-items:center;gap:16px;width:100%;min-height:56px;padding:10px 16px;border:0;background:none;font:inherit;color:var(--text);text-align:left;cursor:pointer;}
+.go-row:hover{background:#fafaf9;}
+.go-row:focus-visible{outline:2px solid var(--l-accent);outline-offset:-2px;border-radius:12px;}
+.go-row>.ic{width:16px;height:16px;color:var(--text-muted);transition:transform .15s var(--ease);}
+.go-row[aria-expanded=true]>.ic{transform:rotate(90deg);}
+.go-t{min-width:0;font-size:16px;line-height:22px;overflow-wrap:anywhere;}
+.go-t b{font-weight:500;}
+#go-root small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--text-muted);}
+#go-root small:empty{display:none;}
+#go-root small.soon{color:#8a5300;}
+.go-bar{display:block;height:6px;margin-bottom:2px;border-radius:3px;background:#dfdfda;overflow:hidden;}
+.go-bar i{display:block;height:100%;border-radius:3px;background:var(--l-accent);}
+.go-r{font-size:14px;line-height:20px;color:var(--text-secondary);text-align:right;font-variant-numeric:tabular-nums;}
+.go-mark{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--l-accent);color:#fff;}
+.go-mark .ic{width:11px;height:11px;stroke-width:3;}
+.missed .go-mark{background:#dfdfda;color:var(--text-secondary);}
+.go-learnt{margin:-4px 16px 10px 50px;font-size:15px;line-height:22px;color:var(--text-secondary);max-width:68ch;overflow-wrap:anywhere;}
+.go-learnt .go-link{padding:2px 0;}
+.go-body{padding:0 16px 16px 50px;}
+.go-text{margin:0 0 8px;font-size:15px;line-height:22px;color:var(--text-secondary);white-space:pre-wrap;overflow-wrap:anywhere;max-width:68ch;}
+.go-steps{list-style:none;margin:0 0 8px;padding:0;}
+.go-steps li{display:flex;align-items:center;gap:8px;}
+.go-steps label{flex:1;min-width:0;display:flex;gap:12px;margin:0;padding:6px 0;font-size:15px;line-height:22px;font-weight:400;color:var(--text);cursor:pointer;overflow-wrap:anywhere;}
+.go-steps input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--l-accent);}
+.go-steps :checked+span{color:var(--text-muted);}
+.go-steps button{display:grid;place-items:center;width:32px;height:32px;flex:none;border:0;border-radius:8px;background:none;color:var(--text-muted);cursor:pointer;}
+.go-steps button:hover{background:var(--surface-warm);color:var(--text);}
+.go-steps .ic{width:14px;height:14px;}
+.go-add{display:flex;gap:8px;max-width:480px;margin:0 0 16px;}
+.go-add input{flex:1;min-width:0;}
+.go-btns{display:flex;flex-wrap:wrap;gap:8px;}
+.go-due{display:flex;align-items:center;gap:16px;padding:12px 16px;}
+.go-due .go-t{flex:1;}
+@media(max-width:700px){
+  .go-row{grid-template-columns:18px minmax(0,1fr) auto;gap:4px 12px;}
+  .go-row .go-p{grid-column:2/-1;grid-row:2;}.go-row .go-p:empty{display:none;}
+  .go-due{flex-wrap:wrap;gap:8px;}.go-due .go-t{flex-basis:100%;}
+  .go-areas{flex-wrap:nowrap;overflow-x:auto;margin:20px -16px 0;padding:2px 16px;scrollbar-width:none;}.go-areas button{flex:none;}
+  .go-body{padding-left:16px;}.go-learnt{margin-left:46px;}
+  .go-sec h3 em{flex-basis:100%;margin:0;}
+  .go-tiles{gap:3px;}.go-tiles i{height:20px;border-radius:3px;}
+}
+@media(prefers-reduced-motion:reduce){.go-row>.ic{transition:none;}}
 /* Colleges: every application by where it stands, and a page for each one */
 #page-c-colleges{max-width:1040px;}
 #co-root [hidden]{display:none!important;}
@@ -4027,17 +4098,7 @@ ul.mn-note{padding-left:18px;}
   </div>
 
   <!-- Goals -->
-  <div class="page" id="page-l-goals">
-    <div class="page-header"><h2>Goals</h2><p>Track your goals with categories, milestones, and target dates</p></div>
-    <div class="section-header">
-      <div style="color:var(--text-secondary);font-size:14px;" id="goals-summary"></div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn btn-secondary" onclick="openGoalCategoryModal()">+ Category</button>
-        <button class="btn btn-primary" onclick="openGoalModal()">+ Add goal</button>
-      </div>
-    </div>
-    <div id="goals-list"></div>
-  </div>
+  <div class="page" id="page-l-goals"><div id="go-root"></div></div>
 
   <!-- Timeline -->
   <div class="page" id="page-l-timeline">
@@ -5649,50 +5710,6 @@ ul.mn-note{padding-left:18px;}
   </div>
 </div>
 
-<!-- Goal modal -->
-<div class="modal-overlay" id="goal-modal">
-  <div class="modal">
-    <h3 id="goal-modal-title">Goal</h3>
-    <input type="hidden" id="goal-edit-id">
-    <div class="form-group"><label>Goal title *</label><input type="text" id="goal-title" placeholder="e.g. Get into my top-choice college"></div>
-    <div class="form-row">
-      <div class="form-group"><label>Category</label><select id="goal-category"></select></div>
-      <div class="form-group"><label>Target Date (optional)</label><input type="date" id="goal-target-date"></div>
-    </div>
-    <div class="form-group"><label>Description / notes</label><textarea id="goal-description" rows="2" placeholder="Why this matters, details…"></textarea></div>
-    <div class="form-group">
-      <label>Milestones / steps</label>
-      <div id="goal-modal-steps" style="margin-bottom:8px;"></div>
-      <div style="display:flex;gap:8px;">
-        <input type="text" id="goal-modal-step-input" placeholder="Add a milestone…" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();addGoalModalStep();}">
-        <button class="btn btn-secondary btn-sm" onclick="addGoalModalStep()">Add</button>
-      </div>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-danger" id="goal-delete-btn" onclick="deleteGoal()" style="display:none;margin-right:auto;">Delete</button>
-      <button class="btn btn-secondary" onclick="closeModal('goal-modal')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveGoal()">Save</button>
-    </div>
-  </div>
-</div>
-
-<!-- Goal category modal -->
-<div class="modal-overlay" id="goal-category-modal">
-  <div class="modal">
-    <h3>Goal category</h3>
-    <input type="hidden" id="goal-category-edit-id">
-    <div class="form-row">
-      <div class="form-group" style="max-width:90px;"><label>Icon</label><input type="text" id="goal-category-icon" maxlength="4" placeholder="🎯"></div>
-      <div class="form-group"><label>Name *</label><input type="text" id="goal-category-name" placeholder="e.g. College, Fitness, Coding"></div>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-danger" id="goal-category-delete-btn" onclick="deleteGoalCategory()" style="display:none;margin-right:auto;">Delete</button>
-      <button class="btn btn-secondary" onclick="closeModal('goal-category-modal')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveGoalCategory()">Save</button>
-    </div>
-  </div>
-</div>
-
 <!-- Timeline event modal -->
 <div class="modal-overlay" id="timeline-event-modal">
   <div class="modal">
@@ -6446,7 +6463,7 @@ function renderPage(id) {
   if (id === 'l-looks') renderLooks();
   if (id === 'l-capsule') renderCapsule();
   if (id === 'l-todo') renderTodo();
-  if (id === 'l-goals') renderGoals();
+  if (id === 'l-goals' && window.renderGoals) renderGoals();
   if (id === 'l-timeline') renderTimeline();
   if (id === 'l-ideas') renderIdeas();
   if (id === 'l-weekly') renderRoutinePage('weekly');
@@ -11024,292 +11041,6 @@ function deleteTodoList(id) {
 }
 
 // ============================================================
-// LIFE — GOALS
-// ============================================================
-let _goalModalSteps = [];
-
-function renderGoals() {
-  const el = document.getElementById('goals-list');
-  if (!el) return;
-
-  const total = DB.goals.length;
-  const done = DB.goals.filter(g => _goalProgress(g) >= 100).length;
-  document.getElementById('goals-summary').textContent = total ? `${done} of ${total} goals completed` : '';
-
-  if (DB.goalCategories.length === 0 && DB.goals.length === 0) {
-    el.innerHTML = `<div class="empty-state card"><div class="ei"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></div><p>Add a category and your first goal to get started.</p></div>`;
-    return;
-  }
-
-  const catIds = new Set(DB.goalCategories.map(c => c.id));
-  const groups = DB.goalCategories.map(c => ({ cat: c, goals: DB.goals.filter(g => g.categoryId === c.id) }));
-  const uncategorized = DB.goals.filter(g => !catIds.has(g.categoryId));
-  if (uncategorized.length) groups.push({ cat: { id:'', name:'Uncategorized', icon:'📌' }, goals: uncategorized });
-
-  if (groups.length === 0) {
-    el.innerHTML = `<div class="empty-state card"><div class="ei"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></div><p>No categories yet — add one to start organizing your goals.</p></div>`;
-    return;
-  }
-
-  el.innerHTML = groups.map(({cat, goals}) => {
-    const goalsHtml = goals.length === 0
-      ? `<div style="color:var(--text-muted);font-size:14px;padding:8px 0;">No goals yet.</div>`
-      : goals.map(g => _goalRowHtml(g)).join('');
-    const catAttrs = cat.id ? `draggable="true" data-cat-card="${cat.id}"
-      ondragstart="_catDragStart(event,'${cat.id}')"
-      ondragover="_catDragOver(event,'${cat.id}')"
-      ondrop="_catDrop(event,'${cat.id}')"
-      ondragend="_catDragEnd(event)"` : '';
-    return `<div class="card" style="margin-bottom:16px;" ${catAttrs}>
-      <div class="section-header" style="margin-bottom:${goals.length ? '10px' : '0'};">
-        <div style="display:flex;align-items:center;gap:8px;">
-          ${cat.id ? `<span class="goal-drag-handle" style="font-size:14px;" title="Drag to reorder category"
-            onmousedown="event.stopPropagation();_catDragReady=true">&#x2630;</span>` : ''}
-          <div class="card-title" style="margin:0;">${cat.icon} ${escapeHtml(cat.name)}</div>
-        </div>
-        ${cat.id ? `<button class="btn btn-secondary btn-sm" onclick="openGoalCategoryModal('${cat.id}')">Edit</button>` : ''}
-      </div>
-      ${goalsHtml}
-    </div>`;
-  }).join('');
-}
-
-function _goalProgress(g) {
-  const steps = g.steps || [];
-  if (steps.length) return Math.round(steps.filter(s => s.completed).length / steps.length * 100);
-  return g.completed ? 100 : 0;
-}
-
-function _goalRowHtml(g) {
-  const steps = g.steps || [];
-  const doneSteps = steps.filter(s => s.completed).length;
-  const pct = _goalProgress(g);
-  const overdue = g.targetDate && g.targetDate < today() && pct < 100;
-  return `<div data-goal-row="${g.id}" data-cat-id="${g.categoryId||''}" draggable="true"
-    style="border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-bottom:8px;cursor:pointer;display:flex;align-items:flex-start;gap:0;"
-    onclick="openGoalModal('${g.id}')"
-    ondragstart="_goalDragStart(event,'${g.id}')"
-    ondragover="_goalDragOver(event,'${g.id}')"
-    ondrop="_goalDrop(event,'${g.id}')"
-    ondragend="_goalDragEnd(event)">
-    <div class="goal-drag-handle" onclick="event.stopPropagation()" title="Drag to reorder">&#x2630;</div>
-    <div style="flex:1;min-width:0;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
-          ${steps.length === 0 ? `<input type="checkbox" class="goal-step-row" ${g.completed?'checked':''} onclick="event.stopPropagation();toggleGoalComplete('${g.id}')">` : ''}
-          <div style="font-weight:500;font-size:15px;${pct>=100?'text-decoration:line-through;color:var(--text-muted);':''}">${escapeHtml(g.title)}</div>
-        </div>
-        ${g.targetDate ? `<span class="badge ${overdue?'badge-red':'badge-gray'}" style="font-size:12px;flex-shrink:0;">${todoFormatDate(g.targetDate)}</span>` : ''}
-      </div>
-      ${steps.length ? `<div style="margin-top:8px;display:flex;align-items:center;gap:8px;">
-        <div class="progress-bar" style="flex:1;height:6px;background:var(--border-light);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:var(--accent);border-radius:3px;"></div></div>
-        <span style="font-size:12px;color:var(--text-muted);">${doneSteps}/${steps.length}</span>
-      </div>` : ''}
-      ${g.description ? `<div style="font-size:13px;color:var(--text-muted);margin-top:6px;">${escapeHtml(g.description)}</div>` : ''}
-    </div>
-  </div>`;
-}
-
-let _goalDragId = null;
-function _goalDragStart(e, id) {
-  e.stopPropagation();   // the category card around it is draggable too; don't let it claim this drag
-  _goalDragId = id;
-  e.dataTransfer.effectAllowed = 'move';
-  e.dataTransfer.setData('text/plain', id);
-  const el = document.querySelector('[data-goal-row="' + id + '"]');
-  if (el) setTimeout(() => el.classList.add('goal-dragging'), 0);
-}
-function _goalDragEnd(e) {
-  document.querySelectorAll('[data-cat-card].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
-  document.querySelectorAll('[data-goal-row].goal-dragging').forEach(el => el.classList.remove('goal-dragging'));
-  document.querySelectorAll('[data-goal-row].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
-  _goalDragId = null;
-}
-function _goalDragOver(e, id) {
-  if (!_goalDragId || _goalDragId === id) return;
-  e.preventDefault();
-  e.stopPropagation();
-  document.querySelectorAll('[data-cat-card].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
-  e.dataTransfer.dropEffect = 'move';
-  document.querySelectorAll('[data-goal-row].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
-  const el = document.querySelector('[data-goal-row="' + id + '"]');
-  if (el) el.classList.add('goal-drag-over');
-}
-function _goalDrop(e, targetId) {
-  e.preventDefault();
-  e.stopPropagation();
-  if (!_goalDragId || _goalDragId === targetId) return;
-  const from = DB.goals.findIndex(g => g.id === _goalDragId);
-  const to   = DB.goals.findIndex(g => g.id === targetId);
-  if (from < 0 || to < 0) return;
-  const [item] = DB.goals.splice(from, 1);
-  item.categoryId = DB.goals[to > from ? to - 1 : to].categoryId;   // dropping on a goal in another category moves it there
-  DB.goals.splice(to, 0, item);
-  save();
-  renderGoals();
-}
-
-let _catDragId = null;
-let _catDragReady = false;
-document.addEventListener('mouseup', () => { _catDragReady = false; });
-
-function _catDragStart(e, id) {
-  if (e.target.closest && e.target.closest('[data-goal-row]')) return;   // a goal is being dragged, not the category
-  if (!_catDragReady) { e.preventDefault(); return; }
-  _catDragReady = false;
-  _catDragId = id;
-  e.dataTransfer.effectAllowed = 'move';
-  e.dataTransfer.setData('text/plain', id);
-  const el = document.querySelector('[data-cat-card="' + id + '"]');
-  if (el) setTimeout(() => el.classList.add('goal-dragging'), 0);
-}
-function _catDragEnd(e) {
-  document.querySelectorAll('[data-cat-card].goal-dragging').forEach(el => el.classList.remove('goal-dragging'));
-  document.querySelectorAll('[data-cat-card].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
-  _catDragId = null;
-}
-function _catDragOver(e, id) {
-  if (_goalDragId) {   // a goal hovering over a category card (e.g. an empty one): allow dropping it in
-    e.preventDefault();
-    document.querySelectorAll('[data-cat-card].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
-    const card = document.querySelector('[data-cat-card="' + id + '"]');
-    if (card) card.classList.add('goal-drag-over');
-    return;
-  }
-  if (!_catDragId || _catDragId === id) return;
-  e.preventDefault();
-  e.stopPropagation();
-  document.querySelectorAll('[data-cat-card].goal-drag-over').forEach(el => el.classList.remove('goal-drag-over'));
-  const el = document.querySelector('[data-cat-card="' + id + '"]');
-  if (el) el.classList.add('goal-drag-over');
-}
-function _catDrop(e, targetId) {
-  e.preventDefault();
-  e.stopPropagation();
-  if (_goalDragId) {   // goal dropped on a category's empty space: move it to the end of that category
-    const from = DB.goals.findIndex(g => g.id === _goalDragId);
-    if (from < 0) return;
-    const [item] = DB.goals.splice(from, 1);
-    item.categoryId = targetId;
-    let at = -1;
-    DB.goals.forEach((g, i) => { if (g.categoryId === targetId) at = i; });
-    DB.goals.splice(at + 1 || DB.goals.length, 0, item);
-    save(); renderGoals();
-    return;
-  }
-  if (!_catDragId || _catDragId === targetId) return;
-  const from = DB.goalCategories.findIndex(c => c.id === _catDragId);
-  const to   = DB.goalCategories.findIndex(c => c.id === targetId);
-  if (from < 0 || to < 0) return;
-  const [item] = DB.goalCategories.splice(from, 1);
-  DB.goalCategories.splice(to, 0, item);
-  save();
-  renderGoals();
-}
-
-function toggleGoalComplete(id) {
-  const g = DB.goals.find(x => x.id === id);
-  if (!g) return;
-  g.completed = !g.completed;
-  save(); renderGoals();
-}
-
-function _populateGoalCategorySelect(selectedId) {
-  const sel = document.getElementById('goal-category');
-  sel.innerHTML = DB.goalCategories.map(c => `<option value="${c.id}">${c.icon} ${escapeHtml(c.name)}</option>`).join('');
-  sel.value = selectedId || (DB.goalCategories[0] ? DB.goalCategories[0].id : '');
-}
-
-function openGoalModal(editId) {
-  openModal('goal-modal', editId || null);
-  const goal = editId ? DB.goals.find(g => g.id === editId) : null;
-  document.getElementById('goal-modal-title').textContent = editId ? 'Edit goal' : 'New goal';
-  document.getElementById('goal-edit-id').value = editId || '';
-  document.getElementById('goal-title').value = goal ? goal.title : '';
-  document.getElementById('goal-description').value = goal ? (goal.description || '') : '';
-  document.getElementById('goal-target-date').value = goal ? (goal.targetDate || '') : '';
-  _populateGoalCategorySelect(goal ? goal.categoryId : '');
-  _goalModalSteps = goal ? JSON.parse(JSON.stringify(goal.steps || [])) : [];
-  document.getElementById('goal-delete-btn').style.display = editId ? '' : 'none';
-  renderGoalModalSteps();
-}
-
-function renderGoalModalSteps() {
-  const el = document.getElementById('goal-modal-steps');
-  if (_goalModalSteps.length === 0) { el.innerHTML = ''; return; }
-  el.innerHTML = _goalModalSteps.map((s,i) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-    <input type="checkbox" ${s.completed?'checked':''} onchange="toggleGoalModalStep(${i})">
-    <span style="flex:1;font-size:14px;${s.completed?'text-decoration:line-through;color:var(--text-muted);':''}">${escapeHtml(s.text)}</span>
-    <button class="btn btn-danger btn-xs" onclick="deleteGoalModalStep(${i})"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg></button>
-  </div>`).join('');
-}
-function toggleGoalModalStep(i) { _goalModalSteps[i].completed = !_goalModalSteps[i].completed; renderGoalModalSteps(); }
-function deleteGoalModalStep(i) { _goalModalSteps.splice(i,1); renderGoalModalSteps(); }
-function addGoalModalStep() {
-  const input = document.getElementById('goal-modal-step-input');
-  const text = input.value.trim();
-  if (!text) return;
-  _goalModalSteps.push({ id: uid(), text, completed: false });
-  input.value = '';
-  renderGoalModalSteps();
-}
-
-function saveGoal() {
-  const title = document.getElementById('goal-title').value.trim();
-  if (!title) { alert('Please enter a goal title.'); return; }
-  const editId = document.getElementById('goal-edit-id').value;
-  const existing = editId ? DB.goals.find(g => g.id === editId) : null;
-  const goal = {
-    id: editId || uid(),
-    title,
-    categoryId: document.getElementById('goal-category').value,
-    description: document.getElementById('goal-description').value.trim(),
-    targetDate: document.getElementById('goal-target-date').value,
-    steps: _goalModalSteps,
-    completed: existing ? existing.completed : false,
-    createdAt: existing ? existing.createdAt : Date.now(),
-  };
-  if (editId) { const i = DB.goals.findIndex(g => g.id === editId); if (i>=0) DB.goals[i] = goal; }
-  else DB.goals.push(goal);
-  save(); closeModal('goal-modal'); renderGoals();
-}
-
-function deleteGoal() {
-  const editId = document.getElementById('goal-edit-id').value;
-  if (!editId) return;
-  if (!confirm('Delete this goal?')) return;
-  DB.goals = DB.goals.filter(g => g.id !== editId);
-  save(); closeModal('goal-modal'); renderGoals();
-}
-
-function openGoalCategoryModal(editId) {
-  openModal('goal-category-modal', editId || null);
-  const cat = editId ? DB.goalCategories.find(c => c.id === editId) : null;
-  document.getElementById('goal-category-edit-id').value = editId || '';
-  document.getElementById('goal-category-name').value = cat ? cat.name : '';
-  document.getElementById('goal-category-icon').value = cat ? cat.icon : '🎯';
-  document.getElementById('goal-category-delete-btn').style.display = editId ? '' : 'none';
-}
-
-function saveGoalCategory() {
-  const name = document.getElementById('goal-category-name').value.trim();
-  if (!name) { alert('Please enter a category name.'); return; }
-  const editId = document.getElementById('goal-category-edit-id').value;
-  const cat = { id: editId || uid(), name, icon: document.getElementById('goal-category-icon').value.trim() || '🎯' };
-  if (editId) { const i = DB.goalCategories.findIndex(c => c.id === editId); if (i>=0) DB.goalCategories[i] = cat; }
-  else DB.goalCategories.push(cat);
-  save(); closeModal('goal-category-modal'); renderGoals();
-}
-
-function deleteGoalCategory() {
-  const editId = document.getElementById('goal-category-edit-id').value;
-  if (!editId) return;
-  if (!confirm('Delete this category? Its goals will move to Uncategorized.')) return;
-  DB.goalCategories = DB.goalCategories.filter(c => c.id !== editId);
-  save(); closeModal('goal-category-modal'); renderGoals();
-}
-
-// ============================================================
 // TIMELINE
 // ============================================================
 const TIMELINE_CATEGORIES = {
@@ -15152,7 +14883,8 @@ function gcalAll() {
 
   // Life
   (DB.todoTasks || []).forEach(t => add('life', t.dueDate, t.title, { icon: '✅', page: 'l-todo', done: !!t.completed }));
-  (DB.goals || []).forEach(g => add('life', g.targetDate, `Goal: ${g.title}`, { icon: '🎯', page: 'l-goals', done: !!g.completed }));
+  // a goal you closed as not happening leaves the calendar
+  (DB.goals || []).filter(g => GoalCore.state(g) !== 'missed').forEach(g => add('life', g.targetDate, `Goal: ${g.title}`, { icon: '🎯', page: 'l-goals', done: GoalCore.state(g) === 'done' }));
   (DB.trips || []).forEach(t => add('life', t.startDate, `Trip: ${t.title}`, { icon: '✈️', sub: t.companions || '', page: 'l-trips', endDate: t.endDate }));
   (window.xpCalendarItems ? xpCalendarItems() : []).forEach(x => add('life', x.date, x.title, { sub: x.sub, time: x.time, page: 'l-trips', pri: /^Book:/.test(x.title) ? 1 : 2 }));
   (DB.timelineEvents || []).forEach(e => add('life', e.date, e.title, { icon: '🗓️', sub: (TIMELINE_CATEGORIES[e.category] || {}).label || '', page: 'l-timeline', endDate: e.endDate }));
@@ -20289,6 +20021,7 @@ window.cloudSync = function() {
 <script src="calendar.js?v=1"></script>
 <script src="experiences.js?v=2"></script>
 <script src="colleges.js?v=1"></script>
+<script src="goals.js?v=1"></script>
 <script src="review.js?v=7"></script>
 </body>
 </html>

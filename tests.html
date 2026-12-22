@@ -28,6 +28,7 @@
 <script src="calendar.js?v=1"></script>
 <script src="experiences.js?v=2"></script>
 <script src="colleges.js?v=1"></script>
+<script src="goals.js?v=1"></script>
 <script src="review.js?v=7"></script>
 <script>
 const out = document.getElementById('out');
@@ -593,6 +594,27 @@ run('calendar', () => {
   eq('business entries never join each other', M(I('b-calendar', '2026-09-02', 'Deliver: box', { group: 'business' }), I('b-sales', '2026-09-02', 'Deliver: box', { group: 'business' })).length, 2);
   eq('merging twice changes nothing', JSON.stringify(C.merge(d)), JSON.stringify(d));
   eq('nothing in, nothing out', [C.merge([]).length, C.merge(undefined).length, Object.keys(C.byDate([])).length], [0, 0, 0]);
+});
+run('goals', () => {
+  const X = GoalCore, day = '2026-12-22', S = (...d) => d.map((completed, i) => ({ id: 's' + i, text: 'Step ' + i, completed })), ids = l => l.map(g => g.id);
+  eq('open, done, or didn\'t happen', [{}, { completed: true }, { steps: S(true, true) }, { steps: S(true, false) }, { outcome: 'time' }, { outcome: 'missed', steps: S(true) }, { steps: [] }].map(X.state), ['open', 'done', 'done', 'open', 'missed', 'missed', 'open']);
+  eq('the year a goal belongs to', [{ targetDate: '2027-06-30' }, { completed: true, closedOn: '2026-05-01' }, { completed: true, createdAt: new Date(2025, 5, 1).getTime() }, { createdAt: new Date(2025, 5, 1).getTime() }, {}].map(X.year), ['2027', '2026', '2025', '', '']);
+  eq('dates in words', ['2027-06-30', '2027-12-31', '2027-01-15', ''].map(X.label), ['Mid 2027', 'End of 2027', '15 Jan 2027', 'No date']);
+  eq('finishing lines still ahead', [X.periods(day), X.periods('2027-02-01'), X.periods('2026-12-31')[0]], [['2026-12-31', '2027-06-30', '2027-12-31'], ['2027-06-30', '2027-12-31', '2028-06-30', '2028-12-31'], '2026-12-31']);
+  const db = { colleges: [{ name: 'Alpha University', status: 'Rejected' }, { name: 'Beta', status: 'Accepted' }, { name: 'Gamma', status: 'Submitted' }], goals: [
+    { id: 'late', title: 'Lift', targetDate: '2026-08-31', categoryId: 'x' }, { id: 'no', title: 'Alpha', targetDate: '2027-01-15' }, { id: 'yes', title: 'Beta', targetDate: '2027-01-20' }, { id: 'wait', title: 'Gamma', targetDate: '2027-01-21' },
+    { id: 'end', title: 'Profit', targetDate: '2026-12-31', steps: S(true, false) }, { id: 'mid', title: 'Run', targetDate: '2027-06-30', categoryId: 'x' }, { id: 'jul', title: 'Trip', targetDate: '2027-07-01' }, { id: 'win', title: 'Win', targetDate: '2026-05-01', completed: true }, { id: 'lost', title: 'Lost', targetDate: '2026-06-01', outcome: 'time' }, { id: 'some', title: 'Flip' }, { id: 'today', title: 'Now', targetDate: day }] };
+  eq('the Colleges page answers for you', [X.hint(db, { title: 'Alpha' }).yes, X.hint(db, { title: 'Beta' }).yes, X.hint(db, { title: 'Gamma' }), X.hint(db, { title: 'Lift' })], [false, true, null, null]);
+  const a = X.view(db, '2026', day, ''), b = X.view(db, '2027', day, ''), n = X.view(db, '', day, '');
+  eq('time is up the day after, or when a college replies', ids(a.due), ['late', 'no', 'yes']);
+  eq('this year', [ids(a.mid), ids(a.end), ids(a.done), ids(a.missed), a.tally], [[], ['today', 'end'], ['win'], ['lost'], { done: 1, open: 3, missed: 1 }]);
+  eq('next year splits at 30 June', [ids(b.mid), ids(b.end)], [['wait', 'mid'], ['jul']]);
+  eq('no date', ids(n.none), ['some']);
+  eq('one area', [ids(X.view(db, '2027', day, 'x').mid), ids(X.view(db, '2027', day, 'x').due)], [['mid'], ['late']]);
+  eq('years on offer: this one, the next, and any with goals', X.years({ goals: [{ targetDate: '2029-01-01' }, { completed: true, targetDate: '2025-01-01' }] }, day), ['2025', '2026', '2027', '2029']);
+  let i = 0; const g = { id: 'g', title: 'Profit', categoryId: 'x', steps: S(true, false, false), outcome: 'time' }, m = X.again(g, 'Profit again', '2027-12-31', () => 'n' + i++);
+  eq('trying again is a new goal with the unfinished steps', [m.id, m.fromId, m.targetDate, m.categoryId, m.steps.map(s => [s.text, s.completed]), X.state(m), g.steps.length], ['n0', 'g', '2027-12-31', 'x', [['Step 1', false], ['Step 2', false]], 'open', 3]);
+  eq('an empty hub', [X.view({}, '2026', day, '').tally, X.years({}, day)], [{ done: 0, open: 0, missed: 0 }, ['2026', '2027']]);
 });
 run('colleges', () => {
   const X = CollegeCore, day = '2026-12-22', E = (id, status) => ({ id, title: 'Essay ' + id, status, content: '' }), names = l => l.map(v => v.c.name);
