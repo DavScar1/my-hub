@@ -1737,6 +1737,58 @@ a:hover{text-decoration:underline;}
 .xp-tick input{width:18px;height:18px;margin:0;accent-color:var(--l-accent);}
 #xp-modal .form-group{min-width:0;}
 @media(max-width:700px){.xp-row,.xp-book,.xp-check,.xp-places li{padding:12px 16px;}.xp-check{flex-wrap:wrap;}.xp-check .xp-btns{width:100%;}#xp-modal .form-row{flex-wrap:wrap;}}
+/* Other achievements: gold, silver and bronze plaques, the best one biggest */
+#page-l-wins{max-width:1040px;}
+.wn-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+.wn-list{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:20px;margin:0 0 20px;padding:0;}
+.wn-card,.wn-empty{--bg:#dde8dd;--leaf:#44704f;--ink:#1f3a28;}
+.wn-card.gold{--bg:#f4d983;--leaf:#a06f08;--ink:#432f03;}
+.wn-card.silver{--bg:#dbe1e6;--leaf:#6a7883;--ink:#26323b;}
+.wn-card.bronze{--bg:#ebc3a3;--leaf:#9a5226;--ink:#46210c;}
+.wn-card{position:relative;flex:0 0 calc((100% - 20px * (var(--n,1) - 1)) / var(--n,1));min-width:0;display:flex;border-radius:16px;background:var(--bg);color:var(--ink);transition:transform .2s var(--ease),box-shadow .2s var(--ease);}
+.wn-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.1);}
+.wn-card button{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;padding:24px 20px;border:0;border-radius:16px;background:none;font:inherit;color:inherit;text-align:center;cursor:pointer;}
+.wn-card button:focus-visible{outline:3px solid var(--ink);outline-offset:-5px;}
+.wn-medal{position:relative;display:grid;place-items:center;flex:none;width:152px;height:152px;}
+.wn-wreath{position:absolute;inset:0;width:100%;height:100%;color:var(--leaf);}
+.wn-medal>span{position:relative;max-width:96px;font-family:'Big Shoulders Display','Atkinson Hyperlegible Next',sans-serif;font-size:48px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;}
+.wn-medal .md{font-size:40px;}
+.wn-medal .sm{font-size:30px;}
+.wn-medal .xs{font-size:22px;}
+.wn-medal .ic{width:42px;height:42px;}
+.wn-t{display:block;min-width:0;max-width:100%;}
+.wn-t b{display:block;font-size:18px;line-height:24px;font-weight:600;overflow-wrap:anywhere;}
+.wn-t small{display:block;margin-top:2px;font-size:15px;line-height:22px;}
+.wn-t em{display:block;margin-top:8px;font-size:15px;line-height:22px;font-style:normal;white-space:pre-wrap;overflow-wrap:anywhere;}
+.wn-card a{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border-radius:8px;font-size:14px;line-height:20px;font-weight:500;color:var(--ink);text-decoration:none;}
+.wn-card a:hover{background:rgba(255,255,255,.45);}
+.wn-card a:focus-visible{outline:2px solid var(--ink);}
+.wn-card a .ic{width:15px;height:15px;}
+.wn-card.big button{flex-direction:row;gap:40px;padding:36px 48px;text-align:left;}
+.big .wn-medal{width:236px;height:236px;}
+.big .wn-medal>span{max-width:150px;font-size:80px;}
+.big .wn-medal .md{font-size:66px;}
+.big .wn-medal .sm{font-size:48px;}
+.big .wn-medal .xs{font-size:34px;}
+.big .wn-t b{font-family:'Big Shoulders Display','Atkinson Hyperlegible Next',sans-serif;font-size:44px;line-height:46px;font-weight:700;}
+.big .wn-t small{margin-top:8px;font-size:17px;line-height:24px;}
+.big .wn-t em{font-size:16px;line-height:24px;max-width:56ch;}
+.wn-empty{display:flex;flex-direction:column;align-items:center;gap:16px;padding:48px 24px;border-radius:16px;background:var(--bg);color:var(--ink);text-align:center;}
+.wn-empty p{max-width:44ch;margin:0;font-size:16px;line-height:24px;}
+@media(max-width:700px){
+  .wn-list{gap:12px;margin-bottom:12px;}
+  .wn-card{flex-basis:100%;}
+  .wn-card:not(.big) button{flex-direction:row;gap:16px;padding:16px;text-align:left;}
+  .wn-card:not(.big) .wn-medal{width:104px;height:104px;}
+  .wn-card:not(.big) .wn-medal>span{max-width:66px;font-size:33px;}
+  .wn-card:not(.big) .wn-medal .md{font-size:27px;}
+  .wn-card:not(.big) .wn-medal .sm{font-size:21px;}.wn-card:not(.big) .wn-medal .xs{font-size:15px;}
+  .wn-card.big button{flex-direction:column;gap:16px;padding:28px 20px;text-align:center;}
+  .big .wn-medal{width:200px;height:200px;}.big .wn-medal>span{font-size:66px;}
+  .big .wn-t b{font-size:34px;line-height:36px;}
+  .wn-card:not(.big) a{top:auto;bottom:8px;right:8px;}.wn-card:not(.big):has(a) button{padding-bottom:44px;}
+}
+@media(prefers-reduced-motion:reduce){.wn-card{transition:none;}.wn-card:hover{transform:none;}}
 /* Experiences: posters for trips, tickets for nights out, badges for new things */
 #page-l-trips{max-width:1040px;}
 #xp-root [hidden]{display:none!important;}
@@ -3453,6 +3505,7 @@ ul.mn-note{padding-left:18px;}
     <button class="nav-item" onclick="showPage('l-today')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-house"/></svg></span>Today</button>
     <button class="nav-item" onclick="showPage('l-todo')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-square-check"/></svg></span>To do</button>
     <button class="nav-item" onclick="showPage('l-goals')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></span>Goals</button>
+    <button class="nav-item" onclick="showPage('l-wins')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg></span>Other achievements</button>
     <button class="nav-item" onclick="showPage('l-timeline')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span>Timeline</button>
     <button class="nav-item" onclick="showPage('l-ideas')"><span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-lightbulb"/></svg></span>Ideas</button>
 
@@ -4649,6 +4702,8 @@ ul.mn-note{padding-left:18px;}
 
   <!-- Experiences: trips, nights out and new things, filled by experiences.js -->
   <div class="page" id="page-l-trips"><div id="xp-root"></div></div>
+  <!-- Other achievements, filled by wins.js -->
+  <div class="page" id="page-l-wins"><div id="wn-root"></div></div>
 
   <!-- Pack List -->
   <div class="page" id="page-l-packlist">
@@ -6486,6 +6541,7 @@ function renderPage(id) {
   if (id === 'l-countries') renderCountriesPage();
   if (id === 'l-packlist') renderPackList();
   if (id === 'l-trips') renderTrips();
+  if (id === 'l-wins' && window.renderWins) renderWins();
   // Business pages (prefixed b-)
   if (id === 'b-dashboard') renderBizDashboard();
   if (id === 'b-map' && window.renderBizMap) renderBizMap();
@@ -20035,6 +20091,7 @@ window.cloudSync = function() {
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
 <script src="goals.js?v=1"></script>
+<script src="wins.js?v=1"></script>
 <script src="mindmap.js?v=5"></script>
 <script src="review.js?v=7"></script>
 </body>
