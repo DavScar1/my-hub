@@ -1928,6 +1928,16 @@ a:hover{text-decoration:underline;}
 .go-learnt{margin:-4px 16px 10px 50px;font-size:15px;line-height:22px;color:var(--text-secondary);max-width:68ch;overflow-wrap:anywhere;}
 .go-learnt .go-link{padding:2px 0;}
 .go-body{padding:0 16px 16px 50px;}
+.go-box>li{position:relative;background:var(--surface);}
+.go-box .sc-grip{display:none;position:absolute;left:6px;top:14px;z-index:1;}
+.go-box.sorts .sc-grip{display:inline-flex;}
+.go-box.sorts .go-row{padding-left:36px;}
+.go-box.sorts .go-learnt{margin-left:70px;}
+.go-box.sorts .go-body{padding-left:70px;}
+.go-box>li:hover>.sc-grip{opacity:1;}
+.go-box>li.dragging{z-index:2;background:var(--l-accent-light);}
+.go-box.is-sorting{user-select:none;-webkit-user-select:none;}
+.go-box+.go-link{margin-right:20px;}
 .go-text{margin:0 0 8px;font-size:15px;line-height:22px;color:var(--text-secondary);white-space:pre-wrap;overflow-wrap:anywhere;max-width:68ch;}
 .go-steps{list-style:none;margin:0 0 8px;padding:0;}
 .go-steps li{display:flex;align-items:center;gap:8px;}
@@ -1947,7 +1957,7 @@ a:hover{text-decoration:underline;}
   .go-row .go-p{grid-column:2/-1;grid-row:2;}.go-row .go-p:empty{display:none;}
   .go-due{flex-wrap:wrap;gap:8px;}.go-due .go-t{flex-basis:100%;}
   .go-areas{flex-wrap:nowrap;overflow-x:auto;margin:20px -16px 0;padding:2px 16px;scrollbar-width:none;}.go-areas button{flex:none;}
-  .go-body{padding-left:16px;}.go-learnt{margin-left:46px;}
+  .go-body,.go-box.sorts .go-body{padding-left:16px;}.go-learnt{margin-left:46px;}.go-box.sorts .go-learnt{margin-left:66px;}
   .go-sec h3 em{flex-basis:100%;margin:0;}
   .go-tiles{gap:3px;}.go-tiles i{height:20px;border-radius:3px;}
 }
@@ -15278,6 +15288,7 @@ function scGripKey(ev, handle) {
   scCommitOrder(list, item.dataset.id, true);
 }
 function scCommitOrder(list, movedId, refocus) {
+  if (list.dataset.kind === 'goals') return goCommitOrder(list, movedId, refocus); // the Goals page saves its own order
   const ids = [...list.children].map(c => c.dataset.id).filter(Boolean);
   let arr;
   if (list.dataset.kind === 'steps') { const { t } = _scFind(_scDrawer.planId, _scDrawer.scId, _scDrawer.taskId); arr = t && t.steps; }
@@ -20090,7 +20101,7 @@ window.cloudSync = function() {
 <script src="art.js?v=1"></script>
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
-<script src="goals.js?v=1"></script>
+<script src="goals.js?v=2"></script>
 <script src="wins.js?v=1"></script>
 <script src="mindmap.js?v=5"></script>
 <script src="review.js?v=7"></script>

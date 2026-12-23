@@ -29,7 +29,7 @@
 <script src="art.js?v=1"></script>
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
-<script src="goals.js?v=1"></script>
+<script src="goals.js?v=2"></script>
 <script src="wins.js?v=1"></script>
 <script src="mindmap.js?v=5"></script>
 <script src="review.js?v=7"></script>
@@ -665,6 +665,10 @@ run('goals', () => {
   eq('this year', [ids(a.mid), ids(a.end), ids(a.done), ids(a.missed), a.tally], [[], ['today', 'end'], ['win'], ['lost'], { done: 1, open: 3, missed: 1 }]);
   eq('next year splits at 30 June', [ids(b.mid), ids(b.end)], [['wait', 'mid'], ['jul']]);
   eq('no date', ids(n.none), ['some']);
+  const o = { goals: [['a', '01'], ['b', '02', 'x'], ['c', '03'], ['d', '04', 'x']].map(([id, m, categoryId]) => ({ id, title: id, targetDate: `2027-${m}-01`, categoryId })) }, mid = area => ids(X.view(o, '2027', day, area || '').mid);
+  X.arrange(o, '2027', day, 'mid', ['c', 'a', 'b', 'd']); eq('your own order', mid(), ['c', 'a', 'b', 'd']); X.arrange(o, '2027', day, 'mid', ['d', 'b']); eq('moving two in one area leaves the rest where they were', [mid(), mid('x')], [['c', 'a', 'd', 'b'], ['d', 'b']]);
+  o.goals.push({ id: 'n', title: 'n', targetDate: '2027-01-02' }); eq('a new goal goes after them', mid(), ['c', 'a', 'd', 'b', 'n']); o.goals.find(g => g.id === 'a').targetDate = '2027-12-31'; o.goals.push({ id: 'z', title: 'z', targetDate: '2027-08-01' }); eq('one that changes list goes by date there', [mid(), ids(X.view(o, '2027', day, '').end)], [['c', 'd', 'b', 'n'], ['z', 'a']]);
+  o.goals.find(g => g.id === 'c').completed = true; X.arrange(o, '2027', day, 'mid', ['gone', 'n', 'd', 'b']); eq('finished ones drop out', [mid(), ids(X.view(o, '2027', day, '').done)], [['n', 'd', 'b'], ['c']]);
   eq('one area', [ids(X.view(db, '2027', day, 'x').mid), ids(X.view(db, '2027', day, 'x').due)], [['mid'], ['late']]);
   eq('years on offer: this one, the next, and any with goals', X.years({ goals: [{ targetDate: '2029-01-01' }, { completed: true, targetDate: '2025-01-01' }] }, day), ['2025', '2026', '2027', '2029']);
   let i = 0; const g = { id: 'g', title: 'Profit', categoryId: 'x', steps: S(true, false, false), outcome: 'time' }, m = X.again(g, 'Profit again', '2027-12-31', () => 'n' + i++);

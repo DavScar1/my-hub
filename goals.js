@@ -24,11 +24,16 @@ const Core = {
   // Open goals that need an answer: the date has passed, or a college has replied.
   due: (db, g, day) => Core.state(g) === 'open' && ((!!g.targetDate && g.targetDate < day) || !!Core.hint(db, g)),
   years(db, day) { const y = +day.slice(0, 4); return [...new Set([String(y), String(y + 1)].concat((db.goals || []).map(Core.year).filter(Boolean)))].sort(); },
+  // Each list goes by date until you move something. Your order belongs to that one list, so a goal that
+  // changes year or gets finished starts fresh in the next one. New goals go after the ones you've placed.
+  inOrder(list, key, byDate) { const n = g => g.pos && g.pos.in === key ? g.pos.n : 1e9; return list.slice().sort((a, b) => n(a) - n(b) || byDate(a, b)); },
+  // Save a new order. `ids` can be only the ones on screen: they swap among their own places and the rest stay put.
+  arrange(db, year, day, k, ids) { const full = Core.view(db, year, day, '')[k], shown = ids.map(id => full.find(g => g.id === id)).filter(Boolean); let i = 0; full.map(g => shown.includes(g) ? shown[i++] : g).forEach((g, n) => { g.pos = { in: `${year}/${k}`, n }; }); },
   view(db, year, day, area) {
     const all = (db.goals || []).filter(g => !area || g.categoryId === area), mine = all.filter(g => Core.year(g) === year), byDate = (a, b) => (a.targetDate || '9').localeCompare(b.targetDate || '9'), is = s => mine.filter(g => Core.state(g) === s);
-    const open = is('open').filter(g => !Core.due(db, g, day)).sort(byDate), late = (a, b) => (b.closedOn || b.targetDate || '').localeCompare(a.closedOn || a.targetDate || '');
-    return { due: all.filter(g => Core.due(db, g, day)).sort(byDate), mid: open.filter(g => g.targetDate && g.targetDate.slice(5) <= '06-30'), end: open.filter(g => g.targetDate && g.targetDate.slice(5) > '06-30'), none: open.filter(g => !g.targetDate),
-      done: is('done').sort(late), missed: is('missed').sort(late), tally: { done: is('done').length, open: is('open').length, missed: is('missed').length } };
+    const open = is('open').filter(g => !Core.due(db, g, day)).sort(byDate), late = (a, b) => (b.closedOn || b.targetDate || '').localeCompare(a.closedOn || a.targetDate || ''), put = (k, l, by) => Core.inOrder(l, `${year}/${k}`, by);
+    return { due: all.filter(g => Core.due(db, g, day)).sort(byDate), mid: put('mid', open.filter(g => g.targetDate && g.targetDate.slice(5) <= '06-30'), byDate), end: put('end', open.filter(g => g.targetDate && g.targetDate.slice(5) > '06-30'), byDate), none: put('none', open.filter(g => !g.targetDate), byDate),
+      done: put('done', is('done'), late), missed: put('missed', is('missed'), late), tally: { done: is('done').length, open: is('open').length, missed: is('missed').length } };
   },
   // Trying again is a new goal. The steps you hadn't finished come along.
   again(g, title, date, uid) { return { id: uid(), title, categoryId: g.categoryId || '', description: g.description || '', targetDate: date, steps: Core.steps(g).all.filter(s => !s.completed).map(s => ({ id: uid(), text: s.text, completed: false })), completed: false, createdAt: Date.now(), fromId: g.id }; },
@@ -53,15 +58,23 @@ function body(g) {
     ${st === 'open' ? `<form class="go-add" data-stepfor="${id}"><input type="text" maxlength="160" aria-label="Add a step" placeholder="Add a step"><button type="submit" class="btn btn-secondary">Add</button></form>` : ''}
     <div class="go-btns">${st === 'open' ? `<button type="button" class="btn btn-primary" data-act="did" data-k="${id}">I did it</button><button type="button" class="btn btn-secondary" data-act="miss" data-k="${id}">Didn't make it</button>${g.targetDate ? `<button type="button" class="btn btn-secondary" data-act="move" data-k="${id}">More time</button>` : ''}` : `<button type="button" class="btn btn-secondary" data-act="reopen" data-k="${id}">Reopen</button>${st === 'missed' ? `<button type="button" class="btn btn-secondary" data-act="miss" data-k="${id}">Change what happened</button>` : ''}`}<button type="button" class="btn btn-secondary" data-act="edit" data-k="${id}">Edit</button></div></div>`;
 }
+// The handle on the left. Scenarios uses the same one, so it works by mouse, touch and the arrow keys.
+const grip = g => `<button type="button" class="sc-grip" aria-label="Move ${esc(g.title)}. Drag, or use the up and down arrow keys" draggable="false" ondragstart="return false" onpointerdown="scDragStart(event,this)" onkeydown="scGripKey(event,this)">${icon('grip-vertical')}</button>`;
+const yearKey = () => V.year === 'someday' ? '' : V.year;
+const box = (k, rows, html) => `<ul class="go-box${rows.length > 1 ? ' sorts' : ''}" data-kind="goals" data-key="${k}">${rows.map(html).join('')}</ul>${rows.some(g => g.pos && g.pos.in === `${yearKey()}/${k}`) ? `<button type="button" class="go-link" data-act="bydate" data-k="${k}">Back to date order</button>` : ''}`;
+function goCommitOrder(list, id, refocus) {
+  Core.arrange(DB, yearKey(), today(), list.dataset.key, [...list.children].map(c => c.dataset.id)); save();
+  setTimeout(() => { if (refocus) V.focus = `li[data-id="${CSS.escape(id)}"] .sc-grip`; renderGoals(); }, 170); // after the slide settles
+}
 function row(g) {
   const s = Core.steps(g), st = Core.state(g), on = V.open.has(g.id), id = esc(g.id), left = g.targetDate ? Core.days(today(), g.targetDate) : null;
-  return `<li class="${st}"><h4><button type="button" class="go-row" aria-expanded="${on}" aria-controls="go-b-${id}" data-act="toggle" data-k="${id}">${icon('chevron-right')}<span class="go-t"><b>${esc(g.title)}</b><small>${esc([V.area ? '' : areaName(g), g.fromId ? 'Second try' : ''].filter(Boolean).join(', '))}</small></span>
+  return `<li class="${st}" data-id="${id}">${grip(g)}<h4><button type="button" class="go-row" aria-expanded="${on}" aria-controls="go-b-${id}" data-act="toggle" data-k="${id}">${icon('chevron-right')}<span class="go-t"><b>${esc(g.title)}</b><small>${esc([V.area ? '' : areaName(g), g.fromId ? 'Second try' : ''].filter(Boolean).join(', '))}</small></span>
     <span class="go-p">${s.all.length ? `<span class="go-bar" aria-hidden="true"><i style="width:${s.done / s.all.length * 100}%"></i></span><small>${s.done} of ${N(s.all.length, 'step')}</small>` : ''}</span><span class="go-r">${st === 'open' && g.targetDate ? `${esc(Core.label(g.targetDate))}<small class="${left <= 14 ? 'soon' : ''}">${when(g.targetDate)}</small>` : ''}</span></button></h4>${on ? body(g) : ''}</li>`;
 }
-const doneRow = g => { const on = V.open.has(g.id), id = esc(g.id); return `<li class="done"><h4><button type="button" class="go-row" aria-expanded="${on}" aria-controls="go-b-${id}" data-act="toggle" data-k="${id}"><span class="go-mark">${icon('check')}</span><span class="go-t"><b>${esc(g.title)}</b><small>${esc(V.area ? '' : areaName(g))}</small></span><span class="go-p"></span><span class="go-r">${g.closedOn || g.targetDate ? esc(Core.label(g.closedOn || g.targetDate)) : ''}</span></button></h4>${on ? body(g) : ''}</li>`; };
+const doneRow = g => { const on = V.open.has(g.id), id = esc(g.id); return `<li class="done" data-id="${id}">${grip(g)}<h4><button type="button" class="go-row" aria-expanded="${on}" aria-controls="go-b-${id}" data-act="toggle" data-k="${id}"><span class="go-mark">${icon('check')}</span><span class="go-t"><b>${esc(g.title)}</b><small>${esc(V.area ? '' : areaName(g))}</small></span><span class="go-p"></span><span class="go-r">${g.closedOn || g.targetDate ? esc(Core.label(g.closedOn || g.targetDate)) : ''}</span></button></h4>${on ? body(g) : ''}</li>`; };
 function missedRow(g) {
   const on = V.open.has(g.id), id = esc(g.id), next = g.nextId && goal(g.nextId);
-  return `<li class="missed"><h4><button type="button" class="go-row" aria-expanded="${on}" aria-controls="go-b-${id}" data-act="toggle" data-k="${id}"><span class="go-mark">${icon('x')}</span><span class="go-t"><b>${esc(g.title)}</b><small>${esc([OUTCOME[g.outcome], g.got ? 'got to ' + g.got : ''].filter(Boolean).join(', '))}</small></span><span class="go-p"></span><span class="go-r">${esc(V.area ? '' : areaName(g))}</span></button></h4>
+  return `<li class="missed" data-id="${id}">${grip(g)}<h4><button type="button" class="go-row" aria-expanded="${on}" aria-controls="go-b-${id}" data-act="toggle" data-k="${id}"><span class="go-mark">${icon('x')}</span><span class="go-t"><b>${esc(g.title)}</b><small>${esc([OUTCOME[g.outcome], g.got ? 'got to ' + g.got : ''].filter(Boolean).join(', '))}</small></span><span class="go-p"></span><span class="go-r">${esc(V.area ? '' : areaName(g))}</span></button></h4>
     ${g.learnt ? `<p class="go-learnt">${esc(g.learnt)}</p>` : ''}${next ? `<p class="go-learnt"><button type="button" class="go-link" data-act="goto" data-k="${esc(next.id)}">Trying again: ${esc(next.title)}, ${esc(Core.label(next.targetDate).replace(/^(Mid|End|No)/, x => x.toLowerCase()))}</button></p>` : ''}${on ? body(g) : ''}</li>`;
 }
 function dueRow(g) {
@@ -69,11 +82,11 @@ function dueRow(g) {
   return `<li class="go-due"><span class="go-t"><b>${esc(g.title)}</b><small>${esc([areaName(g), h ? h.text : past ? `was for ${Core.label(g.targetDate).replace(/^(Mid|End)/, x => x.toLowerCase())}` : '', s.all.length ? `${s.done} of ${N(s.all.length, 'step')} done` : ''].filter(Boolean).join(', '))}</small></span><span class="go-btns"><button type="button" class="btn ${h && !h.yes ? 'btn-secondary' : 'btn-primary'} btn-sm" data-act="did" data-k="${id}">I did it</button><button type="button" class="btn ${h && !h.yes ? 'btn-primary' : 'btn-secondary'} btn-sm" data-act="miss" data-k="${id}">Didn't make it</button>${h ? '' : `<button type="button" class="btn btn-secondary btn-sm" data-act="move" data-k="${id}">More time</button>`}</span></li>`;
 }
 function renderGoals() {
-  if (!root()) return; const a = document.activeElement; if (a && a.value && a.closest('.go-add') && root().contains(a)) return; // a sync shouldn't wipe what's being typed
+  if (!root() || root().querySelector('.is-sorting')) return; const a = document.activeElement; if (a && a.value && a.closest('.go-add') && root().contains(a)) return; // a sync shouldn't wipe what's being typed
   const day = today(), years = Core.years(DB, day); if (!V.year || (V.year !== 'someday' && !years.includes(V.year))) V.year = day.slice(0, 4);
   if (V.area && !area(V.area)) V.area = '';
   const some = V.year === 'someday', D = Core.view(DB, some ? '' : V.year, day, V.area), T = D.tally, total = T.done + T.open + T.missed, open = y => DB.goals.filter(g => Core.year(g) === y && Core.state(g) === 'open').length;
-  const sec = (k, title, sub, rows, empty, date) => rows.length || empty ? `<section class="go-sec" id="go-${k}"><h3>${title}${rows.length ? `<span>${rows.length}</span>` : ''}${sub ? `<em>${sub}</em>` : ''}</h3>${rows.length ? `<ul class="go-box">${rows.map(row).join('')}</ul>` : `<p class="go-none">${empty}</p>`}${date !== undefined ? `<button type="button" class="go-link" data-act="add" data-k="${date}">Add a goal for this</button>` : ''}</section>` : '';
+  const sec = (k, title, sub, rows, empty, date) => rows.length || empty ? `<section class="go-sec" id="go-${k}"><h3>${title}${rows.length ? `<span>${rows.length}</span>` : ''}${sub ? `<em>${sub}</em>` : ''}</h3>${rows.length ? box(k, rows, row) : `<p class="go-none">${empty}</p>`}${date !== undefined ? `<button type="button" class="go-link" data-act="add" data-k="${date}">Add a goal for this</button>` : ''}</section>` : '';
   const ahead = d => d >= day, mid = `${V.year}-06-30`, end = `${V.year}-12-31`, now = V.year === day.slice(0, 4);
   root().innerHTML = `<div class="page-header go-head"><div><h2>Goals</h2><p>What you're aiming for, and how it turned out</p></div><button type="button" class="btn btn-primary" data-act="add">Add a goal</button></div>
     <nav class="go-years" aria-label="Year">${years.map(y => `<button type="button" data-act="year" data-k="${y}" ${y === V.year ? 'aria-current="true"' : ''}>${y}${open(y) ? `<span>${open(y)}<i class="go-vh"> still open</i></span>` : ''}</button>`).join('')}<button type="button" data-act="year" data-k="someday" ${some ? 'aria-current="true"' : ''}>Someday${open('') ? `<span>${open('')}<i class="go-vh"> still open</i></span>` : ''}</button></nav>
@@ -81,8 +94,8 @@ function renderGoals() {
     <div class="go-areas" role="group" aria-label="Show one area"><button type="button" data-act="area" data-k="" aria-pressed="${!V.area}">All</button>${DB.goalCategories.map(c => `<button type="button" data-act="area" data-k="${esc(c.id)}" aria-pressed="${V.area === c.id}">${esc((c.icon ? c.icon + ' ' : '') + c.name)}</button>`).join('')}<button type="button" class="go-link" data-act="${V.area ? 'editarea' : 'newarea'}" data-k="${esc(V.area)}">${V.area ? 'Edit this area' : 'Add an area'}</button></div>
     ${D.due.length ? `<section class="go-sec" id="go-due"><h3>How did these go?<span>${D.due.length}</span></h3><ul class="go-box">${D.due.map(dueRow).join('')}</ul></section>` : ''}
     ${some ? sec('none', 'No date yet', '', D.none, 'Things you want but haven\'t set a date for go here.', '') : sec('mid', 'By mid-year', ahead(mid) ? `30 June, ${when(mid)}` : '', D.mid, ahead(mid) ? 'No mid-year goals yet.' : '', ahead(mid) ? mid : undefined) + sec('end', 'By the end of the year', ahead(end) ? `31 December, ${when(end)}` : '', D.end, ahead(end) ? 'No end-of-year goals yet.' : '', ahead(end) ? end : undefined)}
-    ${D.missed.length ? `<section class="go-sec" id="go-missed"><h3>Didn't happen<span>${D.missed.length}</span></h3><ul class="go-box">${D.missed.map(missedRow).join('')}</ul></section>` : ''}
-    ${D.done.length ? `<section class="go-sec" id="go-done"><h3>Done<span>${D.done.length}</span></h3><ul class="go-box">${(V.fold[V.year] || D.done.length <= 6 ? D.done : D.done.slice(0, 5)).map(doneRow).join('')}</ul>${V.fold[V.year] || D.done.length <= 6 ? '' : `<button type="button" class="go-link" data-act="all">Show all ${D.done.length}</button>`}</section>` : ''}`;
+    ${D.missed.length ? `<section class="go-sec" id="go-missed"><h3>Didn't happen<span>${D.missed.length}</span></h3>${box('missed', D.missed, missedRow)}</section>` : ''}
+    ${D.done.length ? `<section class="go-sec" id="go-done"><h3>Done<span>${D.done.length}</span></h3>${box('done', V.fold[V.year] || D.done.length <= 6 ? D.done : D.done.slice(0, 5), doneRow)}${V.fold[V.year] || D.done.length <= 6 ? '' : `<button type="button" class="go-link" data-act="all">Show all ${D.done.length}</button>`}</section>` : ''}`;
   if (V.focus) { const f = root().querySelector(V.focus) || root().querySelector('[data-act=year][aria-current]'); V.focus = ''; if (f) f.focus({ preventScroll: true }); }
 }
 
@@ -147,6 +160,7 @@ const ACT = {
   year: k => { V.year = k; V.focus = '[data-act=year][aria-current]'; renderGoals(); },
   area: k => { V.area = k; V.focus = `[data-act=area][data-k="${CSS.escape(k)}"]`; renderGoals(); },
   toggle: k => { V.open.has(k) ? V.open.delete(k) : V.open.add(k); V.focus = `[data-act=toggle][data-k="${CSS.escape(k)}"]`; renderGoals(); },
+  bydate: k => change(() => { DB.goals.forEach(g => { if (g.pos && g.pos.in === `${yearKey()}/${k}`) delete g.pos; }); }, 'Back in date order'),
   all: () => { V.fold[V.year] = true; V.focus = '#go-done li:nth-child(6) button'; renderGoals(); },
   unstep: (k, b) => { const g = goal(k); change(() => { g.steps = g.steps.filter(s => s.id !== b.dataset.s); }, 'Step removed', [], `[data-act=toggle][data-k="${CSS.escape(k)}"]`); },
 };
@@ -158,5 +172,5 @@ const ACT = {
     if (was === 'done' && !g.completed) delete g.closedOn; save(); V.focus = `[data-step="${CSS.escape(s.id)}"]`; renderGoals(); });
   r.addEventListener('submit', e => { const f = e.target; if (!f.dataset.stepfor) return; e.preventDefault(); const i = f.querySelector('input'), v = i.value.trim(), g = goal(f.dataset.stepfor); if (!v || !g) return; (g.steps = g.steps || []).push({ id: uid(), text: v, completed: false }); i.value = ''; save(); V.focus = `[data-stepfor="${CSS.escape(g.id)}"] input`; renderGoals(); });
 })();
-Object.assign(window, { renderGoals });
+Object.assign(window, { renderGoals, goCommitOrder });
 })();
