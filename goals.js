@@ -172,5 +172,7 @@ const ACT = {
     if (was === 'done' && !g.completed) delete g.closedOn; save(); V.focus = `[data-step="${CSS.escape(s.id)}"]`; renderGoals(); });
   r.addEventListener('submit', e => { const f = e.target; if (!f.dataset.stepfor) return; e.preventDefault(); const i = f.querySelector('input'), v = i.value.trim(), g = goal(f.dataset.stepfor); if (!v || !g) return; (g.steps = g.steps || []).push({ id: uid(), text: v, completed: false }); i.value = ''; save(); V.focus = `[data-stepfor="${CSS.escape(g.id)}"] input`; renderGoals(); });
 })();
-Object.assign(window, { renderGoals, goCommitOrder });
+// Open the page at one goal, from anywhere in the hub.
+function goOpen(id) { showPage('l-goals'); jump(goal(id)); }
+Object.assign(window, { renderGoals, goCommitOrder, goOpen });
 })();

@@ -25,14 +25,14 @@
 <script src="bizmap.js?v=5"></script>
 <script src="where.js?v=4"></script>
 <script src="essays.js?v=1"></script>
-<script src="calendar.js?v=1"></script>
+<script src="calendar.js?v=2"></script>
 <script src="art.js?v=1"></script>
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
-<script src="goals.js?v=2"></script>
+<script src="goals.js?v=3"></script>
 <script src="wins.js?v=1"></script>
 <script src="mindmap.js?v=5"></script>
-<script src="review.js?v=7"></script>
+<script src="review.js?v=8"></script>
 <script>
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -573,6 +573,7 @@ run('calendar', () => {
   const by = C.byDate([I('l-timeline', '2027-02-08', 'Mocks', { endDate: '2027-02-19' }), I('l-timeline', '2027-02-10', 'Party', { endDate: '' }), I('l-timeline', '2027-02-11', 'Gig', { endDate: '2027-02-11' })]);
   eq('longer than a day shows its first and last day only', Object.keys(by).sort().map(d => [d, t(by[d])]), [['2027-02-08', ['Mocks starts']], ['2027-02-10', ['Party']], ['2027-02-11', ['Gig']], ['2027-02-19', ['Mocks ends']]]);
   eq('a long one keeps its real last day', Object.keys(C.byDate([I('l-timeline', '2026-01-01', 'Year', { endDate: '2026-12-31' })])).sort(), ['2026-01-01', '2026-12-31']);
+  const tp = (title, date, endDate, page) => I(page || 'l-trips', date, title, { endDate }); eq('a trip and a timeline event on exactly the same days are one', [t(M(tp('Trip: Porto with friends', '2027-07-01', '2027-07-06'), tp('Portugal 2027', '2027-07-01', '2027-07-06', 'l-timeline'))), M(tp('Trip: Porto', '2027-07-01', '2027-07-06'), tp('Exams', '2027-07-01', '2027-07-05', 'l-timeline')).length, M(tp('Trip: Porto', '2027-07-01', ''), tp('Exam', '2027-07-01', '', 'l-timeline')).length], [['Trip: Porto with friends'], 2, 2]);
   eq('the same title in two sections shows once', t(M(I('c-deadlines', '2026-08-22', 'August SAT'), I('l-timeline', '2026-08-22', 'August SAT'))), ['August SAT']);
   eq('twice in one section stays twice', M(I('l-timeline', '2026-08-22', 'Party'), I('l-timeline', '2026-08-22', 'Party')).length, 2);
   eq('the same title on another day stays', M(I('c-deadlines', '2026-08-22', 'SAT'), I('l-timeline', '2026-08-29', 'SAT')).length, 2);
@@ -749,6 +750,11 @@ run('review', () => {
     monthScenarios: [{ id: 'p', month: '2026-12', title: 'Plan', scenarios: [{ active: true, tasks: [{ id: 'k1', text: 'Plan job' }, { id: 'k2', text: 'x', done: true }] }, { active: false, tasks: [{ id: 'k3', text: 'Other' }] }] }, { id: 'q', month: '2026-11', scenarios: [{ active: true, tasks: [{ id: 'k4', text: 'Past' }] }] }] }, day, [{ kind: 'fulfil', id: 'd1', text: 'Deliver', date: day, rank: 1 }]);
   eq('to do runs late, today, important, dated, plan, then undated', todo.map(x => x.id), ['t3', 's1', 'd1', 't6', 't2', 'h1', 't5', 'k1', 't1']);
   eq('only late things are marked late, and say by how much', todo.filter(x => x.late).map(x => x.sub), ['2 days late', '30 minutes, 1 day late']);
+  const tg = R.todoGroups(todo.concat({ kind: 'booking', id: 'b1', text: 'Book', sub: 'Trip', rank: 3 })); eq('to do in parts: what can\'t wait, then by what it\'s about', tg.map(g => [g.title, g.rows.length]), [['Do first', todo.filter(x => x.rank <= 2).length], ['Trips to book', 1]].concat(tg.slice(2).map(g => [g.title, g.rows.length])));
+  eq('nothing is lost or shown twice', tg.flatMap(g => g.rows.map(x => x.id)).sort(), todo.map(x => x.id).concat('b1').sort()); eq('a plan\'s jobs sit under its name, without repeating it', tg.find(g => g.title === 'Plan').rows.map(x => [x.id, x.sub]), [['k1', '']]); eq('no to-dos, still a first part', R.todoGroups([]).map(g => [g.id, g.rows.length]), [['now', 0]]);
+  const gl = R.goals({ goals: [{ id: 'l', title: 'Late', targetDate: '2026-08-31' }, { id: 'e', title: 'End', targetDate: '2026-12-31' }, { id: 'm', title: 'Mid', targetDate: '2027-06-30' }, { id: 'n', title: 'Next', targetDate: '2027-12-31' }, { id: 's', title: 'Some' }, { id: 'd', title: 'Done', targetDate: '2026-05-01', completed: true }] }, day);
+  eq('goals by finishing line, ones to answer first', gl.groups.map(g => [g.title, g.goals.map(x => x.id).join()]), [['How did these go?', 'l'], ['End of 2026', 'e'], ['Mid 2027', 'm'], ['End of 2027', 'n'], ['Someday', 's']]); eq('and how the year went', [gl.done, gl.total, R.goals({}, day).groups.length], [1, 3, 0]);
+  eq('timeline: the next 7 days, then each month with something in it', R.months([{ date: '2026-12-15', endDate: '2026-12-22' }, { date: '2026-12-26' }, { date: '2026-12-27' }, { date: '2027-01-09' }, { date: '2027-03-01' }, { date: '2027-03-09' }], day).map(m => [m.title, m.rows.length]), [['Next 7 days', 2], ['December', 1], ['January', 1], ['March', 2]]);
   const b = R.buy({ skincare: [{ id: '1', name: 'A', stock: 'low' }, { id: '2', name: 'B', stock: 'full' }, { id: '3', name: 'C', stock: 'empty', ordered: true }], supps: [{ id: '4', name: 'D', stock: 'empty' }], clothes: [{ id: '5', name: 'E', priority: 'high' }, { id: '6', name: 'F', priority: 'low' }, { id: '7', name: 'G', priority: 'high', needBy: '2026-12-23', budget: '40' }] }, day);
   eq('to buy: needed by a date first, then empty, low and the rest', b.need.map(x => [x.id, x.sub]), [['7', 'Needed in 3 days, €40'], ['4', 'Empty'], ['1', 'Running low'], ['5', '']]);
   eq('ordered things are on the way, not to buy', b.way.map(x => x.id), ['3']);

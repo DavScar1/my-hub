@@ -2240,7 +2240,9 @@ body:has(#page-c-essays.active.ew-writing){overflow:hidden;}
 /* Review: college, life and business on one page */
 .rv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;}
 .card.rv-card{padding:20px 24px;margin:0;min-width:0;}
-.rv-card[data-card=college],.rv-card[data-card=biz]{grid-column:1/-1;}
+.rv-card[data-card=college],.rv-card[data-card=events],.rv-card[data-card=biz]{grid-column:1/-1;}
+.rv-col{display:flex;flex-direction:column;gap:16px;min-width:0;}
+#rv-root [hidden]{display:none!important;}
 .rv-ch{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
 .rv-ch h3{font-size:18px;line-height:24px;font-weight:600;margin:0;flex:1;min-width:0;color:var(--text);outline:0;}
 .rv-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;flex:none;color:var(--a);background:color-mix(in srgb,var(--a) 10%,#fff);}
@@ -2283,8 +2285,31 @@ body:has(#page-c-essays.active.ew-writing){overflow:hidden;}
 .rv-star{display:grid;place-items:center;width:36px;height:36px;flex:none;border:0;border-radius:8px;background:none;color:#b7791f;cursor:pointer;}
 .rv-star:hover{background:var(--bg);}
 .rv-star .ic{width:18px;height:18px;fill:currentColor;}
-.rv-d{flex:none;width:40px;text-align:center;font-size:12px;line-height:16px;color:var(--text-secondary);}
-.rv-d b{display:block;font-size:17px;line-height:20px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+.rv-ch h3 span{margin-left:8px;font-weight:400;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.rv-g{border-top:1px solid var(--border-light);}
+.rv-card .rv-g h4{margin:0;}
+.rv-g h4 button{display:flex;align-items:center;gap:10px;width:calc(100% + 16px);min-height:52px;margin:0 -8px;padding:7px 8px;border:0;border-radius:8px;background:none;font:inherit;color:var(--text);text-align:left;cursor:pointer;}
+.rv-g h4 button:hover{background:var(--bg);}
+.rv-g h4 .ic{width:16px;height:16px;flex:none;color:var(--text-muted);transition:transform .15s var(--ease);}
+.rv-g [aria-expanded=true] .ic{transform:rotate(90deg);}
+.rv-gt{flex:1;min-width:0;}
+.rv-gt b{display:block;font-size:15px;line-height:20px;font-weight:600;}
+.rv-card .rv-gt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rv-gn{flex:none;font-size:14px;line-height:20px;font-weight:400;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
+.rv-g>div{padding:0 0 10px 26px;}
+.rv-g .rv-row:first-child{border-top:0;}
+.rv-row.done .rv-t{color:var(--text-muted);}
+.rv-pg{margin:0 0 14px;}
+.rv-pg p{margin:0 0 8px;font-size:15px;line-height:28px;color:var(--text-secondary);}
+.rv-pg b{margin-right:4px;font-size:22px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+.rv-pg .rv-bar{display:block;height:6px;border-radius:3px;}
+.rv-gs{flex:none;display:flex;align-items:center;gap:10px;font-size:14px;line-height:20px;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
+.rv-gs .rv-bar{flex:none;width:56px;}
+.rv-months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 28px;}
+.rv-card .rv-months h4{margin:0 0 4px;padding-bottom:8px;border-bottom:2px solid var(--a);font-size:15px;color:var(--text);}
+.rv-ev>button{align-items:flex-start!important;}
+.rv-links .rv-link{margin-left:0;}.rv-months+.rv-link{margin-top:8px;}
+.rv-d{flex:none;min-width:48px;font-size:14px;line-height:20px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
 .rv-days{display:flex;align-items:flex-end;gap:4px;height:56px;list-style:none;margin:16px 0 0;padding:0;}
 .rv-days li{flex:1;height:100%;display:flex;align-items:flex-end;position:relative;}
 .rv-days i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--a);}
@@ -2317,7 +2342,8 @@ body:has(#page-c-essays.active.ew-writing){overflow:hidden;}
 .bm-new label input{width:18px;height:18px;margin:0;}
 .bm-new p{margin:8px 0 0;font-size:14px;line-height:20px;color:var(--text-muted);}
 @media (max-width:600px){.bm-checks li{flex-wrap:wrap;row-gap:0;}.bm-checks li>label{flex:1 1 calc(100% - 96px);}.bm-checks .bm-tag{order:5;max-width:100%;margin:0 0 12px 28px;}}
-@media (max-width:960px){.rv-grid,.rv-two{grid-template-columns:minmax(0,1fr);}}
+@media (max-width:960px){.rv-grid,.rv-two{grid-template-columns:minmax(0,1fr);}.rv-months{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (prefers-reduced-motion:reduce){.rv-g h4 .ic{transition:none;}}
 @media (max-width:600px){.card.rv-card{padding:16px;}.rv-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;}.rv-top3 li{grid-template-columns:minmax(0,1fr) auto;gap:0 12px;}.rv-top3 span:last-child{grid-column:1/-1;text-align:left!important;}}
 .ins-chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px;margin:0 6px 6px 0;}
 .ins-empty{font-size:13px;color:var(--text-muted);padding:4px 0;}
@@ -20097,13 +20123,13 @@ window.cloudSync = function() {
 <script src="bizmap.js?v=5"></script>
 <script src="where.js?v=4"></script>
 <script src="essays.js?v=1"></script>
-<script src="calendar.js?v=1"></script>
+<script src="calendar.js?v=2"></script>
 <script src="art.js?v=1"></script>
 <script src="experiences.js?v=3"></script>
 <script src="colleges.js?v=1"></script>
-<script src="goals.js?v=2"></script>
+<script src="goals.js?v=3"></script>
 <script src="wins.js?v=1"></script>
 <script src="mindmap.js?v=5"></script>
-<script src="review.js?v=7"></script>
+<script src="review.js?v=8"></script>
 </body>
 </html>

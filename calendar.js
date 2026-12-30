@@ -42,6 +42,8 @@ const Core = {
     // "Goal: Example" around the day of its decision is that decision
     if (da && b.page === 'l-goals') return Math.abs(days(a.date, b.date)) <= 3 && Core.college(da, String(b.title).replace(/^Goal:\s*/, ''), exact);
     if ((a.college && b.page === 'l-goals') || (a.time && b.time && a.time !== b.time)) return false;
+    // a trip and a timeline event that leave and come back on the same days are one trip, whatever they're called
+    if ([a.page, b.page].sort().join() === 'l-timeline,l-trips' && last(a) !== a.date && a.date === b.date && last(a) === last(b)) return true;
     const w = Core.words(a); if (!w || w !== Core.words(b)) return false;
     return a.page === 'l-trips' || b.page === 'l-trips' ? a.date <= last(b) && b.date <= last(a) : a.date === b.date;
   },
