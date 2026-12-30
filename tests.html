@@ -32,6 +32,7 @@
 <script src="goals.js?v=3"></script>
 <script src="wins.js?v=1"></script>
 <script src="mindmap.js?v=5"></script>
+<script src="face.js?v=1"></script>
 <script src="review.js?v=8"></script>
 <script>
 const out = document.getElementById('out');
@@ -725,6 +726,13 @@ run('experiences', () => {
   eq('done, newest first', F.done.map(c => c.trip ? c.trip.id : c.x.id), ['4', '5', 'o']);
   eq('counts: this month, last month, this year, comfort zone, trips', X.stats(db, day), { month: 1, last: 1, year: 3, stretch: 1, trips: 1 });
   eq('an empty hub', [X.feed({}, day).coming.length, X.toBook({}, day).length, X.stats({}, day).year], [0, 0, 0]);
+});
+run('face', () => {
+  const X = FaceCore, P = X.part, day = '2026-12-30', L = { items: [{ id: 'a', name: 'Wash', improves: ['skin'], slot: 'morning', created: '2026-01-01' }, { id: 'b', name: 'Cut', improves: ['hair'], days: [6], slot: 'day', created: '2026-01-01' }, { id: 'c', name: 'Sleep', improves: ['skin', 'eyes'], slot: 'evening', created: '2026-01-01' }, { id: 'd', name: 'Old', improves: ['skin'], created: '2026-01-01', removed: '2026-06-01' }, { id: 'e', name: 'Neck', improves: ['face'], created: '2027-01-01' }, { id: 'f', name: 'Floss', improves: ['teeth'], created: '2026-01-01' }], log: { '2026-12-30': { c: true } } }, ids = p => X.items(L, P(p), day).map(i => i.id + (i.today ? '' : '-') + (i.done ? '+' : ''));
+  eq('each part shows what you do for it', ['hair', 'eyes', 'bones', 'skin'].map(ids), [['b-'], ['c+'], [], ['a', 'c+']]); eq('only today\'s count', ['hair', 'eyes', 'skin'].map(p => X.score(L, P(p), day)), [{ done: 0, total: 0 }, { done: 1, total: 1 }, { done: 1, total: 2 }]); eq('nothing set up yet', X.items({}, P('skin'), day), []);
+  eq('products go to the part they\'re for', [['Serum', 'skincare'], ['Lash curler', 'makeup'], ['Night cream', 'skincare', 'Eye cream'], ['Tinted cream', 'makeup'], ['Wax', 'hair'], ['Focus pills', 'noot']].map(([name, g, cat]) => X.productPart({ name, cat }, g)), ['skin', 'eyes', 'eyes', 'skin', 'hair', '']);
+  [{}, { hair: 'buzz', shape: 'wide', jaw: 'soft' }, { hair: 'long', shape: 'slim', jaw: 'sharp' }].forEach((f, n) => { const m = X.build(f, .07); eq(`head ${n + 1}: every piece is there, with nothing broken`, Object.keys(m).map(k => m[k].count > 60 && m[k].count % 3 === 0 && m[k].data.every(isFinite) && m[k].index.every(i => i < m[k].data.length / 9)), [true, true, true, true, true]); });
+  const s = X.build({}, .07).skin.data, xs = [...s].filter((_, i) => i % 9 === 0); eq('the face is the same on both sides', Math.abs(Math.min(...xs) + Math.max(...xs)) < 1e-4, true);
 });
 run('review', () => {
   const R = ReviewCore, day = '2026-12-20', E = (id, status, o) => Object.assign({ id, title: 'Essay ' + id, status, content: '', wordLimit: '100' }, o);
